@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VakYatra (वाक्यात्रा) — Master Indian Languages from A1 to C2</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Editorial UI + All 8 Indic Scripts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF8F5',
+            sand: '#F2EDE4',
+            editorialBorder: '#E5E1D8',
+            ink: '#1E293B',
+            saffron: '#D97706',
+            saffronDark: '#B45309',
+            emeraldMaster: '#059669',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Newsreader"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-page: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --border-card: #E5E1D8;
+      --text-main: #1E293B;
+    }
+    html.dark {
+      --bg-page: #0F172A;
+      --bg-card: #1E293B;
+      --border-card: #334155;
+      --text-main: #F1F5F9;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Script Font Families */
+    .script-hi, .script-sa, .script-mr { font-family: 'Noto Sans Devanagari', sans-serif; }
+    .script-ta { font-family: 'Noto Sans Tamil', sans-serif; }
+    .script-te { font-family: 'Noto Sans Telugu', sans-serif; }
+    .script-kn { font-family: 'Noto Sans Kannada', sans-serif; }
+    .script-ml { font-family: 'Noto Sans Malayalam', sans-serif; }
+    .script-bn { font-family: 'Noto Sans Bengali', sans-serif; }
+
+    /* 3D Perspective Flashcard */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+    .card-3d-inner {
+      position: relative;
+      width: 100%;
+      min-height: 390px;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-3d-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-3d-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.5rem;
+    }
+    .card-3d-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.32s ease-out forwards;
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900 dark:selection:bg-amber-700 dark:selection:text-white">
+
+  <!-- ==================== TOP COMMAND HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-editorialBorder dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer shrink-0" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-600 to-amber-700 text-white flex items-center justify-center font-serif font-bold text-xl shadow-sm">
+          वा
+        </div>
+        <div>
+          <div class="flex items-baseline gap-2">
+            <span id="brandSiteName" class="font-serif font-bold text-xl tracking-tight text-slate-900 dark:text-white leading-none">VakYatra</span>
+            <span id="brandNativeMark" class="script-hi text-xs font-semibold text-amber-700 dark:text-amber-400">वाक्यात्रा</span>
+          </div>
+          <span id="brandTagline" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block leading-tight">Master Indian Languages from A1 to C2</span>
+        </div>
+      </div>
+
+      <!-- Global Search (Desktop) -->
+      <div class="hidden lg:flex items-center flex-1 max-w-sm mx-4">
+        <div class="relative w-full">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="searchDesktop" type="text" placeholder="Filter cards, rules, or words..."
+            class="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 transition" />
+        </div>
+      </div>
+
+      <!-- Command Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- Transliteration Toggle -->
+        <button id="btnTranslit" onclick="toggleTranslit()" title="Toggle Transliteration (Shortcut: T)"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
+          <span>Aa</span>
+          <span class="hidden sm:inline">Translit</span>
+        </button>
+
+        <!-- Audio Speed Toggle -->
+        <button id="btnAudioSpeed" onclick="toggleGlobalAudioSpeed()" title="Toggle Audio Speed"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-500 transition">
+          🔊 1.0x
+        </button>
+
+        <!-- Backup / Export JSON -->
+        <button onclick="openBackupModal()" title="Export or Import Progress"
+          class="p-2 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-500 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        </button>
+
+        <!-- Light / Dark Theme Toggle -->
+        <button id="btnTheme" onclick="toggleTheme()" title="Toggle Light/Dark Mode"
+          class="p-2 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-amber-300 hover:border-amber-500 transition">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- LIVE DASHBOARD METRICS STRIP -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3" aria-label="Learning Metrics">
+      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg">🔥</div>
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Streak</div>
+          <div class="font-bold text-base text-slate-900 dark:text-white"><span id="metricStreak">1</span> Day</div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">📚</div>
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Learned</div>
+          <div class="font-bold text-base text-slate-900 dark:text-white"><span id="metricLearned">0</span> Cards</div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg">⏰</div>
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Due SRS</div>
+          <div class="font-bold text-base text-slate-900 dark:text-white"><span id="metricDue">0</span> Due</div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center text-lg">🎯</div>
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quiz Acc.</div>
+          <div class="font-bold text-base text-slate-900 dark:text-white"><span id="metricAccuracy">—</span></div>
+        </div>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg">✨</div>
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total XP</div>
+          <div class="font-bold text-base text-slate-900 dark:text-white"><span id="metricXP">0</span> XP</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPACT LANGUAGE HUB (8 INDIAN LANGUAGES) -->
+    <section aria-label="Language Switcher">
+      <div class="flex items-center justify-between mb-2.5">
+        <h1 class="font-serif font-bold text-xl sm:text-2xl text-slate-900 dark:text-white">Select Your Language</h1>
+        <span id="voiceStatusPill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sand dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-editorialBorder dark:border-slate-700">
+          🔊 Checking browser voices...
+        </span>
+      </div>
+      <div id="languageHubGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- CEFR LEVEL STRIP & 6 STUDY MODE TABS -->
+    <section class="bg-white dark:bg-slate-800/95 rounded-3xl border border-editorialBorder dark:border-slate-700 shadow-sm p-4 sm:p-6 space-y-5">
+      <!-- Active Language Info + CEFR Description -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-editorialBorder/70 dark:border-slate-700/80 pb-4">
+        <div class="flex items-center gap-3.5">
+          <div id="activeGlyph" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center text-2xl font-bold shadow-sm">हि</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="activeLangName" class="font-serif font-bold text-2xl text-slate-900 dark:text-white">Hindi</h2>
+              <span id="activeLangNative" class="text-lg font-bold text-amber-700 dark:text-amber-400">हिन्दी</span>
+              <span id="activeLangFamily" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Indo-Aryan</span>
+            </div>
+            <p id="activeCefrDesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">A1 Breakthrough — Essential greetings, core nouns, and basic SOV structure.</p>
+          </div>
+        </div>
+
+        <!-- Mobile Search -->
+        <div class="lg:hidden">
+          <input id="searchMobile" type="text" placeholder="Filter cards or rules..."
+            class="w-full px-3.5 py-2 text-xs bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+        </div>
+      </div>
+
+      <!-- CEFR A1-C2 Selector -->
+      <div id="cefrStrip" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- 6 Study Mode Tabs -->
+      <div class="flex overflow-x-auto no-scrollbar gap-1.5 p-1.5 bg-ivory dark:bg-slate-900/80 rounded-2xl border border-editorialBorder dark:border-slate-700" role="tablist">
+        <button onclick="setTab('vocab')" id="tab-vocab" class="mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>🗂️</span> Vocab Cards
+        </button>
+        <button onclick="setTab('grammar')" id="tab-grammar" class="mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>🧩</span> Grammar Cards
+        </button>
+        <button onclick="setTab('lessonVideo')" id="tab-lessonVideo" class="mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>🎬</span> Lesson Video
+        </button>
+        <button onclick="setTab('grammarVideo')" id="tab-grammarVideo" class="mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>📐</span> Grammar Video
+        </button>
+        <button onclick="setTab('quiz')" id="tab-quiz" class="mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>📝</span> MCQ Test
+        </button>
+        <button onclick="setTab('script')" id="tab-script" class="mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>🔤</span> Script & Sounds
+        </button>
+      </div>
+    </section>
+
+    <!-- ACTIVE WORKSPACE -->
+    <section id="workspace" class="min-h-[460px]">
+      <!-- Rendered dynamically -->
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-editorialBorder dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 py-5 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div><strong class="text-slate-800 dark:text-slate-200">VakYatra (वाक्यात्रा)</strong> • 8 Indian Languages • CEFR A1–C2</div>
+      <div>100% Static Single-File App • Ready for GitHub Pages & Cloudflare Pages • LocalStorage SRS</div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: PROGRESS BACKUP / RESTORE ==================== -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif font-bold text-xl text-slate-900 dark:text-white">Progress Backup & Data</h3>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        Your SRS intervals, XP, streak, and attached YouTube links are stored locally in your browser. Export a JSON backup anytime to move across devices.
+      </p>
+      <div class="space-y-2.5">
+        <button onclick="exportProgressJSON()" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition shadow-sm">
+          ⬇ Export Progress (.json)
+        </button>
+        <label class="block w-full py-2.5 px-4 rounded-xl bg-ivory dark:bg-slate-700 hover:bg-sand dark:hover:bg-slate-600 border border-editorialBorder dark:border-slate-600 text-slate-800 dark:text-white text-sm font-bold text-center cursor-pointer transition">
+          ⬆ Import Progress (.json)
+          <input type="file" accept=".json" onchange="importProgressJSON(event)" class="hidden" />
+        </label>
+        <div id="resetConfirmArea" class="pt-2 border-t border-editorialBorder dark:border-slate-700">
+          <button onclick="showResetConfirm()" id="btnShowReset" class="w-full py-2 px-4 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition">
+            Reset All Local Progress
+          </button>
+          <div id="resetConfirmBox" class="hidden space-y-2 bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl border border-rose-200 dark:border-rose-800">
+            <p class="text-xs font-semibold text-rose-700 dark:text-rose-300">Are you sure? This clears all SRS reviews and XP.</p>
+            <div class="flex gap-2">
+              <button onclick="confirmResetProgress()" class="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Yes, Reset</button>
+              <button onclick="cancelResetConfirm()" class="flex-1 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-600">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 dark:bg-amber-600 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 dark:border-amber-500">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg">Saved</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. TOP-LEVEL SITE CONFIGURATION (Rebrand in 5 seconds!)
+    // =========================================================================
+    const SITE_CONFIG = {
+      siteName: "VakYatra",
+      nativeMark: "वाक्यात्रा",
+      tagline: "Master Indian Languages from A1 to C2",
+      storageKey: "vakyatra_state_v2"
+    };
+
+    // =========================================================================
+    // 2. CEFR LEVELS & 8 INDIAN LANGUAGES METADATA
+    // =========================================================================
+    const CEFR_LEVELS = [
+      { id: 'A1', label: 'Breakthrough', desc: 'Essential greetings, core nouns, survival phrases, and foundational word order.' },
+      { id: 'A2', label: 'Waystage', desc: 'Daily routines, shopping, family, simple tenses, and common postpositions/cases.' },
+      { id: 'B1', label: 'Threshold', desc: 'Independent conversation, opinions, participles, and connected storytelling.' },
+      { id: 'B2', label: 'Vantage', desc: 'Fluency, idioms, causatives, conditionals, and nuanced social register.' },
+      { id: 'C1', label: 'Effective', desc: 'Academic discourse, classical roots, passive voice, and editorial analysis.' },
+      { id: 'C2', label: 'Mastery', desc: 'Literary & poetic precision, classical canons, subtle pragmatics, and native idioms.' }
+    ];
+
+    const LANGUAGES = [
+      { id: 'hi', name: 'Hindi', native: 'हिन्दी', glyph: 'हि', family: 'Indo-Aryan', locale: 'hi-IN', fallbackLocale: 'hi-IN', scriptInfo: 'Devanagari is an Abugida where every consonant carries an inherent "a" vowel modified by matra signs.' },
+      { id: 'ta', name: 'Tamil', native: 'தமிழ்', glyph: 'த', family: 'Dravidian', locale: 'ta-IN', fallbackLocale: 'ta-IN', scriptInfo: 'Tamil script has 12 Uyir (vowels), 18 Mei (consonants), and 216 Uyirmei syllabic combinations with crisp phonetic regularity.' },
+      { id: 'te', name: 'Telugu', native: 'తెలుగు', glyph: 'తె', family: 'Dravidian', locale: 'te-IN', fallbackLocale: 'te-IN', scriptInfo: 'Telugu is a rounded Brahmic Abugida celebrated as Ajanta Bhasha (vowel-ending language) for its melodic cadence.' },
+      { id: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', glyph: 'ಕ', family: 'Dravidian', locale: 'kn-IN', fallbackLocale: 'kn-IN', scriptInfo: 'Kannada script shares historical roots with Telugu and uses distinct Ottakshara subscript forms for consonant clusters.' },
+      { id: 'ml', name: 'Malayalam', native: 'മലയാളം', glyph: 'മ', family: 'Dravidian', locale: 'ml-IN', fallbackLocale: 'ml-IN', scriptInfo: 'Malayalam features rounded Grantha-derived glyphs plus 5 unique Chillu letters (ൺ, ൻ, ർ, ൽ, ൾ) representing pure vowel-less consonants.' },
+      { id: 'sa', name: 'Sanskrit', native: 'संस्कृतम्', glyph: 'सं', family: 'Indo-Aryan', locale: 'sa-IN', fallbackLocale: 'hi-IN', scriptInfo: 'Sanskrit in Devanagari is strictly phonetic: every letter maps 1-to-1 to a precise articulatory point (Kaṇṭhya to Oṣṭhya).' },
+      { id: 'bn', name: 'Bengali', native: 'বাংলা', glyph: 'বা', family: 'Indo-Aryan', locale: 'bn-IN', fallbackLocale: 'bn-IN', scriptInfo: 'Bengali-Assamese script features a continuous top headline (Matra) and rounded inherent "o" vowel pronunciation.' },
+      { id: 'mr', name: 'Marathi', native: 'मराठी', glyph: 'म', family: 'Indo-Aryan', locale: 'mr-IN', fallbackLocale: 'hi-IN', scriptInfo: 'Marathi uses Balbodh Devanagari and preserves the retroflex lateral ळ (ḷ) alongside three grammatical genders.' }
+    ];
+
+    // =========================================================================
+    // 3. SCRIPT & SOUNDS GUIDE DATA (ALL 8 LANGUAGES)
+    // =========================================================================
+    const SCRIPT_GUIDES = {
+      hi: {
+        vowels: [['अ','a'],['आ','ā'],['इ','i'],['ई','ī'],['उ','u'],['ऊ','ū'],['ए','e'],['ऐ','ai'],['ओ','o'],['औ','au']],
+        consonants: [['क','ka'],['ख','kha'],['ग','ga'],['च','cha'],['ट','ṭa'],['त','ta'],['द','da'],['न','na'],['प','pa'],['म','ma'],['र','ra'],['ल','la'],['स','sa'],['ह','ha']]
+      },
+      ta: {
+        vowels: [['அ','a'],['ஆ','ā'],['இ','i'],['ஈ','ī'],['உ','u'],['ஊ','ū'],['எ','e'],['ஏ','ē'],['ஒ','o'],['ஓ','ō']],
+        consonants: [['க','ka/ga'],['ங','ṅa'],['ச','sa/cha'],['ஞ','ña'],['ட','ṭa/ḍa'],['ண','ṇa'],['த','ta/da'],['ந','na'],['ப','pa/ba'],['ம','ma'],['ய','ya'],['ர','ra'],['ல','la'],['ழ','ḻa']]
+      },
+      te: {
+        vowels: [['అ','a'],['ఆ','ā'],['ఇ','i'],['ఈ','ī'],['ఉ','u'],['ఊ','ū'],['ఎ','e'],['ఏ','ē'],['ఒ','o'],['ఓ','ō']],
+        consonants: [['క','ka'],['గ','ga'],['చ','cha'],['జ','ja'],['ట','ṭa'],['డ','ḍa'],['త','ta'],['ద','da'],['న','na'],['ప','pa'],['మ','ma'],['ర','ra'],['ల','la'],['వ','va']]
+      },
+      kn: {
+        vowels: [['ಅ','a'],['ಆ','ā'],['ಇ','i'],['ಈ','ī'],['ಉ','u'],['ಊ','ū'],['ಎ','e'],['ಏ','ē'],['ಒ','o'],['ಓ','ō']],
+        consonants: [['ಕ','ka'],['ಗ','ga'],['ಚ','cha'],['ಜ','ja'],['ಟ','ṭa'],['ಡ','ḍa'],['ತ','ta'],['ದ','da'],['ನ','na'],['ಪ','pa'],['ಮ','ma'],['ರ','ra'],['ಲ','la'],['ಳ','ḷa']]
+      },
+      ml: {
+        vowels: [['അ','a'],['ആ','ā'],['ഇ','i'],['ഈ','ī'],['ഉ','u'],['ഊ','ū'],['എ','e'],['ഏ','ē'],['ഒ','o'],['ഓ','ō']],
+        consonants: [['ക','ka'],['ഗ','ga'],['ച','cha'],['ട','ṭa'],['ത','ta'],['ദ','da'],['ന','na'],['പ','pa'],['മ','ma'],['ര','ra'],['ല','la'],['ഴ','ḻa'],['ൻ','n (chillu)'],['ർ','r (chillu)']]
+      },
+      sa: {
+        vowels: [['अ','a'],['आ','ā'],['इ','i'],['ई','ī'],['उ','u'],['ऊ','ū'],['ऋ','ṛ'],['ए','e'],['ऐ','ai'],['ओ','o']],
+        consonants: [['क','ka'],['ख','kha'],['ग','ga'],['च','ca'],['ट','ṭa'],['त','ta'],['द','da'],['न','na'],['प','pa'],['म','ma'],['य','ya'],['र','ra'],['श','śa'],['ष','ṣa']]
+      },
+      bn: {
+        vowels: [['অ','o/a'],['আ','ā'],['ই','i'],['ঈ','ī'],['উ','u'],['ঊ','ū'],['এ','e'],['ঐ','oi'],['ও','o'],['ঔ','ou']],
+        consonants: [['ক','ko'],['খ','kho'],['গ','go'],['চ','cho'],['ট','ṭo'],['ত','to'],['দ','do'],['ন','no'],['প','po'],['ম','mo'],['র','ro'],['ল','lo'],['শ','sho'],['হ','ho']]
+      },
+      mr: {
+        vowels: [['अ','a'],['आ','ā'],['इ','i'],['ई','ī'],['उ','u'],['ऊ','ū'],['ए','e'],['ऐ','ai'],['ओ','o'],['औ','au']],
+        consonants: [['क','ka'],['ग','ga'],['च','cha'],['ट','ṭa'],['त','ta'],['द','da'],['न','na'],['प','pa'],['म','ma'],['र','ra'],['ल','la'],['ळ','ḷa'],['व','va'],['स','sa']]
+      }
+    };
+
+    // =========================================================================
+    // 4. AUTHENTIC VOCABULARY & GRAMMAR CURRICULUM (8 LANGUAGES × A1–C2)
+    // =========================================================================
+    // Vocab tuple: [native, translit, pos, meaning, glossNote, exNative, exTranslit, exEn]
+    // Grammar tuple: [title, formula, blocksArray([text,role,colorKey]), exNative, exTranslit, exEn, pitfall, insight]
+    const CURRICULUM = {
+      hi: {
+        vocab: {
+          A1: [
+            ['नमस्ते', 'Namaste', 'Greeting', 'Hello / Respectful greeting', 'Lit. "I bow to you" (नमः + ते). Used universally.', 'नमस्ते, आप कैसे हैं?', 'Namaste, āp kaise hain?', 'Hello, how are you?'],
+            ['पानी', 'Pānī', 'Noun (M)', 'Water', 'Masculine noun despite ending in -ī (key exception).', 'मुझे थोड़ा पानी चाहिए।', 'Mujhe thoṛā pānī chāhiye.', 'I need some water.'],
+            ['धन्यवाद', 'Dhanyavād', 'Expression', 'Thank you', 'Formal gratitude; शुक्रिया (shukriyā) is common in speech.', 'आपकी मदद के लिए धन्यवाद।', 'Āpkī madad ke liye dhanyavād.', 'Thank you for your help.'],
+            ['घर', 'Ghar', 'Noun (M)', 'House / Home', 'Invariable masculine noun in singular/plural nominative.', 'मेरा घर पास ही है।', 'Merā ghar pās hī hai.', 'My home is right nearby.']
+          ],
+          A2: [
+            ['बाज़ार', 'Bāzār', 'Noun (M)', 'Market', 'Nuqta under ज़ gives the "z" sound.', 'मैं शाम को बाज़ार जाता हूँ।', 'Main shām ko bāzār jātā hūn.', 'I go to the market in the evening.'],
+            ['समय', 'Samay', 'Noun (M)', 'Time', 'Paired with पास (pās) for "have time".', 'मेरे पास ज़्यादा समय नहीं है।', 'Mere pās zyādā samay nahīn hai.', 'I do not have much time.'],
+            ['तैयार', 'Taiyār', 'Adjective', 'Ready / Prepared', 'Invariable adjective — does not change for gender.', 'क्या आप यात्रा के लिए तैयार हैं?', 'Kyā āp yātrā ke liye taiyār hain?', 'Are you ready for the trip?'],
+            ['अक्सर', 'Aksar', 'Adverb', 'Often / Frequently', 'Placed before the verb or at the start of the clause.', 'हम अक्सर चाय पीते हैं।', 'Ham aksar chāy pīte hain.', 'We often drink tea.']
+          ],
+          B1: [
+            ['अनुभव', 'Anubhav', 'Noun (M)', 'Experience', 'Takes करना (karnā) to mean "to experience".', 'भारत यात्रा एक अद्भुत अनुभव था।', 'Bhārat yātrā ek adbhut anubhav thā.', 'Traveling to India was a wonderful experience.'],
+            ['निर्णय', 'Nirṇay', 'Noun (M)', 'Decision', 'Uses light verb लेना (to take) for "make a decision".', 'उन्होंने सही समय पर निर्णय लिया।', 'Unhonne sahī samay par nirṇay liyā.', 'They made a decision at the right time.'],
+            ['संस्कृति', 'Sanskṛti', 'Noun (F)', 'Culture', 'Feminine noun; takes हमारी (hamārī).', 'हमारी संस्कृति बहुत विविध है।', 'Hamārī sanskṛti bahut vividh hai.', 'Our culture is very diverse.'],
+            ['सुझाव', 'Sujhāv', 'Noun (M)', 'Suggestion', 'Paired with देना (to give) for "suggest".', 'आपका सुझाव बहुत उपयोगी है।', 'Āpkā sujhāv bahut upyogī hai.', 'Your suggestion is very useful.']
+          ],
+          B2: [
+            ['दृष्टिकोण', 'Dṛṣṭikoṇ', 'Noun (M)', 'Perspective', 'Compound: दृष्टि (sight) + कोण (angle).', 'इस विषय पर मेरा दृष्टिकोण अलग है।', 'Is viṣay par merā dṛṣṭikoṇ alag hai.', 'My perspective on this topic is different.'],
+            ['प्रभावशाली', 'Prabhāvshālī', 'Adjective', 'Influential / Impressive', 'Suffix -शाली denotes possessing a strong quality.', 'उनका भाषण अत्यंत प्रभावशाली था।', 'Unkā bhāṣaṇ atyant prabhāvshālī thā.', 'Their speech was extremely impressive.'],
+            ['संभावना', 'Sambhāvanā', 'Noun (F)', 'Possibility', 'Takes oblique infinitive + की (kī).', 'आज बारिश होने की संभावना है।', 'Āj bārish hone kī sambhāvanā hai.', 'There is a possibility of rain today.'],
+            ['तर्कसंगत', 'Tarksaṅgat', 'Adjective', 'Logical / Rational', 'Literally "consistent with logic" (तर्क + संगत).', 'यह समाधान पूरी तरह तर्कसंगत है।', 'Yah samādhān pūrī tarah tarksaṅgat hai.', 'This solution is completely logical.']
+          ],
+          C1: [
+            ['समीक्षा', 'Samīkṣā', 'Noun (F)', 'Critical review', 'Standard academic and journalistic term.', 'पुस्तक की गहन समीक्षा प्रकाशित हुई।', 'Pustak kī gahan samīkṣā prakāshit huī.', 'An in-depth review of the book was published.'],
+            ['प्रासंगिक', 'Prāsangik', 'Adjective', 'Relevant / Contextual', 'Derived from प्रसंग (context) + -इक.', 'यह तर्क आज भी उतना ही प्रासंगिक है।', 'Yah tark āj bhī utnā hī prāsangik hai.', 'This argument is just as relevant today.'],
+            ['अभिव्यक्ति', 'Abhivyakti', 'Noun (F)', 'Expression', 'Used in literary and constitutional discourse.', 'कला मानवीय भावनाओं की अभिव्यक्ति है।', 'Kalā mānvīya bhāvnāon kī abhivyakti hai.', 'Art is the expression of human emotions.'],
+            ['विश्लेषण', 'Vishleṣaṇ', 'Noun (M)', 'Analysis', 'Antonym of संश्लेषण (synthesis).', 'आँकड़ों का सूक्ष्म विश्लेषण आवश्यक है।', 'Ānkṛon kā sūkṣma vishleṣaṇ āvashyak hai.', 'A granular analysis of the data is essential.']
+          ],
+          C2: [
+            ['किंकर्तव्यविमूढ़', 'Kinkartavyavimūḍh', 'Adjective', 'Utterly perplexed', 'High-register Sanskritic compound in classic prose.', 'इस दुविधा में वह किंकर्तव्यविमूढ़ हो गया।', 'Is duvidhā mein vah kinkartavyavimūḍh ho gayā.', 'In this dilemma, he became utterly perplexed.'],
+            ['अंतर्द्वंद्व', 'Antardvandva', 'Noun (M)', 'Internal conflict', 'Literally "inner duel" (अंतर + द्वंद्व).', 'उपन्यास में नायक का अंतर्द्वंद्व स्पष्ट है।', 'Upanyās mein nāyak kā antardvandva spaṣṭ hai.', 'The protagonist’s internal conflict is vivid.'],
+            ['काव्यात्मक', 'Kāvyātmak', 'Adjective', 'Poetic / Lyrical', 'Used in literary criticism to praise rhythmic prose.', 'उनकी गद्य शैली अत्यंत काव्यात्मक है।', 'Unkī gadya shailī atyant kāvyātmak hai.', 'Their prose style is deeply poetic.'],
+            ['मर्मस्पर्शी', 'Marmasparshī', 'Adjective', 'Heart-touching / Poignant', 'Literally "touching the vital core" (मर्म + स्पर्शी).', 'यह कहानी अत्यंत मर्मस्पर्शी है।', 'Yah kahānī atyant marmasparshī hai.', 'This story is deeply poignant.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['SOV Word Order', 'Subject + Object + Verb + Aux', [['मैं','Subject','amber'],['चाय','Object','sky'],['पीता हूँ','Verb','emerald']], 'मैं चाय पीता हूँ।', 'Main chāy pītā hūn.', 'I drink tea.', 'Do not place the verb in the middle like English.', 'Hindi is strictly verb-final in neutral declarative sentences.'],
+            ['Postpositions (में, पर, से)', 'Oblique Noun + Postposition', [['किताब','Subject','amber'],['मेज़','Noun','sky'],['पर','Postpos.','purple'],['है','Verb','emerald']], 'किताब मेज़ पर है।', 'Kitāb mez par hai.', 'The book is on the table.', 'Masculine -ā nouns shift to -e before postpositions (कमरा → कमरे में).', 'Postpositions act like English prepositions but always follow the noun.']
+          ],
+          A2: [
+            ['Oblique Case Agreement', 'Adj(-e) + Noun(-e) + Postpos.', [['बड़े','Adj (Obl)','sky'],['कमरे','Noun (Obl)','amber'],['में','Postpos.','purple']], 'बड़े कमरे में दो खिड़कियाँ हैं।', 'Baṛe kamre mein do khiṛkiyān hain.', 'There are two windows in the big room.', 'Forgetting to inflect the adjective (बड़ा कमरे में) is a common A2 slip.', 'Both the noun and its modifying -ā adjective shift together.'],
+            ['Future Tense (-गा / -गी / -गे)', 'Stem + Subjunctive + gā/gī/ge', [['हम','Subject','amber'],['कल','Time','sky'],['मिलेंगे','Future Verb','emerald']], 'हम कल मिलेंगे।', 'Ham kal milenge.', 'We will meet tomorrow.', 'Feminine singular takes -गी (पढ़ेगी), not -गा.', 'The future ending agrees in gender and number with the subject.']
+          ],
+          B1: [
+            ['Ergative Marker ने (Ne)', 'Subj + ने + Obj + Verb(agrees w/ Obj)', [['राम ने','Agent','amber'],['रोटी','Obj (Fem)','sky'],['खाई','Verb (Fem)','emerald']], 'राम ने रोटी खाई।', 'Rām ne roṭī khāī.', 'Ram ate bread.', 'Intransitive verbs (जाना, आना, सोना) NEVER take ने.', 'In perfective transitive past, the verb agrees with the object, not the subject!'],
+            ['Compound Verbs (V1 + V2)', 'Main Stem + Vector Verb', [['मैं','Subject','amber'],['समझ','Main Stem','sky'],['गया','Vector Verb','emerald']], 'मैं समझ गया।', 'Main samajh gayā.', 'I have completely understood.', 'Avoid compound verbs in negative sentences; use the simple verb.', 'Vector verbs (जाना, लेना, देना) add completion and emotional nuance.']
+          ],
+          B2: [
+            ['Causative Chains', 'Base → -ā- (Direct) → -vā- (Indirect)', [['मैंने','Agent','amber'],['दर्ज़ी से','Intermediary','purple'],['कुर्ता','Object','sky'],['सिलवाया','2nd Caus.','emerald']], 'मैंने दर्ज़ी से कुर्ता सिलवाया।', 'Maine darzī se kurtā silvāyā.', 'I had the kurta stitched by the tailor.', 'Use से (se) to mark the intermediary who actually does the work.', 'Hindi has one of the most systematic 3-tier causative systems in the world.'],
+            ['Relative-Correlative (जो... वह)', 'जो [Rel Clause], वह [Main Clause]', [['जो','Relative','purple'],['मेहनत करता है','Clause 1','sky'],['वह','Correlative','amber'],['सफल होता है','Clause 2','emerald']], 'जो मेहनत करता है, वह सफल होता है।', 'Jo mehnat kartā hai, vah saphal hotā hai.', 'Whoever works hard succeeds.', 'Do not drop the correlative pronoun (वह/तब/वहाँ).', 'Relative-correlative pairs anchor the rhythm of complex Hindi prose.']
+          ],
+          C1: [
+            ['Participle Clauses (-ते हुए / -कर)', 'Stem + ते हुए (while) / कर (after)', [['मुस्कुराते हुए','Simul. Part.','purple'],['उसने','Agent','amber'],['उत्तर दिया','Main Verb','emerald']], 'मुस्कुराते हुए उसने उत्तर दिया।', 'Muskurāte hue usne uttar diyā.', 'Smiling, they gave the answer.', 'हुए stays in the oblique masculine form regardless of subject gender.', 'Allows compact, literary sentence chaining without conjunctions.'],
+            ['Passive Voice (जाना)', 'Object + Perf. Participle + जाना', [['यह नियम','Object','amber'],['लागू किया','Perf. Part.','sky'],['गया','Passive Aux','emerald']], 'यह नियम लागू किया गया।', 'Yah niyam lāgū kiyā gayā.', 'This rule was implemented.', 'Inability passive uses से: मुझसे चला नहीं जाता (I cannot walk).', 'Standard in news broadcasts, legal texts, and academic papers.']
+          ],
+          C2: [
+            ['Tatsama vs Tadbhava Register', 'Sanskritic (Formal) vs Hindustani', [['उनका','Possessive','amber'],['आगमन','Tatsama Noun','purple'],['शुभ है','Predicate','emerald']], 'उनका आगमन अत्यंत शुभ है।', 'Unkā āgaman atyant shubh hai.', 'Their arrival is deeply auspicious.', 'Clashing high Tatsama nouns with slang verbs breaks literary tone.', 'C2 fluency balances Sanskritic and Perso-Arabic registers intentionally.'],
+            ['Concessive Subjunctive (भले ही)', 'भले ही + Subjunctive, Main Clause', [['भले ही','Concessive','purple'],['कठिनाइयाँ आएँ','Subjunctive','sky'],['हम आगे बढ़ेंगे','Main Clause','emerald']], 'भले ही कठिनाइयाँ आएँ, हम आगे बढ़ेंगे।', 'Bhale hī kaṭhināiyān āen, ham āge baṛhenge.', 'Even if difficulties arise, we shall move forward.', 'Drop the auxiliary है/हैं in the subjunctive clause.', 'Creates elevated rhetorical cadence in essays and speeches.']
+          ]
+        }
+      },
+
+      ta: {
+        vocab: {
+          A1: [
+            ['வணக்கம்', 'Vaṇakkam', 'Greeting', 'Hello / Respectful salutation', 'From வணங்கு (to revere); used at any hour.', 'வணக்கம், நீங்கள் எப்படி இருக்கிறீர்கள்?', 'Vaṇakkam, nīṅgaḷ eppaḍi irukkiṟīrgaḷ?', 'Hello, how are you?'],
+            ['தண்ணீர்', 'Taṇṇīr', 'Noun', 'Water', 'Lit. "cool water" (தண் + நீர்); spoken as taṇṇi.', 'எனக்கு கொஞ்சம் தண்ணீர் வேண்டும்.', 'Enakku konjam taṇṇīr vēṇḍum.', 'I need some water.'],
+            ['நன்றி', 'Naṉṟi', 'Expression', 'Thank you', 'Add மிக்க (mikka) for "thank you very much".', 'உங்கள் உதவிக்கு மிக்க நன்றி.', 'Uṅgaḷ udavikku mikka naṉṟi.', 'Thank you very much for your help.'],
+            ['வீடு', 'Vīḍu', 'Noun', 'House / Home', 'Oblique stem doubles ட் → வீட்டு- before suffixes.', 'என் வீடு சென்னையில் உள்ளது.', 'Eṉ vīḍu Ceṉṉaiyil uḷḷadu.', 'My house is in Chennai.']
+          ],
+          A2: [
+            ['கடை', 'Kaḍai', 'Noun', 'Shop / Store', 'Takes dative -க்கு (-kku) for "to the shop".', 'நான் காய்கறி கடைக்குப் போகிறேன்.', 'Nāṉ kāygaṟi kaḍaikkup pōgiṟēṉ.', 'I am going to the vegetable shop.'],
+            ['நேரம்', 'Nēram', 'Noun', 'Time', 'Essential for schedules and daily routine.', 'இப்போது நேரம் என்ன?', 'Ippōdu nēram eṉṉa?', 'What time is it now?'],
+            ['மகிழ்ச்சி', 'Magiḻcchi', 'Noun', 'Happiness / Joy', 'Features the iconic Tamil retroflex ழ (ḻ).', 'உங்களைப் பார்த்ததில் மிக்க மகிழ்ச்சி.', 'Uṅgaḷaip pārttadil mikka magiḻcchi.', 'Very happy to see you.'],
+            ['நண்பர்', 'Naṇbar', 'Noun', 'Friend (Polite)', 'Honorific -அர் ending; casual is நண்பன்/தோழி.', 'அவர் என் நெருங்கிய நண்பர்.', 'Avar eṉ neruṅgiya naṇbar.', 'They are my close friend.']
+          ],
+          B1: [
+            ['அனுபவம்', 'Anubavam', 'Noun', 'Experience', 'Common in travel and professional contexts.', 'இது எனக்கு ஒரு புதிய அனுபவம்.', 'Idu enakku oru pudiya anubavam.', 'This is a new experience for me.'],
+            ['முடிவு', 'Muḍivu', 'Noun', 'Decision / Conclusion', 'Paired with எடு (take) to mean "decide".', 'நாம் சரியான முடிவு எடுக்க வேண்டும்.', 'Nām sariyāṉa muḍivu eḍukka vēṇḍum.', 'We must make the right decision.'],
+            ['பண்பாடு', 'Paṇbāḍu', 'Noun', 'Culture / Heritage', 'Pure Tamil word from பண்பு (refinement).', 'தமிழ் பண்பாடு மிகவும் பழமையானது.', 'Tamiḻ paṇbāḍu migavum paḻamaiyāṉadu.', 'Tamil culture is very ancient.'],
+            ['விளக்கம்', 'Viḷakkam', 'Noun', 'Explanation / Clarity', 'From விளக்கு (lamp/illuminate).', 'உங்கள் விளக்கம் மிகத் தெளிவாக உள்ளது.', 'Uṅgaḷ viḷakkam migat teḷivāga uḷḷadu.', 'Your explanation is very clear.']
+          ],
+          B2: [
+            ['கண்ணோட்டம்', 'Kaṇṇōṭṭam', 'Noun', 'Perspective / Outlook', 'Literally "sweep of the eye" (கண் + ஓட்டம்).', 'அவரது கண்ணோட்டம் வித்தியாசமானது.', 'Avaradu kaṇṇōṭṭam vittiyāsamāṉadu.', 'Their perspective is different.'],
+            ['தாக்கம்', 'Tākkam', 'Noun', 'Impact / Influence', 'Takes accusative -ஐ before ஏற்படுத்தியது.', 'இந்தப் புத்தகம் பெரிய தாக்கத்தை ஏற்படுத்தியது.', 'Indap puttagam periya tākkattai ēṟpaḍuttiyadu.', 'This book created a big impact.'],
+            ['வாய்ப்பு', 'Vāyppu', 'Noun', 'Opportunity', 'Frequent in formal and career discourse.', 'இந்த வாய்ப்பை நாம் பயன்படுத்த வேண்டும்.', 'Inda vāyppai nām payaṉpaḍutta vēṇḍum.', 'We should utilize this opportunity.'],
+            ['சவால்', 'Savāl', 'Noun', 'Challenge', 'Paired with எதிர்கொள் (face/confront).', 'புதிய சவால்களைத் துணிந்து எதிர்கொள்வோம்.', 'Pudiya savālgaḷait tuṇindu edirkoḷvōm.', 'Let us face new challenges boldly.']
+          ],
+          C1: [
+            ['திறனாய்வு', 'Tiṟaṉāyvu', 'Noun', 'Critical analysis', 'Pure Tamil academic term (திறன் + ஆய்வு).', 'அவர் சிறந்த திறனாய்வு கட்டுரை எழுதினார்.', 'Avar siṟanda tiṟaṉāyvu kaṭṭurai eḻudiṉār.', 'He wrote an excellent critical essay.'],
+            ['பொருத்தமான', 'Poruttamāṉa', 'Adjective', 'Apt / Relevant', 'From பொருத்தம் (harmony) + ஆன.', 'சூழலுக்குப் பொருத்தமான சொற்களைத் தேர்ந்தெடு.', 'Sūḻalukkup poruttamāṉa soṟkaḷait tērndheḍu.', 'Choose words apt for the context.'],
+            ['வெளிப்பாடு', 'Veḷippāḍu', 'Noun', 'Expression', 'Used in aesthetics and philosophy.', 'கலை என்பது உணர்வுகளின் வெளிப்பாடு.', 'Kalai eṉbadu uṇarvugaḷiṉ veḷippāḍu.', 'Art is the expression of emotions.'],
+            ['தொன்மை', 'Toṉmai', 'Noun', 'Antiquity / Ancientness', 'High literary noun praising heritage.', 'தமிழின் தொன்மை உலகறிந்தது.', 'Tamiḻiṉ toṉmai ulagaṟindadu.', 'The antiquity of Tamil is world-renowned.']
+          ],
+          C2: [
+            ['அறம்', 'Aṟam', 'Noun', 'Righteousness / Virtue', 'Core ethical pillar of Thirukkural.', 'அறம் செய விரும்பு.', 'Aṟam seya virumbu.', 'Desire to do righteousness.'],
+            ['இலக்கணம்', 'Ilakkaṇam', 'Noun', 'Grammar / Poetic canon', 'Encompasses letters, words, and poetic themes.', 'தொல்காப்பியம் தமிழின் தொன்மையான இலக்கணம்.', 'Tolkāppiyam Tamiḻiṉ toṉmaiyāṉa ilakkaṇam.', 'Tolkappiyam is Tamil’s ancient grammar.'],
+            ['உள்ளுறை', 'Uḷḷuṟai', 'Noun', 'Implied poetic metaphor', 'Sangam device encoding emotion in nature.', 'சங்கப் பாடல்களில் உள்ளுறை உவமம் சிறப்பானது.', 'Saṅgap pāḍalgaḷil uḷḷuṟai uvamam siṟappāṉadu.', 'Implied metaphor is a hallmark of Sangam poetry.'],
+            ['செம்மொழி', 'Semmoḻi', 'Noun', 'Classical language', 'Literally "refined/noble language".', 'தமிழ் ஒரு வாழும் செம்மொழி.', 'Tamiḻ oru vāḻum semmoḻi.', 'Tamil is a living classical language.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['Agglutinative Case Suffixes', 'Noun Stem + Case (-ஐ, -க்கு, -இல்)', [['வீட்டு','Obl. Stem','amber'],['இல்','Locative','purple'],['உள்ளேன்','Verb','emerald']], 'நான் வீட்டில் இருக்கிறேன்.', 'Nāṉ vīṭṭil irukkiṟēṉ.', 'I am in the house.', 'Nouns ending in -டு double the consonant (வீடு → வீட்டில்).', 'Tamil stacks clear, regular suffixes onto noun stems.'],
+            ['PNG Verb Agreement', 'Root + Tense + Person/Number/Gender', [['நான்','Subject','amber'],['படி','Root','sky'],['க்கிற','Present','purple'],['ஏன்','1st Sg','emerald']], 'நான் தமிழ் படிக்கிறேன்.', 'Nāṉ Tamiḻ paḍikkiṟēṉ.', 'I am studying Tamil.', 'Match -ஏன் (I), -ஆன் (he), -ஆள் (she), -ஆர்கள் (they).', 'Verb endings clearly identify the subject even if the pronoun is omitted.']
+          ],
+          A2: [
+            ['Inclusive vs Exclusive "We"', 'நாம் (Incl.) vs நாங்கள் (Excl.)', [['நாம்','We (Incl.)','amber'],['எல்லோரும்','All','sky'],['போவோம்','Verb','emerald']], 'நாம் எல்லோரும் போவோம்.', 'Nām ellōrum pōvōm.', 'Let us all (including you) go.', 'Using நாங்கள் when inviting someone excludes the listener!', 'Both take -ஓம் on the verb, so the pronoun carries the nuance.'],
+            ['Modal வேண்டும் (Must/Want)', 'Dative Subj + Noun + வேண்டும்', [['எனக்கு','Dative Subj','amber'],['தேநீர்','Object','sky'],['வேண்டும்','Modal','emerald']], 'எனக்குத் தேநீர் வேண்டும்.', 'Enakkut tēnīr vēṇḍum.', 'I want tea.', 'In spoken Tamil, வேண்டும் contracts to வேணும் (vēṇum).', 'With an infinitive verb, வேண்டும் expresses obligation ("must").']
+          ],
+          B1: [
+            ['Verbal Participles (வினையெச்சம்)', 'Action 1 (Participle) + Action 2 (Finite)', [['வீட்டிற்கு','Goal','sky'],['வந்து','Participle','purple'],['ஓய்வு எடுத்தேன்','Finite Verb','emerald']], 'வீட்டிற்கு வந்து ஓய்வு எடுத்தேன்.', 'Vīṭṭiṟku vandu ōyvu eḍuttēṉ.', 'Having come home, I rested.', 'Only the final verb in the chain takes tense and PNG endings.', 'Tamil chains actions smoothly without repeating "and".'],
+            ['Relative Participles (பெயரெச்சம்)', 'Tense Participle (-அ) + Noun', [['நான்','Agent','amber'],['படித்த','Rel. Part.','purple'],['புத்தகம்','Head Noun','sky']], 'நான் படித்த புத்தகம் இது.', 'Nāṉ paḍitta puttagam idu.', 'This is the book that I read.', 'Place the entire modifier clause BEFORE the noun.', 'Replaces English "who/which/that" clauses compactly.']
+          ],
+          B2: [
+            ['Conditional Clauses (-ஆல்)', 'Past Stem + ஆல் (If...)', [['மழை','Subject','amber'],['பெய்தால்','Cond. Verb','purple'],['வர மாட்டேன்','Main Clause','emerald']], 'மழை பெய்தால் நான் வர மாட்டேன்.', 'Maḻai peydāl nāṉ vara māṭṭēṉ.', 'If it rains, I will not come.', 'Add -உம் (-ஆலும்) to shift "if" into "even if".', 'One of the cleanest conditional markers in Dravidian grammar.'],
+            ['Reflexive Auxiliary கொள்', 'Verbal Participle + கொள்', [['நான்','Subject','amber'],['கற்றுக்','Participle','sky'],['கொண்டேன்','Reflex. Aux','emerald']], 'நான் கற்றுக் கொண்டேன்.', 'Nāṉ kaṟṟuk koṇḍēṉ.', 'I learned (for myself).', 'Spoken Tamil merges கொண்டிரு into கிட்டு இரு.', 'Signals self-benefactive action or continuous aspect.']
+          ],
+          C1: [
+            ['Senthamizh vs Kodunthamizh', 'Written (-கிறேன்) vs Spoken (-றேன்)', [['அங்கே','Written Adv','sky'],['போகிறேன்','Written Verb','emerald'],['(அங்க போறேன்)','Spoken','purple']], 'அங்கே போகிறேன். / அங்க போறேன்.', 'Aṅgē pōgiṟēṉ / Aṅga pōṟēṉ.', 'I am going there (Formal vs Spoken).', 'Avoid mixing colloquial contractions into formal essays.', 'C1 mastery navigates Tamil’s classic diglossia effortlessly.'],
+            ['Nominalized Clauses (-அது)', 'Relative Participle + து', [['தமிழ்','Object','sky'],['கற்பது','Nominalized','purple'],['எளிது','Predicate','emerald']], 'தமிழ் கற்பது எளிது.', 'Tamiḻ kaṟpadu eḷidu.', 'Learning Tamil is easy.', 'Nominalized clauses can even take case suffixes like -ஆல்.', 'Turns any verb phrase into a subject or object noun.']
+          ],
+          C2: [
+            ['Puṇarchi / Vallinam Miguthal', 'Stop Doubling Across Word Joins', [['படிக்க','Infinitive','sky'],['ப்','Sandhi Stop','purple'],['போனான்','Verb','emerald']], 'அவன் படிக்கப் போனான்.', 'Avaṉ paḍikkap pōṉāṉ.', 'He went to study.', 'Missing mandatory stop doubling (க், ச், த், ப்) marks non-native prose.', 'Governs classical Tamil rhythm and orthographic precision.'],
+            ['Classical Negatives (-ஆது / -ஆமல்)', 'Root + ஆது / ஆமல் (No Aux)', [['சொல்லாமல்','Neg. Part.','purple'],['அவன்','Subject','amber'],['சென்றான்','Verb','emerald']], 'அவன் சொல்லாமல் சென்றான்.', 'Avaṉ sollāmal seṉṟāṉ.', 'He left without speaking.', 'Essential for decoding Thirukkural and Sangam verse.', 'Compact literary negation without auxiliary verbs.']
+          ]
+        }
+      },
+
+      te: {
+        vocab: {
+          A1: [
+            ['నమస్కారం', 'Namaskāram', 'Greeting', 'Hello / Respectful greeting', 'Polite universal greeting across Telugu states.', 'నమస్కారం, మీరు ఎలా ఉన్నారు?', 'Namaskāram, mīru elā unnāru?', 'Hello, how are you?'],
+            ['నీళ్ళు', 'Nīḷḷu', 'Noun (Pl)', 'Water', 'Grammatically plural (singular: నీరు).', 'నాకు కొంచెం నీళ్ళు కావాలి.', 'Nāku konchem nīḷḷu kāvāli.', 'I need some water.'],
+            ['ధన్యవాదాలు', 'Dhanyavādālu', 'Expression', 'Thank you', 'Plural -లు adds warmth and respect.', 'మీ సహాయానికి ధన్యవాదాలు.', 'Mī sahāyāniki dhanyavādālu.', 'Thank you for your help.'],
+            ['ఇల్లు', 'Illu', 'Noun', 'House / Home', 'Oblique stem is ఇంటి- (ఇంటికి = to home).', 'మా ఇల్లు చాలా బాగుంది.', 'Mā illu chālā bāgundi.', 'Our house is very nice.']
+          ],
+          A2: [
+            ['పుస్తకం', 'Pustakam', 'Noun', 'Book', 'Plural is పుస్తకాలు (pustakālu).', 'నేను ఒక మంచి పుస్తకం చదువుతున్నాను.', 'Nēnu oka manchi pustakam chaduvutunnānu.', 'I am reading a good book.'],
+            ['సమయం', 'Samayam', 'Noun', 'Time', 'Everyday noun for schedules.', 'ఇప్పుడు సమయం ఎంత అయింది?', 'Ippuḍu samayam enta ayindi?', 'What time is it now?'],
+            ['సంతోషం', 'Santōṣam', 'Noun', 'Happiness', 'Warm polite response when meeting someone.', 'మిమ్మల్ని కలవడం చాలా సంతోషం.', 'Mimmalni kalavaḍam chālā santōṣam.', 'Very happy to meet you.'],
+            ['స్నేహితుడు', 'Snēhituḍu', 'Noun (M)', 'Friend (Male)', 'Feminine is స్నేహితురాలు (snēhiturālu).', 'అతను నా మంచి స్నేహితుడు.', 'Atanu nā manchi snēhituḍu.', 'He is my good friend.']
+          ],
+          B1: [
+            ['అనుభవం', 'Anubhavam', 'Noun', 'Experience', 'Takes -ఆనికి in dative.', 'ఇది నాకు గొప్ప అనుభవం.', 'Idi nāku goppa anubhavam.', 'This is a great experience for me.'],
+            ['నిర్ణయం', 'Nirṇayam', 'Noun', 'Decision', 'Paired with తీసుకో (take).', 'మనం సరైన నిర్ణయం తీసుకోవాలి.', 'Manam saraina nirṇayam tīsukōvāli.', 'We must take the right decision.'],
+            ['సంస్కృతి', 'Sanskṛti', 'Noun', 'Culture', 'Agrees with non-human singular గొప్పది.', 'తెలుగు సంస్కృతి చాలా గొప్పది.', 'Telugu sanskṛti chālā goppadi.', 'Telugu culture is very rich.'],
+            ['సలహా', 'Salahā', 'Noun', 'Advice / Suggestion', 'Paired with ఇవ్వు (give).', 'మీ సలహా చాలా ఉపయోగపడింది.', 'Mī salahā chālā upayōgapaḍindi.', 'Your advice was very helpful.']
+          ],
+          B2: [
+            ['దృక్పథం', 'Dṛkpatham', 'Noun', 'Perspective', 'Formal term in media and debates.', 'ఆయన దృక్పథం చాలా స్పష్టంగా ఉంది.', 'Āyana dṛkpatham chālā spaṣṭangā undi.', 'His perspective is very clear.'],
+            ['ప్రభావం', 'Prabhāvam', 'Noun', 'Impact / Influence', 'Takes -పై (upon) on the affected noun.', 'ఈ సినిమా సమాజంపై ప్రభావం చూపింది.', 'Ī sinimā samājampai prabhāvam chūpindi.', 'This film had an impact on society.'],
+            ['అవకాశం', 'Avakāśam', 'Noun', 'Opportunity', 'Polite negative imperative ends in -కండి.', 'ఈ అవకాశాన్ని వదులుకోకండి.', 'Ī avakāśānni vadulukōkaṇḍi.', 'Do not miss this opportunity.'],
+            ['లక్ష్యం', 'Lakṣyam', 'Noun', 'Goal / Aim', 'Paired with సాధించు (achieve).', 'మన లక్ష్యం స్పష్టంగా ఉండాలి.', 'Mana lakṣyam spaṣṭangā uṇḍāli.', 'Our goal should be clear.']
+          ],
+          C1: [
+            ['విశ్లేషణ', 'Viślēṣaṇa', 'Noun', 'Analysis', 'Standard academic and editorial term.', 'ఆర్థిక విశ్లేషణ చాలా కీలకం.', 'Ārthika viślēṣaṇa chālā kīlakam.', 'Economic analysis is very crucial.'],
+            ['సందర్భోచిత', 'Sandarbhōchita', 'Adjective', 'Contextually apt', 'Sandhi of సందర్భ + ఉచిత.', 'సందర్భోచితమైన ఉదాహరణలు ఇవ్వండి.', 'Sandarbhōchitamaina udāharaṇalu ivvaṇḍi.', 'Give contextually apt examples.'],
+            ['భావవ్యక్తీకరణ', 'Bhāvavyaktīkaraṇa', 'Noun', 'Expression of ideas', 'High-register compound noun.', 'భాష భావవ్యక్తీకరణకు సాధనం.', 'Bhāṣa bhāvavyaktīkaraṇaku sādhanam.', 'Language is a tool for expressing ideas.'],
+            ['సమగ్ర', 'Samagra', 'Adjective', 'Comprehensive', 'Used in policy and scholarly writing.', 'ఈ విషయంపై సమగ్ర అధ్యయనం అవసరం.', 'Ī viṣayampai samagra adhyayanam avasaram.', 'A comprehensive study on this topic is needed.']
+          ],
+          C2: [
+            ['అజంత భాష', 'Ajanta Bhāṣa', 'Term', 'Vowel-ending language', 'Classic epithet celebrating Telugu melody.', 'తెలుగును అజంత భాష అని పిలుస్తారు.', 'Telugunu ajanta bhāṣa ani pilustāru.', 'Telugu is called a vowel-ending language.'],
+            ['అవధానం', 'Avadhānam', 'Noun', 'Extempore literary feat', 'Unique Telugu classical poetic performance.', 'అష్టావధానం తెలుగు సాహిత్యానికి ప్రత్యేకత.', 'Aṣṭāvadhānam Telugu sāhityāniki pratyēkata.', 'Ashtavadhanam is unique to Telugu literature.'],
+            ['రమణీయం', 'Ramaṇīyam', 'Adjective', 'Exquisitely beautiful', 'High literary aesthetic praise.', 'ఆ కవిత్వం అత్యంత రమణీయంగా ఉంది.', 'Ā kavitvam atyanta ramaṇīyangā undi.', 'That poetry is exquisitely beautiful.'],
+            ['చమత్కారం', 'Chamatkāram', 'Noun', 'Poetic wit / Charm', 'Prized quality in classical Telugu verse.', 'ఆయన మాటల్లో చమత్కారం ఉంటుంది.', 'Āyana māṭallō chamatkāram uṇṭundi.', 'There is charming wit in his words.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['SOV & Vowel Harmony', 'Subject + Object + Verb(PNG)', [['నేను','Subject','amber'],['అన్నం','Object','sky'],['తింటాను','Verb','emerald']], 'నేను అన్నం తింటాను.', 'Nēnu annam tiṇṭānu.', 'I eat rice.', 'Feminine singular shares the -ఉంది verb ending with neuter singular.', 'Almost every native Telugu word ends in a vowel.'],
+            ['Dative Subject (నాకు)', 'Dative Subj + Noun + కావాలి', [['నాకు','To me','amber'],['కాఫీ','Object','sky'],['కావాలి','Want','emerald']], 'నాకు కాఫీ కావాలి.', 'Nāku kāphī kāvāli.', 'I want coffee.', 'Add -ఆ to the end of a verb to form a Yes/No question (ఉందా?).', 'Expresses desires, likes, and possession naturally.']
+          ],
+          A2: [
+            ['Inclusive (మనం) vs Exclusive (మేము)', 'మనం (You+I) vs మేము (Not You)', [['మనం','We (Incl.)','amber'],['కలిసి','Together','sky'],['వెళ్దాం','Let’s go','emerald']], 'మనం కలిసి వెళ్దాం.', 'Manam kalisi veḷdām.', 'Let us (you & I) go together.', 'Using మేము when inviting someone sounds exclusive!', 'A hallmark feature of Dravidian pronouns.'],
+            ['Obligative (-ఆలి)', 'Verb Stem + ఆలి (Must/Should)', [['నేను','Subject','amber'],['ఇప్పుడు','Time','sky'],['వెళ్ళాలి','Must go','emerald']], 'నేను ఇప్పుడు వెళ్ళాలి.', 'Nēnu ippuḍu veḷḷāli.', 'I must go now.', 'Invariable — does not change for person or gender!', 'Compact way to express duty or necessity.']
+          ],
+          B1: [
+            ['Adverbial Participles (-ఇ)', 'Verb 1 (-ఇ) + Verb 2 (Finite)', [['ఇంటికి','Goal','sky'],['వచ్చి','Participle','purple'],['తాగాను','Finite Verb','emerald']], 'ఇంటికి వచ్చి కాఫీ తాగాను.', 'Iṇṭiki vachchi kāphī tāgānu.', 'Coming home, I drank coffee.', 'Only the last verb carries tense and person.', 'Creates smooth, natural storytelling flow.'],
+            ['Quotative Particle అని', 'Quoted Clause + అని + Verb', [['అతను','Subject','amber'],['వస్తానని','Quote+ani','purple'],['చెప్పాడు','Said','emerald']], 'అతను వస్తానని చెప్పాడు.', 'Atanu vastānani cheppāḍu.', 'He said that he would come.', 'అని closes the thought right before the reporting verb.', 'Used for speech, thoughts, and beliefs alike.']
+          ],
+          B2: [
+            ['Conditional (-తే) & Concessive (-నా)', 'Stem + తే (If) | Stem + నా (Even if)', [['సమయం','Subject','amber'],['ఉంటే','If exists','purple'],['కలుద్దాం','Main Verb','emerald']], 'సమయం ఉంటే కలుద్దాం.', 'Samayam uṇṭē kaluddām.', 'If there is time, let us meet.', 'Switch -తే to -నా for "even if / although".', 'Essential for hypotheticals and debates.'],
+            ['Reflexive Auxiliary (-కొను)', 'Verb Stem + కొను (For oneself)', [['నేను','Subject','amber'],['తెలుగు','Object','sky'],['నేర్చుకున్నాను','Reflex. Verb','emerald']], 'నేను తెలుగు నేర్చుకున్నాను.', 'Nēnu Telugu nērchukunnānu.', 'I learned Telugu (for myself).', 'Also expresses reciprocal actions ("each other").', 'One of the most frequent auxiliaries in fluent Telugu.']
+          ],
+          C1: [
+            ['Nominalization (-అడం)', 'Verb Stem + అడం (Verb-ing)', [['తెలుగు','Object','sky'],['మాట్లాడడం','Gerund','purple'],['ఆనందం','Predicate','emerald']], 'తెలుగు మాట్లాడడం ఆనందం.', 'Telugu māṭlāḍaḍam ānandam.', 'Speaking Telugu is a joy.', 'Can take case endings like -వల్ల (because of).', 'Turns actions into abstract nouns cleanly.'],
+            ['Druta Sandhi Blending', 'Word 1 (-న్) + Word 2 → Blend', [['చేసెను','Verb','amber'],['+ అని','Quotative','purple'],['= చేసెనని','Sandhi','emerald']], 'అతను చేసెనని తెలిసింది.', 'Atanu chēsenani telisindi.', 'It became known that he did it.', 'Classical prose and journalism rely on clean Sandhi.', 'Keeps Telugu’s vowel-ending flow unbroken.']
+          ],
+          C2: [
+            ['Grandhika vs Vyavaharika', 'Literary (-ఎను) vs Modern (-ఆడు)', [['కవి','Subject','amber'],['పద్యమును','Lit. Obj','sky'],['రచించెను','Grandhika','emerald']], 'కవి పద్యమును రచించెను.', 'Kavi padyamunu rachinchenu.', 'The poet composed the verse.', 'Modern equivalent: కవి పద్యం రాశాడు.', 'Unlocks classical Telugu Prabandhas and poetry.'],
+            ['Chandas: Yati & Prāsa', 'Identical 2nd Consonant Across 4 Lines', [['యతి','Caesura','sky'],['ప్రాస','2nd-Letter Rhyme','purple'],['పద్యం','Metered Verse','emerald']], 'ఉత్పలమాల మరియు చంపకమాల ఛందస్సులు.', 'Utpalamāla mariyu Champakamāla chhandassulu.', 'Utpalamala and Champakamala meters.', 'Prāsa requires matching the 2nd consonant of every line.', 'Core to appreciating Vemana and Sumati Satakam.']
+          ]
+        }
+      },
+
+      kn: {
+        vocab: {
+          A1: [
+            ['ನಮಸ್ಕಾರ', 'Namaskāra', 'Greeting', 'Hello / Respectful greeting', 'Polite universal greeting across Karnataka.', 'ನಮಸ್ಕಾರ, ನೀವು ಹೇಗಿದ್ದೀರಿ?', 'Namaskāra, nīvu hēgiddīri?', 'Hello, how are you?'],
+            ['ನೀರು', 'Nīru', 'Noun', 'Water', 'Takes ಬೇಕು (want/need) with Dative ನನಗೆ.', 'ನನಗೆ ಸ್ವಲ್ಪ ನೀರು ಬೇಕು.', 'Nanage svalpa nīru bēku.', 'I need some water.'],
+            ['ಧನ್ಯವಾದಗಳು', 'Dhanyavādagaḷu', 'Expression', 'Thank you', 'Plural -ಗಳು adds formality and warmth.', 'ನಿಮ್ಮ ಸಹಾಯಕ್ಕೆ ಧನ್ಯವಾದಗಳು.', 'Nimma sahāyakke dhanyavādagaḷu.', 'Thank you for your help.'],
+            ['ಮನೆ', 'Mane', 'Noun', 'House / Home', 'Dative -ಗೆ means "to" (ಮನೆಗೆ = to home).', 'ನಾನು ಮನೆಗೆ ಹೋಗುತ್ತಿದ್ದೇನೆ.', 'Nānu manege hōguttiddēne.', 'I am going home.']
+          ],
+          A2: [
+            ['ಸಮಯ', 'Samaya', 'Noun', 'Time', 'ಎಷ್ಟು (eṣṭu) means "how much/what".', 'ಈಗ ಸಮಯ ಎಷ್ಟು?', 'Īga samaya eṣṭu?', 'What time is it now?'],
+            ['ಸಂತೋಷ', 'Santōṣa', 'Noun', 'Happiness', 'ತುಂಬಾ (tumbā) = very / a lot.', 'ನಿಮ್ಮನ್ನು ಭೇಟಿಯಾಗಿ ತುಂಬಾ ಸಂತೋಷ.', 'Nimmannu bhēṭiyāgi tumbā santōṣa.', 'Very happy to meet you.'],
+            ['ಪುಸ್ತಕ', 'Pustaka', 'Noun', 'Book', 'Accusative adds -ವನ್ನು (ಪುಸ್ತಕವನ್ನು).', 'ನಾನು ಹೊಸ ಪುಸ್ತಕ ಓದುತ್ತಿದ್ದೇನೆ.', 'Nānu hosa pustaka ōduttiddēne.', 'I am reading a new book.'],
+            ['ಗೆಳೆಯ', 'Geḷeya', 'Noun (M)', 'Friend (Male)', 'Feminine is ಗೆಳತಿ (geḷati).', 'ಅವನು ನನ್ನ ಒಳ್ಳೆಯ ಗೆಳೆಯ.', 'Avanu nanna oḷḷeya geḷeya.', 'He is my good friend.']
+          ],
+          B1: [
+            ['ಅನುಭವ', 'Anubhava', 'Noun', 'Experience', 'ಒಳ್ಳೆಯ (oḷḷeya) = good.', 'ಬೆಂಗಳೂರು ಪ್ರವಾಸ ಒಳ್ಳೆಯ ಅನುಭವ.', 'Beṅgaḷūru pravāsa oḷḷeya anubhava.', 'The Bengaluru trip was a good experience.'],
+            ['ನಿರ್ಧಾರ', 'Nirdhāra', 'Noun', 'Decision', 'Paired with ತೆಗೆದುಕೊಳ್ಳಬೇಕು (must take).', 'ನಾವು ಸರಿಯಾದ ನಿರ್ಧಾರ ತೆಗೆದುಕೊಳ್ಳಬೇಕು.', 'Nāvu sariyāda nirdhāra tegedukoḷḷabēku.', 'We must make the right decision.'],
+            ['ಸಂಸ್ಕೃತಿ', 'Sanskṛti', 'Noun', 'Culture', 'ಶ್ರೀಮಂತವಾಗಿದೆ = is rich.', 'ಕನ್ನಡ ಸಂಸ್ಕೃತಿ ಬಹಳ ಶ್ರೀಮಂತವಾಗಿದೆ.', 'Kannaḍa sanskṛti bahaḷa śrīmantavāgide.', 'Kannada culture is very rich.'],
+            ['ಸಲಹೆ', 'Salahe', 'Noun', 'Advice / Suggestion', 'Paired with ನೀಡು (give).', 'ನಿಮ್ಮ ಸಲಹೆ ತುಂಬಾ ಉಪಯುಕ್ತವಾಗಿದೆ.', 'Nimma salahe tumbā upayuktavāgide.', 'Your advice is very useful.']
+          ],
+          B2: [
+            ['ದೃಷ್ಟಿಕೋನ', 'Dṛṣṭikōna', 'Noun', 'Perspective', 'Used in debates and editorial writing.', 'ಅವರ ದೃಷ್ಟಿಕೋನ ವಿಭಿನ್ನವಾಗಿದೆ.', 'Avara dṛṣṭikōna vibhinnavāgide.', 'Their perspective is different.'],
+            ['ಪರಿಣಾಮ', 'Pariṇāma', 'Noun', 'Effect / Consequence', 'Common in science, news, and policy.', 'ಇದರ ಪರಿಣಾಮ ದೀರ್ಘಕಾಲ ಇರುತ್ತದೆ.', 'Idara pariṇāma dīrghakāla iruttade.', 'Its effect lasts a long time.'],
+            ['ಅವಕಾಶ', 'Avakāśa', 'Noun', 'Opportunity', 'Polite imperative ends in -ಇ.', 'ಈ ಅವಕಾಶವನ್ನು ಸದುಪಯೋಗಪಡಿಸಿಕೊಳ್ಳಿ.', 'Ī avakāśavannu sadupayōgapaḍisikoḷḷi.', 'Make good use of this opportunity.'],
+            ['ಸವಾಲು', 'Savālu', 'Noun', 'Challenge', 'Paired with ಎದುರಿಸು (face).', 'ನಾವು ಈ ಸವಾಲನ್ನು ಗೆಲ್ಲುತ್ತೇವೆ.', 'Nāvu ī savālannu gelluttēve.', 'We will overcome this challenge.']
+          ],
+          C1: [
+            ['ವಿಮರ್ಶೆ', 'Vimarśe', 'Noun', 'Critique / Review', 'Standard literary criticism term.', 'ಈ ಕಾದಂಬರಿಯ ವಿಮರ್ಶೆ ಅದ್ಭುತವಾಗಿದೆ.', 'Ī kādambariya vimarśe adbhutavāgide.', 'The review of this novel is wonderful.'],
+            ['ಸಮಕಾಲೀನ', 'Samakālīna', 'Adjective', 'Contemporary', 'Literally "of the same time".', 'ಸಮಕಾಲೀನ ಸಾಹಿತ್ಯದಲ್ಲಿ ಹೊಸ ಒಲವುಗಳಿವೆ.', 'Samakālīna sāhityadalli hosa olavugaḷive.', 'There are new trends in contemporary literature.'],
+            ['ಅಭಿವ್ಯಕ್ತಿ', 'Abhivyakti', 'Noun', 'Expression', 'High-register academic noun.', 'ಸ್ವತಂತ್ರ ಅಭಿವ್ಯಕ್ತಿ ಪ್ರಜಾಪ್ರಭುತ್ವದ ಆಧಾರ.', 'Svatantra abhivyakti prajāprabhutvada ādhāra.', 'Free expression is the pillar of democracy.'],
+            ['ವಿಶ್ಲೇಷಣೆ', 'Viślēṣaṇe', 'Noun', 'Analysis', 'Standard scholarly term.', 'ಈ ವಿಷಯದ ಆಳವಾದ ವಿಶ್ಲೇಷಣೆ ಬೇಕು.', 'Ī viṣayada āḷavāda viślēṣaṇe bēku.', 'A deep analysis of this topic is needed.']
+          ],
+          C2: [
+            ['ವಚನ ಸಾಹಿತ್ಯ', 'Vachana Sāhitya', 'Term', '12th-c. rhythmic prose poetry', 'Cornerstone of Kannada philosophical literature.', 'ಬಸವಣ್ಣನವರ ವಚನಗಳು ಸಮಾನತೆಯನ್ನು ಸಾರುತ್ತವೆ.', 'Basavaṇṇanavara vachanagaḷu samānateyannu sāruttave.', 'Basavanna’s Vachanas proclaim equality.'],
+            ['ಹಳಗನ್ನಡ', 'Haḷagannaḍa', 'Noun', 'Old Kannada', 'Unlocks 1,000+ years of classic epics.', 'ಪಂಪನ ಕಾವ್ಯಗಳು ಹಳಗನ್ನಡದಲ್ಲಿವೆ.', 'Pampana kāvyagaḷu haḷagannaḍadallive.', 'Pampa’s epics are in Old Kannada.'],
+            ['ರಸಾಸ್ವಾದನೆ', 'Rasāsvādane', 'Noun', 'Aesthetic appreciation', 'High literary aesthetics term.', 'ಕಾವ್ಯದ ರಸಾಸ್ವಾದನೆ ಮನಸ್ಸಿಗೆ ಆನಂದ ನೀಡುತ್ತದೆ.', 'Kāvyada rasāsvādane manassige ānanda nīḍuttade.', 'Aesthetic appreciation of poetry gives joy.'],
+            ['ಚಂಪೂ ಕಾವ್ಯ', 'Champū Kāvya', 'Term', 'Mixed prose-and-verse epic', 'Classic Kannada courtly literary form.', 'ಚಂಪೂ ಶೈಲಿಯಲ್ಲಿ ಗದ್ಯ ಮತ್ತು ಪದ್ಯ ಸೇರುತ್ತವೆ.', 'Champū śailiyalli gadya mattu padya sēruttave.', 'In Champu style, prose and verse combine.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['Case Suffixes (-ಅನ್ನು, -ಗೆ, -ಅಲ್ಲಿ)', 'Noun + Case Suffix', [['ಶಾಲೆ','Noun','amber'],['ಅಲ್ಲಿ','Locative','purple'],['ಇದ್ದೇನೆ','Verb','emerald']], 'ನಾನು ಶಾಲೆಯಲ್ಲಿ ಇದ್ದೇನೆ.', 'Nānu śāleyalli iddēne.', 'I am in the school.', 'Nouns ending in -ಅ insert -ವ- before -ಅನ್ನು (ಮರ → ಮರವನ್ನು).', 'Case suffixes attach cleanly to the end of nouns.'],
+            ['Polite Imperatives (-ಇ)', 'Verb Stem + ಇ', [['ದಯವಿಟ್ಟು','Polite','sky'],['ಒಳಗೆ','Inside','amber'],['ಬನ್ನಿ','Come (Pol.)','emerald']], 'ದಯವಿಟ್ಟು ಒಳಗೆ ಬನ್ನಿ.', 'Dayaviṭṭu oḷage banni.', 'Please come inside.', 'ಬಾ (come) has the irregular polite form ಬನ್ನಿ.', 'Essential for respectful everyday interaction.']
+          ],
+          A2: [
+            ['Modal Suffixes (-ಬೇಕು / -ಬಹುದು)', 'Verb + ಬೇಕು (Must) / ಬಹುದು (May)', [['ನಾನು','Subject','amber'],['ಕನ್ನಡ','Object','sky'],['ಕಲಿಯಬೇಕು','Must learn','emerald']], 'ನಾನು ಕನ್ನಡ ಕಲಿಯಬೇಕು.', 'Nānu Kannaḍa kaliyabēku.', 'I must learn Kannada.', 'Negative of ಬೇಕು is ಬೇಡ (do not want/need).', 'Attaches directly to the verb stem without changing for person.'],
+            ['Present Continuous (-ಉತ್ತಿದ್ದೇನೆ)', 'Stem + ಉತ್ತ + ಇದ್ದ + PNG', [['ನಾನು','Subject','amber'],['ಓದುತ್ತ','Pres. Part.','sky'],['ಇದ್ದೇನೆ','Aux + 1Sg','emerald']], 'ನಾನು ಓದುತ್ತಿದ್ದೇನೆ.', 'Nānu ōduttiddēne.', 'I am reading.', 'Spoken Kannada shortens ಉತ್ತಿದ್ದೇನೆ to ತಾ ಇದ್ದೀನಿ.', 'Clear distinction between habitual and ongoing actions.']
+          ],
+          B1: [
+            ['Relative Participles (-ದ / -ಉವ)', 'Participle + Head Noun', [['ನಾನು','Agent','amber'],['ನೋಡಿದ','Past Part.','purple'],['ಸಿನಿಮಾ','Noun','sky']], 'ನಾನು ನೋಡಿದ ಸಿನಿಮಾ ಚೆನ್ನಾಗಿತ್ತು.', 'Nānu nōḍida sinimā chennāgittu.', 'The movie that I watched was good.', 'Always place the modifier clause before the noun.', 'Eliminates English "who/which" relative pronouns.'],
+            ['Conditional (-ಅರೆ)', 'Past Stem + ಅರೆ (If...)', [['ಮಳೆ','Subject','amber'],['ಬಂದರೆ','If comes','purple'],['ಬರುವುದಿಲ್ಲ','Main Verb','emerald']], 'ಮಳೆ ಬಂದರೆ ನಾನು ಬರುವುದಿಲ್ಲ.', 'Maḷe bandare nānu baruvudilla.', 'If it rains, I will not come.', 'Add -ಊ (-ಅರೂ) to mean "even if".', 'Productive across every verb in Kannada.']
+          ],
+          B2: [
+            ['Reflexive Auxiliary (-ಕೊಳ್ಳು)', 'Participle + ಕೊಳ್ಳು', [['ನಾನು','Subject','amber'],['ಕಲಿತು','Participle','sky'],['ಕೊಂಡೆ','Reflex. Aux','emerald']], 'ನಾನು ಕನ್ನಡ ಕಲಿತುಕೊಂಡೆ.', 'Nānu Kannaḍa kalitukoṇḍe.', 'I learned Kannada (for myself).', 'Also expresses mutual/reciprocal action.', 'Adds natural native texture to Kannada verbs.'],
+            ['Quotative ಎಂದು (Endu)', 'Clause + ಎಂದು + Verb', [['ಇದು ಸರಿ','Clause','sky'],['ಎಂದು','Quotative','purple'],['ಅನಿಸುತ್ತದೆ','Seems','emerald']], 'ಇದು ಸರಿ ಎಂದು ನನಗೆ ಅನಿಸುತ್ತದೆ.', 'Idu sari endu nanage anisuttade.', 'It seems to me that this is right.', 'Spoken Kannada uses ಅಂತ (anta) instead of ಎಂದು.', 'Connects thoughts and reported speech cleanly.']
+          ],
+          C1: [
+            ['Nominalization (-ಉವುದು)', 'Verb Stem + ಉವುದು', [['ಕನ್ನಡ','Object','sky'],['ಕಲಿಯುವುದು','Gerund','purple'],['ಸುಲಭ','Predicate','emerald']], 'ಕನ್ನಡ ಕಲಿಯುವುದು ಸುಲಭ.', 'Kannaḍa kaliyuvudu sulabha.', 'Learning Kannada is easy.', 'Spoken Kannada contracts -ಉವುದು to -ಓದು.', 'Turns any verb into a grammatical noun.'],
+            ['Formal Passive (-ಅಲ್ಪಡು)', 'Infinitive + ಪಡು', [['ಈ ಗ್ರಂಥವು','Object','amber'],['ರಚಿಸಲ್ಪಟ್ಟಿದೆ','Passive Verb','emerald']], 'ಈ ಗ್ರಂಥವು ಪಂಪನಿಂದ ರಚಿಸಲ್ಪಟ್ಟಿದೆ.', 'Ī granthavu Pampaninda rachisalpaṭṭide.', 'This work was composed by Pampa.', 'Primarily used in formal journalism and scholarship.', 'Mirrors formal academic passive structures.']
+          ],
+          C2: [
+            ['Haḷagannaḍa p- → h- Shift', 'Old p- → Modern h-', [['ಪೊಸತು','Old Kannada','purple'],['→','Shift','sky'],['ಹೊಸತು','Modern','emerald']], 'ಪೊನ್ನ (Old) → ಹೊನ್ನ (Modern: Gold).', 'Ponna → Honna.', 'Initial p- shifted to h- around the 10th century.', 'Recognizing this unlocks medieval Kannada epics.', 'A famous historical sound law in Dravidian linguistics.'],
+            ['Vachana Rhythmic Prose', 'Direct Philosophical Cadence', [['ಕಾಯಕವೇ','Work itself','amber'],['ಕೈಲಾಸ','Heaven','emerald']], 'ಕಾಯಕವೇ ಕೈಲಾಸ.', 'Kāyakavē Kailāsa.', 'Work itself is worship/heaven.', 'Vachanas reject ornate courtly Sanskritisms for direct truth.', 'Pinnacle of 12th-century Kannada literary heritage.']
+          ]
+        }
+      },
+
+      ml: {
+        vocab: {
+          A1: [
+            ['നമസ്കാരം', 'Namaskāram', 'Greeting', 'Hello / Respectful greeting', 'Often followed by സുഖമാണോ? (Are you well?).', 'നമസ്കാരം, സുഖമാണോ?', 'Namaskāram, sukhamāṇō?', 'Hello, are you well?'],
+            ['വെള്ളം', 'Veḷḷam', 'Noun', 'Water', 'Uses Dative എനിക്ക് + വേണം.', 'എനിക്ക് കുറച്ച് വെള്ളം വേണം.', 'Enikku kuṟacchu veḷḷam vēṇam.', 'I need some water.'],
+            ['നന്ദി', 'Nandi', 'Expression', 'Thank you', 'Simple, warm, and universal.', 'നിങ്ങളുടെ സഹായത്തിന് നന്ദി.', 'Niṅgaḷuṭe sahāyattinu nandi.', 'Thank you for your help.'],
+            ['വീട്', 'Vīṭu', 'Noun', 'House / Home', 'Takes -ഇലേക്ക് for "towards home".', 'ഞാൻ വീട്ടിലേക്ക് പോകുന്നു.', 'Ñān vīṭṭilēkku pōkunnu.', 'I am going home.']
+          ],
+          A2: [
+            ['സമയം', 'Samayam', 'Noun', 'Time', 'Common daily phrase.', 'ഇപ്പോൾ സമയം എത്രയായി?', 'Ippōḷ samayam etrayāyi?', 'What time is it now?'],
+            ['സന്തോഷം', 'Santōṣam', 'Noun', 'Happiness', 'Uses locative -ഇൽ on past participle.', 'നിങ്ങളെ കണ്ടതിൽ സന്തോഷം.', 'Niṅgaḷe kaṇṭatil santōṣam.', 'Happy to have seen you.'],
+            ['പുസ്തകം', 'Pustakam', 'Noun', 'Book', 'Plural is പുസ്തകങ്ങൾ.', 'ഞാൻ ഒരു പുസ്തകം വായിക്കുന്നു.', 'Ñān oru pustakam vāyikkunnu.', 'I am reading a book.'],
+            ['സുഹൃത്ത്', 'Suhṛttu', 'Noun', 'Friend', 'Gender-neutral polite term.', 'അവൻ എന്റെ അടുത്ത സുഹൃത്താണ്.', 'Avan enṟe aṭutta suhṛttāṇu.', 'He is my close friend.']
+          ],
+          B1: [
+            ['അനുഭവം', 'Anubhavam', 'Noun', 'Experience', 'ആയിരുന്നു = was.', 'കേരള യാത്ര മികച്ച അനുഭവമായിരുന്നു.', 'Kēraḷa yātra mikaccha anubhavamāyirunnu.', 'The Kerala trip was a great experience.'],
+            ['തീരുമാനം', 'Tīrumānam', 'Noun', 'Decision', '-അണം attaches to verb for "must".', 'നമ്മൾ ശരിയായ തീരുമാനം എടുക്കണം.', 'Nammaḷ śariyāya tīrumānam eṭukkaṇam.', 'We must take the right decision.'],
+            ['സംസ്കാരം', 'Sanskāram', 'Noun', 'Culture', 'ആണ് is the copula "is".', 'മലയാള സംസ്കാരം വളരെ സമ്പന്നമാണ്.', 'Malayāḷa sanskāram vaḷare sampannamāṇu.', 'Malayalam culture is very rich.'],
+            ['നിർദ്ദേശം', 'Nirddēśam', 'Noun', 'Suggestion / Instruction', 'Common in workplace Malayalam.', 'നിങ്ങളുടെ നിർദ്ദേശം സ്വാഗതാർഹമാണ്.', 'Niṅgaḷuṭe nirddēśam svāgatārhamāṇu.', 'Your suggestion is welcome.']
+          ],
+          B2: [
+            ['കാഴ്ചപ്പാട്', 'Kāḻchappāṭu', 'Noun', 'Perspective', 'Pure Malayalam compound (കാഴ്ച + പാട്).', 'അദ്ദേഹത്തിന്റെ കാഴ്ചപ്പാട് വ്യത്യസ്തമാണ്.', 'Addēhattinṟe kāḻchappāṭu vyatyastamāṇu.', 'His perspective is different.'],
+            ['സ്വാധീനം', 'Svādhīnam', 'Noun', 'Influence / Impact', 'ഉണ്ട് expresses existence/possession.', 'ഈ കൃതിക്ക് വലിയ സ്വാധീനമുണ്ട്.', 'Ī kṛtikku valiya svādhīnamuṇṭu.', 'This work has great influence.'],
+            ['അവസരം', 'Avasaram', 'Noun', 'Opportunity', '-അരുത് means "must not / do not".', 'ഈ അവസരം നഷ്ടപ്പെടുത്തരുത്.', 'Ī avasaram naṣṭappeṭuttarutu.', 'Do not waste this opportunity.'],
+            ['വെല്ലുവിളി', 'Velluviḷi', 'Noun', 'Challenge', 'Pure Malayalam compound.', 'പുതിയ വെല്ലുവിളികൾ നമ്മെ വളർത്തുന്നു.', 'Putiya velluviḷikaḷ namme vaḷarttunnu.', 'New challenges make us grow.']
+          ],
+          C1: [
+            ['നിരൂപണം', 'Nirūpaṇam', 'Noun', 'Literary criticism', 'Key term in Malayalam literary journals.', 'ആ നോവലിന്റെ നിരൂപണം ശ്രദ്ധേയമാണ്.', 'Ā nōvalinṟe nirūpaṇam śraddhēyamāṇu.', 'The critique of that novel is noteworthy.'],
+            ['പ്രസക്തമായ', 'Prasaktamāya', 'Adjective', 'Relevant', 'ആയ turns abstract nouns into adjectives.', 'ഇത് വളരെ പ്രസക്തമായ ചോദ്യമാണ്.', 'Itu vaḷare prasaktamāya chōdyamāṇu.', 'This is a very relevant question.'],
+            ['ആവിഷ്കാരം', 'Āviṣkāram', 'Noun', 'Artistic expression', 'Used in cinema and literature.', 'കല മനുഷ്യന്റെ ആവിഷ്കാരമാണ്.', 'Kala manuṣyanṟe āviṣkāramāṇu.', 'Art is human expression.'],
+            ['സമഗ്രമായ', 'Samagramāya', 'Adjective', 'Comprehensive', 'Academic and journalistic register.', 'സമഗ്രമായ പഠനം ആവശ്യമാണ്.', 'Samagramāya paṭhanam āvaśyamāṇu.', 'A comprehensive study is necessary.']
+          ],
+          C2: [
+            ['മണിപ്രവാളം', 'Maṇipravāḷam', 'Term', 'Ruby-and-Coral literary style', 'Classical blend of Malayalam and Sanskrit.', 'മണിപ്രവാളം മലയാളവും സംസ്കൃതവും ചേർന്ന ശൈലിയാണ്.', 'Maṇipravāḷam Malayāḷavum Sanskṛtavum chērnna śailiyāṇu.', 'Manipravalam blends Malayalam and Sanskrit.'],
+            ['ചില്ലക്ഷരം', 'Chillakṣaram', 'Term', 'Pure vowel-less consonant', 'Five unique chillu letters (ൺ, ൻ, ർ, ൽ, ൾ).', 'മലയാളത്തിൽ അഞ്ച് ചില്ലക്ഷരങ്ങളുണ്ട്.', 'Malayāḷattil añchu chillakṣaraṅgaḷuṇṭu.', 'Malayalam has five chillu letters.'],
+            ['രസാനുഭൂതി', 'Rasānubhūti', 'Noun', 'Aesthetic bliss', 'High cultural and Kathakali vocabulary.', 'കഥകളി അതുല്യമായ രസാനുഭൂതി നൽകുന്നു.', 'Kathakaḷi atulyamāya rasānubhūti nalkunnu.', 'Kathakali gives matchless aesthetic bliss.'],
+            ['കാവ്യഭംഗി', 'Kāvyabhaṅgi', 'Noun', 'Poetic beauty', 'Used in C2 literary appreciation.', 'ആ കവിതയുടെ കാവ്യഭംഗി അസാധാരണമാണ്.', 'Ā kavitayuṭe kāvyabhaṅgi asādhāraṇamāṇu.', 'The poetic beauty of that poem is extraordinary.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['Zero Verb-Person Agreement!', 'Any Subject + Verb (Tense Only)', [['ഞാൻ / അവൾ','Any Subject','amber'],['വരുന്നു','Present Only','emerald']], 'ഞാൻ വരുന്നു. / അവർ വരുന്നു.', 'Ñān varunnu. / Avar varunnu.', 'I am coming. / They are coming.', 'Do not try to add Tamil-style person endings!', 'Malayalam verbs conjugate ONLY for tense — never for person or gender!'],
+            ['Copula ആണ് vs ഉണ്ട്', 'Identity → ആണ് | Existence → ഉണ്ട്', [['അവൻ','Subject','amber'],['ഡോക്ടർ','Identity','sky'],['ആണ്','Copula','emerald']], 'അവൻ ഡോക്ടറാണ്. / ഇവിടെ വെള്ളമുണ്ട്.', 'Avan ḍōkṭaṟāṇu. / Iviṭe veḷḷamuṇṭu.', 'He is a doctor. / There is water here.', 'Mixing ആണ് and ഉണ്ട് is the #1 beginner mistake.', 'Clean semantic split between "X is Y" and "X exists/is located".']
+          ],
+          A2: [
+            ['Inclusive (നമ്മൾ) vs Exclusive (ഞങ്ങൾ)', 'നമ്മൾ (You+I) vs ഞങ്ങൾ (Not You)', [['നമ്മൾ','We (Incl.)','amber'],['ഒരുമിച്ച്','Together','sky'],['പഠിക്കാം','Let’s study','emerald']], 'നമ്മൾ ഒരുമിച്ച് പഠിക്കാം.', 'Nammaḷ orumicchu paṭhikkām.', 'Let us (you & I) study together.', 'Use നമ്മൾ whenever including the listener.', 'Essential Dravidian pronoun distinction.'],
+            ['Modal Suffixes (-അണം / -ആം)', 'Verb + അണം (Must) | ആം (Can/Let’s)', [['ഞാൻ','Subject','amber'],['ഇപ്പോൾ','Time','sky'],['പോകണം','Must go','emerald']], 'ഞാൻ ഇപ്പോൾ പോകണം.', 'Ñān ippōḷ pōkaṇam.', 'I must go now.', 'With a dative subject, -ആം means "may/can".', 'Invariable and super easy to attach.']
+          ],
+          B1: [
+            ['Relative Participles (-അ)', 'Tense Stem + അ + Noun', [['ഞാൻ','Agent','amber'],['വായിച്ച','Past Part.','purple'],['പുസ്തകം','Head Noun','sky']], 'ഞാൻ വായിച്ച പുസ്തകം ഇതാണ്.', 'Ñān vāyiccha pustakam itāṇu.', 'This is the book I read.', 'Modifier clause always precedes the noun.', 'Compact and used in every conversation.'],
+            ['Cleft Focus with ആണ്', 'Focused Word + ആണ് + Nominalized', [['ഞാനാണ്','Focused Subj','purple'],['അത്','Object','sky'],['ചെയ്തത്','Nom. Verb','emerald']], 'ഞാനാണ് അത് ചെയ്തത്.', 'Ñānāṇu atu cheytatu.', 'It was I who did that.', 'Move ആണ് right onto whichever word you want to emphasize.', 'One of the most natural hallmarks of fluent Malayalam.']
+          ],
+          B2: [
+            ['Conditional (-ആൽ / എങ്കിൽ)', 'Past Stem + ആൽ (If...)', [['സമയം','Subject','amber'],['ഉണ്ടെങ്കിൽ','If exists','purple'],['കാണാം','Main Verb','emerald']], 'സമയം ഉണ്ടെങ്കിൽ കാണാം.', 'Samayam uṇṭeṅkil kāṇām.', 'If there is time, we shall meet.', 'Add -ഉം (-ആലും) for "even if".', 'Smoothly handles hypotheticals and concessions.'],
+            ['Quotative എന്ന് (Ennu)', 'Clause + എന്ന് + Reporting Verb', [['ഇത് ശരിയാണ്','Clause','sky'],['എന്ന്','Quotative','purple'],['തോന്നുന്നു','Feels','emerald']], 'ഇത് ശരിയാണെന്ന് തോന്നുന്നു.', 'Itu śariyāṇennu tōnnunnu.', 'It feels that this is right.', 'Often fuses directly with the preceding word.', 'Links speech and thoughts cleanly.']
+          ],
+          C1: [
+            ['Causative Gemination', 'Intransitive → Doubled Consonant', [['അമ്മ','Agent','amber'],['കുഞ്ഞിനെ','Object','sky'],['ഉറക്കി','Causative','emerald']], 'കുട്ടി ഉറങ്ങി. → അമ്മ കുഞ്ഞിനെ ഉറക്കി.', 'Kuṭṭi uṟaṅṅi. → Amma kuññine uṟakki.', 'Child slept. → Mother put child to sleep.', 'Watch pairs like ആകുക (become) vs ആക്കുക (make).', 'Key to C1 precision in Malayalam verbs.'],
+            ['Nominalized Clauses (-അത്)', 'Relative Participle + ത്', [['വായിക്കുന്നത്','Gerund','purple'],['നല്ലതാണ്','Predicate','emerald']], 'വായിക്കുന്നത് നല്ലതാണ്.', 'Vāyikkunnatu nallatāṇu.', 'Reading is good.', 'Can take case suffixes like -അതിനാൽ (because of).', 'Essential for formal writing and essays.']
+          ],
+          C2: [
+            ['Sanskritic vs Dravidian Register', 'Tatsama (Formal) vs Native (Intimate)', [['അദ്ദേഹം','Hon. Subj','amber'],['ആഗതനായി','Sanskritic','purple'],['(എത്തി)','Native','sky']], 'അദ്ദേഹം അവിടെ ആഗതനായി.', 'Addēham aviṭe āgatanāyi.', 'He arrived there (High literary).', 'Overusing Tatsama in casual speech sounds stiff.', 'Great Malayalam prose weaves both registers harmoniously.'],
+            ['Archaic PNG Endings (Pattu)', 'Classical -ഏൻ (I), -ആൻ (He)', [['ഞാൻ','Subject','amber'],['കണ്ടേൻ','Archaic 1Sg','purple']], 'ഞാൻ കണ്ടേൻ (Classical) vs ഞാൻ കണ്ടു (Modern).', 'Ñān kaṇṭēn vs Ñān kaṇṭu.', 'I beheld (Classical poetry).', 'Modern Malayalam dropped these, but classics retain them.', 'Unlocks Ezhuthachan’s Adhyatma Ramayanam.']
+          ]
+        }
+      },
+
+      sa: {
+        vocab: {
+          A1: [
+            ['नमस्ते', 'Namaste', 'Greeting', 'Salutations to you', 'Sandhi of नमः (bow) + ते (to you).', 'नमस्ते, भवान् कथम् अस्ति?', 'Namaste, bhavān katham asti?', 'Hello, how are you (sir)?'],
+            ['जलम्', 'Jalam', 'Noun (N)', 'Water', 'Neuter -a stem (Prātipadika: जल).', 'अहं जलं पिबामि।', 'Ahaṁ jalaṁ pibāmi.', 'I drink water.'],
+            ['धन्यवादः', 'Dhanyavādaḥ', 'Expression', 'Thank you', 'Visarga (ः) echoes the preceding vowel softly.', 'भवतः सहायार्थं धन्यवादः।', 'Bhavataḥ sahāyārthaṁ dhanyavādaḥ.', 'Thank you for your help.'],
+            ['गृहम्', 'Gṛham', 'Noun (N)', 'House / Home', 'Verbs of motion take destination in Accusative.', 'अहं गृहं गच्छामि।', 'Ahaṁ gṛhaṁ gacchāmi.', 'I am going home.']
+          ],
+          A2: [
+            ['पुस्तकम्', 'Pustakam', 'Noun (N)', 'Book', 'Neuter Nom. & Acc. singular are identical.', 'छात्रः पुस्तकं पठति।', 'Chātraḥ pustakaṁ paṭhati.', 'The student reads the book.'],
+            ['मित्रम्', 'Mitram', 'Noun (N)', 'Friend', 'Grammatically neuter even for a person!', 'सः मम प्रियं मित्रम् अस्ति।', 'Saḥ mama priyaṁ mitram asti.', 'He is my dear friend.'],
+            ['गुरुः', 'Guruḥ', 'Noun (M)', 'Teacher / Mentor', 'Masculine -u stem; Dative is गुरवे.', 'गुरवे नमः।', 'Gurave namaḥ.', 'Salutations to the teacher.'],
+            ['समयम्', 'Samayam', 'Noun (M)', 'Time (Acc.)', 'Root इ (to go) + सम्.', 'सः समयं न व्यर्थयति।', 'Saḥ samayaṁ na vyarthayati.', 'He does not waste time.']
+          ],
+          B1: [
+            ['ज्ञानम्', 'Jñānam', 'Noun (N)', 'Knowledge', 'Dhātu √ज्ञा (to know) + ल्युट् (Kṛdanta).', 'ज्ञानं परमं बलम्।', 'Jñānaṁ paramaṁ balam.', 'Knowledge is the supreme strength.'],
+            ['सत्यम्', 'Satyam', 'Noun (N)', 'Truth', 'From सत् (being/real) + यत् (Taddhita).', 'सत्यमेव जयते।', 'Satyameva jayate.', 'Truth alone triumphs.'],
+            ['संस्कृतिः', 'Saṁskṛtiḥ', 'Noun (F)', 'Culture / Refinement', 'Prefix सम् + √कृ (to do/refine) + क्तिन्.', 'भारतीयसंस्कृतिः विश्वे प्रसिद्धा।', 'Bhāratīyasaṁskṛtiḥ viśve prasiddhā.', 'Indian culture is renowned in the world.'],
+            ['प्रयत्नः', 'Prayatnaḥ', 'Noun (M)', 'Effort / Endeavor', 'Prefix प्र + √यत् (to strive).', 'प्रयत्नेन कार्यं सिध्यति।', 'Prayatnena kāryaṁ sidhyati.', 'Work succeeds through effort.']
+          ],
+          B2: [
+            ['दृष्टिकोणः', 'Dṛṣṭikoṇaḥ', 'Noun (M)', 'Perspective', 'Tatpuruṣa compound (दृष्टि + कोण).', 'तस्य दृष्टिकोणः व्यापकः अस्ति।', 'Tasya dṛṣṭikoṇaḥ vyāpakaḥ asti.', 'His perspective is broad.'],
+            ['विवेकः', 'Vivekaḥ', 'Noun (M)', 'Discernment / Wisdom', 'Prefix वि + √विच् (to separate/discern).', 'विवेकेन कार्यं कर्तव्यम्।', 'Vivekena kāryaṁ kartavyam.', 'Action should be done with discernment.'],
+            ['करुणा', 'Karuṇā', 'Noun (F)', 'Compassion', 'Feminine -ā stem noun.', 'करुणा धर्मस्य मूलम्।', 'Karuṇā dharmasya mūlam.', 'Compassion is the root of dharma.'],
+            ['संवादः', 'Saṁvādaḥ', 'Noun (M)', 'Dialogue / Discourse', 'Prefix सम् + √वद् (to speak).', 'विदुषां संवादः ज्ञानवर्धकः भवति।', 'Viduṣāṁ saṁvādaḥ jñānavardhakaḥ bhavati.', 'Dialogue among scholars increases knowledge.']
+          ],
+          C1: [
+            ['दर्शनम्', 'Darśanam', 'Noun (N)', 'Philosophy / Direct vision', 'Dhātu √दृश् (to see) + ल्युट्.', 'भारतीयदर्शने षड् दर्शनानि सन्ति।', 'Bhāratīyadarśane ṣaḍ darśanāni santi.', 'There are six schools of Indian philosophy.'],
+            ['अभिव्यक्तिः', 'Abhivyaktiḥ', 'Noun (F)', 'Manifestation / Expression', 'Core term in Alaṅkāraśāstra (poetics).', 'काव्यं रसस्य अभिव्यक्तिः।', 'Kāvyaṁ rasasya abhivyaktiḥ.', 'Poetry is the manifestation of aesthetic essence.'],
+            ['प्रातिपदिकम्', 'Prātipadikam', 'Term (N)', 'Nominal stem (Pāṇinian)', 'Meaningful stem before Vibhakti suffixes.', 'अर्थवदधातुरप्रत्ययः प्रातिपदिकम्।', 'Arthavadadhāturapratyayaḥ prātipadikam.', 'A meaningful non-root, non-suffix form is a Prātipadika.'],
+            ['कृदन्तः', 'Kṛdantaḥ', 'Term (M)', 'Primary verbal derivative', 'Noun/adjective formed directly from a Dhātu.', 'पठित्वा, गन्तुम् इत्यादयः कृदन्ताः।', 'Paṭhitvā, gantum ityādayaḥ kṛdantāḥ.', 'Forms like paṭhitvā and gantum are Kṛdantas.']
+          ],
+          C2: [
+            ['ध्वनिः', 'Dhvaniḥ', 'Noun (M)', 'Poetic suggestion', 'Aphorism of Anandavardhana’s Dhvanyāloka.', 'काव्यस्यात्मा ध्वनिः।', 'Kāvyasyātmā dhvaniḥ.', 'Suggestion is the soul of poetry.'],
+            ['स्थितप्रज्ञः', 'Sthitaprajñaḥ', 'Noun (M)', 'One of steady wisdom', 'Bahuvrīhi Samāsa from the Bhagavad Gītā.', 'दुःखेष्वनुद्विग्नमनाः स्थितप्रज्ञः उच्यते।', 'Duḥkheṣvanudvignamanāḥ sthitaprajñaḥ ucyate.', 'One unshaken in sorrow is steady in wisdom.'],
+            ['वसुधैव कुटुम्बकम्', 'Vasudhaiva Kuṭumbakam', 'Phrase', 'The whole world is one family', 'Vṛddhi Sandhi of वसुधा + एव.', 'उदारचरितानां तु वसुधैव कुटुम्बकम्।', 'Udāracaritānāṁ tu vasudhaiva kuṭumbakam.', 'For the noble-hearted, the world is one family.'],
+            ['तद्धितः', 'Taddhitaḥ', 'Term (M)', 'Secondary nominal derivative', 'Derived from a Prātipadika (e.g. दशरथ → दाशरथिः).', 'दशरथस्य अपत्यं पुमान् दाशरथिः।', 'Daśarathasya apatyaṁ pumān Dāśarathiḥ.', 'Son of Dasharatha is Dasharathi (Rama).']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['Dhātu & Lakāra (लट् Present)', 'Dhātu + Vikaraṇa + Tiṅ Suffix', [['पठ्','Dhātu (Root)','amber'],['अ','Class Sign','purple'],['ति','3rd Sg','emerald']], 'बालकः पठति। / बालकौ पठतः।', 'Bālakaḥ paṭhati. / Bālakau paṭhataḥ.', 'One boy reads. / Two boys read.', 'Remember Sanskrit has a dedicated DUAL number (द्विवचनम्)!', 'Pāṇini derives every verb from a verbal root (Dhātu) + tense/mood (Lakāra).'],
+            ['Prātipadika & Vibhakti (8 Cases)', 'Prātipadika + Sup Case Suffix', [['बालकः','Nom (Subj)','amber'],['कलमेन','Inst (With)','purple'],['लिखति','Verb','emerald']], 'बालकः कलमेन लिखति।', 'Bālakaḥ kalamena likhati.', 'The boy writes with a pen.', 'Because Vibhakti marks every role, word order is flexible.', 'All 8 cases (Prathamā to Sambodhana) attach to the Prātipadika stem.']
+          ],
+          A2: [
+            ['Past Participle (क्तवतु)', 'Dhātu + तवत् → वान् (M) / वती (F)', [['रामः','Subject','amber'],['वनं','Goal (Acc)','sky'],['गतवान्','Past (M)','emerald']], 'रामः वनं गतवान्।', 'Rāmaḥ vanaṁ gatavān.', 'Rama went to the forest.', 'Feminine takes -वती (सीता पठितवती).', 'Widely used in spoken Sanskrit as a clean alternative to लङ् Lakāra.'],
+            ['Dative with नमः (Chaturthī)', 'Noun (Dative 4th) + नमः', [['गुरवे','Dative 4th','purple'],['नमः','Salutation','emerald']], 'गुरवे नमः।', 'Gurave namaḥ.', 'Salutations to the teacher.', 'नमः always governs the 4th case (Chaturthī), never Accusative.', 'One of the most frequent Upapada Vibhakti rules.']
+          ],
+          B1: [
+            ['Svara Sandhi (Guṇa & Savarṇa)', 'अ/आ + इ/ई → ए | अ/आ + उ/ऊ → ओ', [['देव','Word 1','amber'],['+ इन्द्रः','Word 2','sky'],['= देवेन्द्रः','Guṇa Sandhi','emerald']], 'देव + इन्द्रः = देवेन्द्रः।', 'Deva + indraḥ = Devendraḥ.', 'Lord of the gods.', 'Always split Sandhi carefully when reading Sanskrit texts.', 'Euphonic blending governed by Pāṇini’s exact phonological rules.'],
+            ['Kṛdanta Gerunds (-त्वा / -य)', 'Root + त्वा | Prefix + Root + य', [['आगम्य','Prefix+य','purple'],['सः','Subject','amber'],['उपविशति','Finite Verb','emerald']], 'आगम्य सः उपविशति।', 'Āgamya saḥ upaviśati.', 'Having come, he sits down.', 'Never use -त्वा if the verb has a prefix like आ- or प्र-!', 'Chains sequential actions cleanly without "and".']
+          ],
+          B2: [
+            ['Samāsa (Compounds)', 'Stem 1 + Stem 2 (Inflected)', [['पीत','Yellow','sky'],['अम्बरः','Garment','amber'],['(Bahuvrīhi)','He who has...','purple']], 'पीताम्बरः (विष्णुः) / रामलक्ष्मणौ (Dvandva).', 'Pītāmbaraḥ / Rāmalakṣmaṇau.', 'He whose garment is yellow / Rama & Lakshmana.', 'Only the LAST word in a Samāsa takes the Vibhakti ending!', 'Four main types: Avyayībhāva, Tatpuruṣa, Dvandva, Bahuvrīhi.'],
+            ['Karmaṇi Prayoga (Passive)', 'Subj(Inst) + Obj(Nom) + Root+य+ते', [['रामेण','Agent (Inst)','amber'],['ग्रन्थः','Obj (Nom)','sky'],['पठ्यते','Passive Verb','emerald']], 'रामेण ग्रन्थः पठ्यते।', 'Rāmeṇa granthaḥ paṭhyate.', 'The text is read by Rama.', 'Verb agrees with the Nominative object, using Ātmanepada endings.', 'Very common in classical Sanskrit narrative prose.']
+          ],
+          C1: [
+            ['Sati Saptamī (Locative Absolute)', 'Noun(Loc) + Participle(Loc), Main', [['सूर्ये उदिते','Loc. Abs.','purple'],['कमलानि','Subject','amber'],['विकसन्ति','Verb','emerald']], 'सूर्ये उदिते कमलानि विकसन्ति।', 'Sūrye udite kamalāni vikasanti.', 'When the sun rises, lotuses bloom.', 'Both the noun and its participle MUST be in the 7th (Locative) case.', 'One of the most elegant constructions in Sanskrit literature.'],
+            ['Vidhiliṅ Lakāra (Optative)', 'Stem + एत् / ईत (Should/Ought)', [['सत्यं','Object','sky'],['ब्रूयात्','Optative','emerald']], 'सत्यं ब्रूयात् प्रियं ब्रूयात्।', 'Satyaṁ brūyāt priyaṁ brūyāt.', 'One should speak truth; one should speak pleasantly.', 'Universal in ethical maxims (Subhāṣitas).', 'Expresses duty, advice, and polite hypotheticals.']
+          ],
+          C2: [
+            ['Pāṇinian Sūtra (इको यणचि 6.1.77)', 'Pratyāhāra (इक् → यण् before अच्)', [['इति','Ends in इ','amber'],['+ आदि','Starts w/ आ','sky'],['= इत्यादि','Yaṇ Sandhi','emerald']], 'इति + आदि = इत्यादि।', 'Iti + ādi = Ityādi.', 'Et cetera (इ → य् before a dissimilar vowel).', 'Pāṇini’s 4,000 sūtras work like a formal generative algorithm.', 'C2 mastery connects directly to the Aṣṭādhyāyī.'],
+            ['Taddhita & Chandas (Anuṣṭubh)', 'Prātipadika + Taddhita | 8×4 Meter', [['धर्मक्षेत्रे','8 Syllables','sky'],['कुरुक्षेत्रे','Anuṣṭubh','purple']], 'धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः।', 'Dharmakṣetre Kurukṣetre samavetā yuyutsavaḥ.', 'On the field of dharma, Kurukshetra... (Gītā 1.1).', 'Heavy (Guru) and light (Laghu) syllables create the rhythm.', 'Reciting in meter makes memorizing Sanskrit effortless.']
+          ]
+        }
+      },
+
+      bn: {
+        vocab: {
+          A1: [
+            ['নমস্কার', 'Namaskār', 'Greeting', 'Hello / Respectful greeting', 'আপনি is formal "you"; আসসালামু আলাইকুম is also common.', 'নমস্কার, আপনি কেমন আছেন?', 'Namaskār, āpni kemon āchhen?', 'Hello, how are you?'],
+            ['জল', 'Jol', 'Noun', 'Water', 'In Bangladesh, পানি (pāni) is also widely used.', 'আমাকে একটু জল দিন।', 'Āmāke ekṭu jol din.', 'Please give me some water.'],
+            ['ধন্যবাদ', 'Dhanyabād', 'Expression', 'Thank you', 'Inherent "a" is rounded toward "o".', 'আপনার সাহায্যের জন্য ধন্যবাদ।', 'Āpnār sāhājyer janya dhanyabād.', 'Thank you for your help.'],
+            ['বাড়ি', 'Bāṛi', 'Noun', 'House / Home', 'Zero copula in present: এটা আমার বাড়ি।', 'এটা আমার বাড়ি।', 'Eṭā āmār bāṛi.', 'This is my house.']
+          ],
+          A2: [
+            ['বই', 'Boi', 'Noun', 'Book', 'Takes classifier -টা (একটা বই = a book).', 'আমি একটা ভালো বই পড়ছি।', 'Āmi ekṭā bhālo boi poṛchhi.', 'I am reading a good book.'],
+            ['সময়', 'Somoy', 'Noun', 'Time', 'কটা বাজে literally means "how many strike?".', 'এখন কটা বাজে?', 'Ekhon koṭā bāje?', 'What time is it now?'],
+            ['খুশি', 'Khushi', 'Adjective', 'Happy', 'Bengali has zero grammatical gender!', 'আপনার সাথে দেখা হয়ে খুব খুশি হলাম।', 'Āpnār sāthe dekhā hoye khub khushi holām.', 'Very happy to meet you.'],
+            ['বন্ধু', 'Bondhu', 'Noun', 'Friend', 'Gender-neutral; takes classifier -জন.', 'সে আমার খুব ভালো বন্ধু।', 'Se āmār khub bhālo bondhu.', 'He/She is my very good friend.']
+          ],
+          B1: [
+            ['অভিজ্ঞতা', 'Obhiggōtā', 'Noun', 'Experience', 'দারুণ = awesome/wonderful.', 'কলকাতা ভ্রমণ দারুণ অভিজ্ঞতা ছিল।', 'Kolkātā bhromoṇ dāruṇ obhiggōtā chhilo.', 'Visiting Kolkata was a wonderful experience.'],
+            ['সিদ্ধান্ত', 'Siddhānto', 'Noun', 'Decision', 'Uses Infinitive + হবে for "have to".', 'আমাদের সঠিক সিদ্ধান্ত নিতে হবে।', 'Āmāder soṭhik siddhānto nite hobe.', 'We have to make the right decision.'],
+            ['সংস্কৃতি', 'Songskriti', 'Noun', 'Culture', 'Anusvara ং gives a soft "ng" sound.', 'বাঙালি সংস্কৃতি খুব সমৃদ্ধ।', 'Bāṅāli songskriti khub somriddho.', 'Bengali culture is very rich.'],
+            ['পরামর্শ', 'Porāmorsho', 'Noun', 'Advice / Counsel', 'Formal word for suggestion/advice.', 'আপনার পরামর্শ আমার কাজে লেগেছে।', 'Āpnār porāmorsho āmār kāje legechhe.', 'Your advice was helpful to me.']
+          ],
+          B2: [
+            ['দৃষ্টিভঙ্গি', 'Driṣṭibhongi', 'Noun', 'Perspective', 'Chandrabindu (ঁ) in তাঁর marks honorific respect.', 'তাঁর দৃষ্টিভঙ্গি খুবই আধুনিক।', 'Tā̃r driṣṭibhongi khubi ādhunik.', 'Their perspective is very modern.'],
+            ['প্রভাব', 'Probhāb', 'Noun', 'Impact / Influence', 'Paired with ফেলা (cast) for "leave an impact".', 'এই গল্পটি সমাজে গভীর প্রভাব ফেলেছে।', 'Ei golpoṭi somāje gobhīr probhāb phelechhe.', 'This story left a deep impact on society.'],
+            ['সুযোগ', 'Sujog', 'Noun', 'Opportunity', 'হাতছাড়া = slip from the hand (idiom).', 'এই সুযোগ হাতছাড়া করবেন না।', 'Ei sujog hātchhāṛā korben nā.', 'Do not let this opportunity slip away.'],
+            ['চ্যালেঞ্জ', 'Chyālenj', 'Noun', 'Challenge', 'Widely used alongside কঠিন পরীক্ষা.', 'নতুন চ্যালেঞ্জ নিতে আমি প্রস্তুত।', 'Notun chyālenj nite āmi prostut.', 'I am ready to take on new challenges.']
+          ],
+          C1: [
+            ['সমালোচনা', 'Somālochonā', 'Noun', 'Criticism / Review', 'গঠনমূলক = constructive.', 'বইটির গঠনমূলক সমালোচনা হয়েছে।', 'Boiṭir goṭhonmūlok somālochonā hoyechhe.', 'There has been a constructive review of the book.'],
+            ['প্রাসঙ্গিক', 'Prāsongik', 'Adjective', 'Relevant', 'Editorial and academic register.', 'এই প্রশ্নটি আজও অত্যন্ত প্রাসঙ্গিক।', 'Ei proshnoṭi ājo otyonto prāsongik.', 'This question is still extremely relevant today.'],
+            ['অভিব্যক্তি', 'Obhibyokti', 'Noun', 'Expression', 'High literary noun.', 'সঙ্গীত মনের গভীর অভিব্যক্তি।', 'Songīt moner gobhīr obhibyokti.', 'Music is a deep expression of the mind.'],
+            ['বিশ্লেষণ', 'Bishleṣoṇ', 'Noun', 'Analysis', 'Standard scholarly term.', 'তথ্যের নিখুঁত বিশ্লেষণ প্রয়োজন।', 'Tothyer nikhũt bishleṣoṇ proyojon.', 'An exact analysis of the data is needed.']
+          ],
+          C2: [
+            ['রবীন্দ্রসঙ্গীত', 'Robīndrosongīt', 'Noun', 'Songs of Tagore', '2,200+ songs forming a pillar of Bengali culture.', 'রবীন্দ্রসঙ্গীত বাঙালির প্রাণের স্পন্দন।', 'Robīndrosongīt Bāṅālir prāṇer spondon.', 'Tagore’s songs are the heartbeat of Bengalis.'],
+            ['সাধু ভাষা', 'Sādhu Bhāṣā', 'Term', 'Classical literary Bengali', 'Distinguished by longer verbs (করিতেছি vs করছি).', 'উনিশ শতকের সাহিত্যে সাধু ভাষা ব্যবহৃত হতো।', 'Unish shotoker sāhitye Sādhu Bhāṣā byobohrito hoto.', 'Sadhu Bhasha was used in 19th-century literature.'],
+            ['নান্দনিকতা', 'Nāndonikoṭā', 'Noun', 'Aesthetic sensibility', 'High literary & film criticism term.', 'সত্যজিৎ রায়ের চলচ্চিত্রে অসাধারণ নান্দনিকতা আছে।', 'Sotyojit Rāyer cholochchitre osādhāroṇ nāndonikoṭā āchhe.', 'Satyajit Ray’s films have extraordinary aesthetics.'],
+            ['ধ্বন্যাত্মক', 'Dhonyātmok', 'Adjective', 'Onomatopoeic / Sound-symbolic', 'Signature feature of expressive Bengali prose.', 'বাংলায় ধ্বন্যাত্মক শব্দের সম্ভার বিশাল।', 'Bāṅlāy dhonyātmok shobder sombhār bishāl.', 'Bengali has a vast treasury of sound-symbolic words.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['Zero Grammatical Gender!', 'Subject + Verb (Person Only)', [['সে','He / She','amber'],['বই','Book','sky'],['পড়ে','Reads','emerald']], 'সে বই পড়ে।', 'Se boi poṛe.', 'He/She reads a book.', 'Never waste time memorizing noun genders in Bengali!', 'Instead of gender, Bengali prioritizes honorific register.'],
+            ['Three Honorific Tiers', 'আপনি (Formal) | তুমি (Friendly) | তুই (Intimate)', [['আপনি','Formal You','amber'],['আসুন','Hon. Imp.','emerald']], 'আপনি আসুন। / তুমি এসো।', 'Āpni āsun. / Tumi eso.', 'Please come (Formal vs Friendly).', 'Always default to আপনি with elders and strangers.', 'Verb endings shift cleanly for each tier.']
+          ],
+          A2: [
+            ['Noun Classifiers (-টা, -টি, -জন)', 'Number + Classifier + Noun', [['দু','Two','sky'],['জন','People Clf.','purple'],['বন্ধু','Friends','amber']], 'দুজন বন্ধু / বইটা (The book).', 'Dujon bondhu / Boiṭā.', 'Two friends / The book.', 'Attach -টা to the end of a noun to make it definite ("the").', 'Use -জন for people and -টা/-টি for objects.'],
+            ['Zero Copula in Present', 'Subject + Complement (No "is")', [['আকাশ','Sky','amber'],['নীল','Blue','emerald']], 'আকাশ নীল।', 'Ākāsh nīl.', 'The sky is blue.', 'Use আছে only for location or existence ("is located / has").', 'Makes simple present statements remarkably crisp.']
+          ],
+          B1: [
+            ['Obligation with হবে', 'Subj(-কে) + Verb-তে + হবে', [['আমাকে','To me','amber'],['যেতে','To go','sky'],['হবে','Will happen','emerald']], 'আমাকে এখন যেতে হবে।', 'Āmāke ekhon jete hobe.', 'I have to go now.', 'Subject takes -কে (objective) or -র (genitive).', 'Literally "To me, to go will happen."'],
+            ['Conjunctive Participle (-এ)', 'Verb 1 (-এ) + Verb 2 (Finite)', [['বাড়ি','Home','sky'],['ফিরে','Returning','purple'],['চা খেলাম','Drank tea','emerald']], 'বাড়ি ফিরে চা খেলাম।', 'Bāṛi phire chā khelām.', 'Returning home, I drank tea.', 'Watch vowel harmony raising (খা → খেয়ে).', 'Chains sequential actions smoothly.']
+          ],
+          B2: [
+            ['Stem Vowel Harmony', 'High Ending (-ই/-উ) Raises Stem', [['আমি','I','amber'],['লিখি','likhi (High)','purple'],['সে লেখে','lekhe (Mid)','sky']], 'আমি লিখি। / সে লেখে।', 'Āmi likhi. / Se lekhe.', 'I write. / He/She writes.', 'High vowels pull stem vowels upward systematically.', 'Gives Bengali its unmistakable lyrical flow.'],
+            ['Compound Verbs (V1-এ + Vector)', 'Participle + ফেলা / দেওয়া / নেওয়া', [['আমি','Subject','amber'],['করে','Participle','sky'],['ফেলেছি','Vector Verb','emerald']], 'আমি কাজটা করে ফেলেছি।', 'Āmi kājṭā kore phelechhi.', 'I have finished off the work.', 'ফেলা (throw) adds sudden or thorough completion.', 'Hallmark of natural B2 conversational Bengali.']
+          ],
+          C1: [
+            ['Sadhu vs Chalit Bhasha', 'Long Forms vs Contracted Forms', [['তাঁরা','Chalit','amber'],['আসছেন','Contracted','emerald'],['(আসিতেছেন)','Sadhu','purple']], 'তাঁরা আসছেন। (Chalit) / তাঁহারা আসিতেছেন। (Sadhu)', 'Tā̃rā āschhen. / Tā̃hārā āsitechhen.', 'They are coming.', 'Never mix Sadhu and Chalit in one sentence (গুরুচণ্ডালী দোষ)!', 'Unlocks Tagore, Sarat Chandra, and Bankimchandra.'],
+            ['Impersonal Passive (-আ + হওয়া)', 'Object + Verbal Noun + হওয়া', [['এখানে','Here','sky'],['বাংলা','Bengali','amber'],['বলা হয়','Is spoken','emerald']], 'এখানে বাংলা বলা হয়।', 'Ekhāne Bāṅlā bolā hoy.', 'Bengali is spoken here.', 'Clean, concise, and standard in journalism.', 'Avoids clunky agent phrases.']
+          ],
+          C2: [
+            ['Reduplicated Onomatopoeia', 'Sound Word + Noun/Verb', [['ঝিরিঝিরি','Soft Drizzle','purple'],['বৃষ্টি','Rain','amber'],['পড়ছে','Falling','emerald']], 'ঝিরিঝিরি বৃষ্টি পড়ছে।', 'Jhirijhiri briṣṭi poṛchhe.', 'A soft drizzling rain is falling.', 'Gives Bengali prose unmatched sensory vividness.', 'Mastery of ধ্বন্যাত্মক শব্দ marks C2 literary style.'],
+            ['Pragmatic Particles (তো, না, -ই)', 'Clause + Emotional Particle', [['এসো','Come','amber'],['না','Warm Coaxing','purple'],['একটু বসো','Sit a bit','emerald']], 'এসো না, একটু বসো।', 'Eso nā, ekṭu boso.', 'Come on, sit for a bit.', 'Tiny particles shift tone from stiff to deeply warm.', 'Ultimate marker of native-like C2 speech.']
+          ]
+        }
+      },
+
+      mr: {
+        vocab: {
+          A1: [
+            ['नमस्कार', 'Namaskār', 'Greeting', 'Hello / Respectful greeting', 'Polite greeting across Maharashtra.', 'नमस्कार, तुम्ही कसे आहात?', 'Namaskār, tumhī kase āhāt?', 'Hello, how are you?'],
+            ['पाणी', 'Pāṇī', 'Noun (N)', 'Water', 'Neuter noun! Notice थोडे agrees in neuter.', 'मला थोडे पाणी हवे आहे.', 'Malā thoḍe pāṇī have āhe.', 'I need some water.'],
+            ['धन्यवाद', 'Dhanyavād', 'Expression', 'Thank you', 'आभारी आहे (I am grateful) is also very warm.', 'तुमच्या मदतीबद्दल धन्यवाद.', 'Tumchyā madatībaddal dhanyavād.', 'Thank you for your help.'],
+            ['घर', 'Ghar', 'Noun (N)', 'House / Home', 'Neuter noun; locative is घरात (in the house).', 'माझे घर पुण्यात आहे.', 'Mājhe ghar Puṇyāt āhe.', 'My house is in Pune.']
+          ],
+          A2: [
+            ['पुस्तक', 'Pustak', 'Noun (N)', 'Book', 'छान (chhān) = nice/lovely.', 'मी एक छान पुस्तक वाचत आहे.', 'Mī ek chhān pustak vāchat āhe.', 'I am reading a nice book.'],
+            ['वेळ', 'Veḷ', 'Noun (M/F)', 'Time', 'Features the retroflex lateral ळ (ḷ).', 'आता किती वाजले आहेत?', 'Ātā kitī vājle āhet?', 'What time is it now?'],
+            ['आनंद', 'Ānand', 'Noun (M)', 'Happiness / Joy', 'भेटून = having met.', 'तुम्हाला भेटून खूप आनंद झाला.', 'Tumhālā bheṭūn khūp ānand jhālā.', 'Very happy to have met you.'],
+            ['मित्र', 'Mitra', 'Noun (M)', 'Friend (Male)', 'Feminine is मैत्रीण (maitrīṇ).', 'तो माझा चांगला मित्र आहे.', 'To mājhā chānglā mitra āhe.', 'He is my good friend.']
+          ],
+          B1: [
+            ['अनुभव', 'Anubhav', 'Noun (M)', 'Experience', 'होता agrees with masculine singular.', 'पुणे प्रवास एक उत्तम अनुभव होता.', 'Puṇe pravās ek uttam anubhav hotā.', 'The Pune trip was a great experience.'],
+            ['निर्णय', 'Nirṇay', 'Noun (M)', 'Decision', 'Uses पाहिजे (should/must).', 'आपण योग्य निर्णय घेतला पाहिजे.', 'Āpaṇ yogya nirṇay ghetlā pāhije.', 'We should make the right decision.'],
+            ['संस्कृती', 'Sanskṛtī', 'Noun (F)', 'Culture', 'Feminine noun ending in -ई.', 'मराठी संस्कृती अतिशय समृद्ध आहे.', 'Marāṭhī sanskṛtī atishay samṛddha āhe.', 'Marathi culture is very rich.'],
+            ['सल्ला', 'Sallā', 'Noun (M)', 'Advice', 'Paired with देणे (give).', 'तुमचा सल्ला खूप मोलाचा आहे.', 'Tumchā sallā khūp molāchā āhe.', 'Your advice is very valuable.']
+          ],
+          B2: [
+            ['दृष्टिकोन', 'Dṛṣṭikon', 'Noun (M)', 'Perspective', 'सकारात्मक = positive.', 'त्यांचा दृष्टिकोन खूप सकारात्मक आहे.', 'Tyānchā dṛṣṭikon khūp sakārātmak āhe.', 'Their perspective is very positive.'],
+            ['प्रभाव', 'Prabhāv', 'Noun (M)', 'Impact / Influence', 'नाटक = theatre/play.', 'या नाटकाचा समाजावर मोठा प्रभाव पडला.', 'Yā nāṭakāchā samājāvar moṭhā prabhāv paḍlā.', 'This play had a big impact on society.'],
+            ['संधी', 'Sandhī', 'Noun (F)', 'Opportunity', 'नका is the polite negative imperative.', 'ही सुवर्णसंधी गमावू नका.', 'Hī suvarṇasandhī gamāvū nakā.', 'Do not miss this golden opportunity.'],
+            ['आव्हान', 'Āvhān', 'Noun (N)', 'Challenge', 'Neuter noun; plural आव्हाने.', 'हे एक मोठे आव्हान आहे.', 'He ek moṭhe āvhān āhe.', 'This is a big challenge.']
+          ],
+          C1: [
+            ['समीक्षा', 'Samīkṣā', 'Noun (F)', 'Critical review', 'सखोल = in-depth.', 'या कादंबरीची सखोल समीक्षा झाली.', 'Yā kādambarīchī sakhol samīkṣā jhālī.', 'An in-depth review of this novel took place.'],
+            ['समकालीन', 'Samakālīn', 'Adjective', 'Contemporary', 'प्रयोगशील = experimental.', 'समकालीन मराठी साहित्य प्रयोगशील आहे.', 'Samakālīn Marāṭhī sāhitya prayogshīl āhe.', 'Contemporary Marathi literature is experimental.'],
+            ['अभिव्यक्ती', 'Abhivyakti', 'Noun (F)', 'Expression', 'Academic and literary term.', 'कला ही मानवी मनाची अभिव्यक्ती आहे.', 'Kalā hī mānvī manāchī abhivyakti āhe.', 'Art is the expression of the human mind.'],
+            ['विश्लेषण', 'Vishleṣaṇ', 'Noun (N)', 'Analysis', 'Neuter noun in Marathi.', 'या घटनेचे सखोल विश्लेषण केले गेले.', 'Yā ghaṭaneche sakhol vishleṣaṇ kele gele.', 'An in-depth analysis of this event was done.']
+          ],
+          C2: [
+            ['अभंग', 'Abhaṅga', 'Noun (M)', 'Devotional poetic verse', 'Cornerstone of Maharashtra’s Varkari heritage.', 'संत तुकारामांचे अभंग आजही लोकप्रिय आहेत.', 'Sant Tukārāmānche abhaṅga ājahī lokapriya āhet.', 'Saint Tukaram’s Abhangas are popular even today.'],
+            ['ओवी', 'Ovī', 'Noun (F)', 'Classical Marathi meter', 'Meter of the 13th-c. Jnaneshwari.', 'ज्ञानेश्वरी ओवी छंदात रचली आहे.', 'Jñāneśvarī ovī chhandāt rachalī āhe.', 'The Jnaneshwari is composed in Ovi meter.'],
+            ['मर्मदृष्टी', 'Marmadṛṣṭī', 'Noun (F)', 'Deep insight', 'Literally "sight piercing to the core".', 'त्यांच्या लेखनात विलक्षण मर्मदृष्टी दिसते.', 'Tyānchyā lekhanāt vilakṣaṇ marmadṛṣṭī diste.', 'Remarkable insight is visible in their writing.'],
+            ['रसग्रहण', 'Rasagrahaṇ', 'Noun (N)', 'Literary appreciation', 'Formal term in Marathi literary criticism.', 'कवितेचे रसग्रहण करताना भावार्थ पहावा.', 'Kaviteche rasagrahaṇ kartānā bhāvārtha pahāvā.', 'While appreciating poetry, examine its inner meaning.']
+          ]
+        },
+        grammar: {
+          A1: [
+            ['Three Grammatical Genders (M/F/N)', 'Masc (-आ) | Fem (-ई) | Neut (-ए)', [['चांगले','Adj (Neut)','sky'],['पुस्तक','Noun (Neut)','amber'],['आहे','Is','emerald']], 'चांगला मुलगा / चांगली मुलगी / चांगले पुस्तक.', 'Chānglā mulgā / Chānglī mulgī / Chāngle pustak.', 'Good boy / Good girl / Good book.', 'Water (पाणी), house (घर), and book (पुस्तक) are all Neuter!', 'Marathi preserves Sanskrit’s 3-gender system.'],
+            ['Joined Postpositions', 'Oblique Noun + Suffix (One Word)', [['पुण्या','Oblique Stem','amber'],['ला','To (-lā)','purple']], 'मी पुण्याला जातो. / घरात.', 'Mī Puṇyālā jāto. / Gharāt.', 'I go to Pune. / In the house.', 'Always attach postpositions directly to the oblique noun!', 'Unlike Hindi, Marathi writes noun+postposition as a single word.']
+          ],
+          A2: [
+            ['Inclusive (आपण) vs Exclusive (आम्ही)', 'आपण (You+I) vs आम्ही (Not You)', [['आपण','We (Incl.)','amber'],['एकत्र','Together','sky'],['जाऊया','Let’s go','emerald']], 'आपण एकत्र चहा घेऊया.', 'Āpaṇ ekatra chahā gheūyā.', 'Let us (you & I) have tea together.', 'Use आम्ही when excluding the listener.', 'A famous Dravidian-influenced feature in Indo-Aryan Marathi!'],
+            ['Present Continuous (-त आहे)', 'Verb Stem + त + आहे (PNG)', [['मी','Subject','amber'],['मराठी','Object','sky'],['शिकत आहे','Learning','emerald']], 'मी मराठी शिकत आहे.', 'Mī Marāṭhī shikat āhe.', 'I am learning Marathi.', 'In rapid speech, करत आहे contracts to करतोय/करतेय.', 'Clean and regular across all verbs.']
+          ],
+          B1: [
+            ['Ergative -ने (With 3 Genders)', 'Subj(-ने) + Obj + Verb(agrees w/ Obj)', [['मी','Subject','amber'],['पुस्तक','Obj (Neut)','sky'],['वाचले','Verb (Neut)','emerald']], 'मी पुस्तक वाचले. / त्याने आंबा खाल्ला.', 'Mī pustak vāchle. / Tyāne āmbā khāllā.', 'I read a book (N). / He ate a mango (M).', 'मी (I) and तू (you) do NOT take -ने in Marathi, unlike Hindi!', 'Verb agrees with the object across all 3 genders.'],
+            ['Obligation with पाहिजे', 'Subject + Past Part. + पाहिजे', [['आपण','Subject','amber'],['वेळेत','On time','sky'],['पोहोचले पाहिजे','Should arrive','emerald']], 'आपण वेळेत पोहोचले पाहिजे.', 'Āpaṇ veḷet pohochle pāhije.', 'We should arrive on time.', 'With a noun, पाहिजे means "want/need"; with a verb, "should".', 'Essential for polite advice and rules.']
+          ],
+          B2: [
+            ['Conjunctive Participle (-ऊन)', 'Verb Stem + ऊन + Main Clause', [['विचार','Thought','sky'],['करून','Having done','purple'],['उत्तर द्या','Answer','emerald']], 'विचार करून उत्तर द्या.', 'Vichār karūn uttar dyā.', 'Think and then answer.', 'Chains sequential actions without needing "and".', 'Frequent in both spoken and literary Marathi.'],
+            ['Relative-Correlative (जो/जी/जे)', 'जो/जी/जे ... तो/ती/ते (3 Genders)', [['जे पुस्तक','Rel (Neut)','purple'],['मी वाचले','Clause 1','sky'],['ते उत्तम आहे','Correl (Neut)','emerald']], 'जे पुस्तक मी वाचले, ते उत्तम आहे.', 'Je pustak mī vāchle, te uttam āhe.', 'The book that I read is excellent.', 'Match Neuter जे... ते for neuter nouns!', 'Mirrors Sanskrit’s relative-correlative symmetry.']
+          ],
+          C1: [
+            ['Learned Ability (-ता येते)', 'Dative Subj + Verb-ता + येते', [['मला','To me','amber'],['मराठी','Object','sky'],['बोलता येते','Can speak','emerald']], 'मला मराठी बोलता येते.', 'Malā Marāṭhī boltā yete.', 'I know how to speak Marathi.', 'Distinguishes learned skill (-ता येते) from physical possibility (शकणे).', 'Very natural idiomatic Marathi.'],
+            ['Journalistic Passive (करण्यात आले)', 'Object + करण्यात + आले/गेले', [['नवीन नियम','Object','amber'],['लागू करण्यात आला','Passive','emerald']], 'नवीन नियम लागू करण्यात आला.', 'Navīn niyam lāgū karṇyāt ālā.', 'A new rule was implemented.', 'Gold-standard passive in Marathi newspapers and formal reports.', 'Agrees with the gender and number of the object.']
+          ],
+          C2: [
+            ['Shuddha Lekhan & Anusvara', 'Neuter Pl (-ए) vs Locative Pl (-आंत)', [['सर्व','All','sky'],['क्षेत्रांत','In fields (Loc)','purple'],['प्रगती झाली','Progress','emerald']], 'मुले खेळतात. / सर्व क्षेत्रांत प्रगती झाली.', 'Mule kheḷtāt. / Sarva kṣetrānt pragatī jhālī.', 'Children play. / Progress occurred in all fields.', 'Precision in anusvara and ऱ्हस्व/दीर्घ is prized in publishing.', 'Hallmark of C2 written Marathi mastery.'],
+            ['Classical Sant Sahitya Idiom', 'Archaic Present: म्हणे / करी', [['तुका','Tukaram','amber'],['म्हणे','Says (Archaic)','purple']], 'वृक्षवल्ली आम्हा सोयरी वनचरे.', 'Vṛkṣavallī āmhā soyarī vanachare.', 'Trees, creepers, and forest creatures are our kin.', 'Unlocks the timeless wisdom of Dnyaneshwar and Tukaram.', 'Pinnacle of Marathi cultural and literary fluency.']
+          ]
+        }
+      }
+    };
+
+    // =========================================================================
+    // 5. VIDEO BUILDERS (LESSON VIDEO + GRAMMAR VIDEO, YOUTUBE-READY)
+    // =========================================================================
+    // To permanently attach a YouTube video for deployment, add `youtubeId: 'YOUR_VIDEO_ID'`
+    // to any returned video object below, or use the in-app "Attach YouTube Video" button!
+    function getLessonVideo(langId, level) {
+      const lang = LANGUAGES.find(l => l.id === langId);
+      const cefr = CEFR_LEVELS.find(c => c.id === level);
+      const v = CURRICULUM[langId].vocab[level];
+      const videoId = `${langId}-${level}-lesson`;
+      return {
+        id: videoId,
+        youtubeId: state.youtubeLinks[videoId] || '', // Optional permanent YouTube ID
+        title: `${lang.name} ${level} Dialogue: ${cefr.label}`,
+        duration: '4:30',
+        slides: [
+          { tag: 'Scene 1 • Opening', native: v[0][0], translit: v[0][1], english: `${v[0][3]} — ${v[0][4]}`, vocabCallout: `${v[0][0]} (${v[0][2]})` },
+          { tag: 'Scene 2 • Live Dialogue', native: v[0][5], translit: v[0][6], english: v[0][7], vocabCallout: `Key: ${v[0][1]}` },
+          { tag: 'Scene 3 • Expanding Context', native: v[1][5], translit: v[1][6], english: v[1][7], vocabCallout: `${v[1][0]} = ${v[1][3]}` },
+          { tag: 'Scene 4 • Natural Response', native: v[2][5], translit: v[2][6], english: v[2][7], vocabCallout: `${v[2][0]} = ${v[2][3]}` },
+          { tag: 'Scene 5 • Cultural Takeaway', native: v[3][5], translit: v[3][6], english: `${v[3][7]} (${v[3][4]})`, vocabCallout: `${v[3][0]} = ${v[3][3]}` }
+        ]
+      };
+    }
+
+    function getGrammarVideo(langId, level) {
+      const lang = LANGUAGES.find(l => l.id === langId);
+      const g = CURRICULUM[langId].grammar[level];
+      const videoId = `${langId}-${level}-grammar`;
+      return {
+        id: videoId,
+        youtubeId: state.youtubeLinks[videoId] || '',
+        title: `${lang.name} ${level} Visual Grammar: ${g[0][0]}`,
+        duration: '3:50',
+        stages: [
+          {
+            label: 'Stage 1 of 4 • Structural Formula',
+            blocks: [[g[0][1], 'Core Formula', 'amber']],
+            narration: `${g[0][0]} follows the structural pattern: ${g[0][1]}. ${g[0][7]}`,
+            speakText: g[0][3]
+          },
+          {
+            label: 'Stage 2 of 4 • Color-Coded Sentence Anatomy',
+            blocks: g[0][2],
+            narration: `Look at how each piece locks into place: "${g[0][4]}" (${g[0][5]}).`,
+            speakText: g[0][3]
+          },
+          {
+            label: 'Stage 3 of 4 • Second Pattern & Comparison',
+            blocks: g[1][2],
+            narration: `Now compare with "${g[1][0]}": "${g[1][4]}" (${g[1][5]}).`,
+            speakText: g[1][3]
+          },
+          {
+            label: 'Stage 4 of 4 • Pitfall Check',
+            blocks: [[g[0][3], 'Correct Example', 'emerald'], [g[1][3], 'Rule 2 Example', 'sky']],
+            narration: `Watch out: ${g[0][6]} Also remember: ${g[1][6]}`,
+            speakText: g[0][3]
+          }
+        ],
+        quiz: [
+          {
+            q: `Which structural formula matches "${g[0][0]}" in ${lang.name}?`,
+            options: [g[0][1], 'Verb + Subject + Object (VSO)', 'Random free placement without markers'],
+            answerIdx: 0,
+            explain: `Correct! ${g[0][7]}`
+          },
+          {
+            q: `Which sentence accurately demonstrates "${g[1][0]}"?`,
+            options: [`${g[1][3]} (${g[1][5]})`, `${g[0][3].split(' ').reverse().join(' ')} (Reversed)`],
+            answerIdx: 0,
+            explain: `Spot on! ${g[1][7]}`
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 6. STATE MANAGEMENT & SM-2 SPACED REPETITION ENGINE
+    // =========================================================================
+    let state = {
+      langId: 'hi',
+      level: 'A1',
+      activeTab: 'vocab',
+      vocabSubMode: 'learn', // 'learn' | 'srs'
+      showTranslit: true,
+      audioSpeed: 1.0,
+      theme: 'light',
+      searchQuery: '',
+      vocabIdx: 0,
+      vocabFlipped: false,
+      grammarIdx: 0,
+      grammarFlipped: false,
+      // Persisted user data
+      srs: {}, // { cardId: { intervalDays, ease, dueAt, reps } }
+      xp: 0,
+      streak: 1,
+      lastStudyDate: new Date().toDateString(),
+      quizTotal: 0,
+      quizCorrect: 0,
+      youtubeLinks: {} // { videoId: youtubeId }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SITE_CONFIG.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(state, parsed);
+        }
+        // Streak check
+        const today = new Date().toDateString();
+        if (state.lastStudyDate !== today) {
+          state.streak = (state.streak || 0) + 1;
+          state.lastStudyDate = today;
+          saveState();
+        }
+        applyTheme();
+      } catch (e) {
+        console.warn('LocalStorage load skipped:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        const toSave = {
+          langId: state.langId,
+          level: state.level,
+          showTranslit: state.showTranslit,
+          audioSpeed: state.audioSpeed,
+          theme: state.theme,
+          srs: state.srs,
+          xp: state.xp,
+          streak: state.streak,
+          lastStudyDate: state.lastStudyDate,
+          quizTotal: state.quizTotal,
+          quizCorrect: state.quizCorrect,
+          youtubeLinks: state.youtubeLinks
+        };
+        localStorage.setItem(SITE_CONFIG.storageKey, JSON.stringify(toSave));
+      } catch (e) {
+        console.warn('LocalStorage save skipped:', e);
+      }
+    }
+
+    // SM-2 Inspired Rating: 1=Again (10m), 2=Hard (1d), 3=Good (3d+), 4=Easy (7d+)
+    function rateSRS(cardId, quality) {
+      const now = Date.now();
+      const prev = state.srs[cardId] || { intervalDays: 0, ease: 2.5, reps: 0, dueAt: now };
+      let intervalDays = prev.intervalDays;
+      let ease = prev.ease;
+      let reps = prev.reps;
+      let dueAt = now;
+
+      if (quality === 1) { // Again -> 10 minutes
+        reps = 0;
+        intervalDays = 0;
+        dueAt = now + 10 * 60 * 1000;
+      } else if (quality === 2) { // Hard -> 1 day
+        reps = Math.max(1, reps);
+        intervalDays = Math.max(1, Math.round((prev.intervalDays || 1) * 1.2));
+        ease = Math.max(1.3, ease - 0.15);
+        dueAt = now + intervalDays * 86400000;
+      } else if (quality === 3) { // Good -> 3d, then ease
+        reps += 1;
+        intervalDays = reps === 1 ? 3 : Math.round((prev.intervalDays || 3) * ease);
+        dueAt = now + intervalDays * 86400000;
+      } else { // Easy -> 7d, then ease+
+        reps += 1;
+        ease = Math.min(3.0, ease + 0.15);
+        intervalDays = reps === 1 ? 7 : Math.round((prev.intervalDays || 7) * ease * 1.3);
+        dueAt = now + intervalDays * 86400000;
+      }
+
+      state.srs[cardId] = { intervalDays, ease, reps, dueAt };
+      state.xp += quality === 1 ? 2 : quality * 5;
+      saveState();
+
+      const labels = { 1: 'Review in 10m', 2: `Review in ${intervalDays}d`, 3: `Review in ${intervalDays}d`, 4: `Mastered! Next in ${intervalDays}d` };
+      showToast(labels[quality], quality >= 3 ? '🏆' : '🔁');
+
+      if (state.activeTab === 'vocab') navVocab(1);
+      else if (state.activeTab === 'grammar') navGrammar(1);
+      renderMetrics();
+      renderLanguageHub();
+      renderCefrStrip();
+    }
+
+    function getDueCount(langId = null, level = null) {
+      const now = Date.now();
+      return Object.entries(state.srs).filter(([id, data]) => {
+        if (langId && !id.startsWith(`${langId}-`)) return false;
+        if (level && !id.startsWith(`${langId}-${level}-`)) return false;
+        return data.dueAt <= now;
+      }).length;
+    }
+
+    function getLevelCompletion(langId, level) {
+      const vLen = CURRICULUM[langId].vocab[level].length;
+      const gLen = CURRICULUM[langId].grammar[level].length;
+      const total = vLen + gLen;
+      let done = 0;
+      for (let i = 0; i < vLen; i++) if (state.srs[`${langId}-${level}-v${i}`]?.reps > 0) done++;
+      for (let i = 0; i < gLen; i++) if (state.srs[`${langId}-${level}-g${i}`]?.reps > 0) done++;
+      return Math.round((done / total) * 100);
+    }
+
+    function getLanguageCompletion(langId) {
+      let sum = 0;
+      CEFR_LEVELS.forEach(c => { sum += getLevelCompletion(langId, c.id); });
+      return Math.round(sum / CEFR_LEVELS.length);
+    }
+
+    // =========================================================================
+    // 7. ROBUST WEB SPEECH API AUDIO ENGINE
+    // =========================================================================
+    let availableVoices = [];
+    function initVoices() {
+      if (!('speechSynthesis' in window)) {
+        updateVoicePill();
+        return;
+      }
+      availableVoices = window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        availableVoices = window.speechSynthesis.getVoices();
+        updateVoicePill();
+      };
+      updateVoicePill();
+    }
+
+    function getVoiceForLang(langId) {
+      const lang = LANGUAGES.find(l => l.id === langId);
+      if (!lang || availableVoices.length === 0) return null;
+      return availableVoices.find(v => v.lang.toLowerCase().startsWith(lang.locale.toLowerCase()))
+        || availableVoices.find(v => v.lang.toLowerCase().startsWith(lang.fallbackLocale.toLowerCase()))
+        || null;
+    }
+
+    function updateVoicePill() {
+      const pill = document.getElementById('voiceStatusPill');
+      if (!('speechSynthesis' in window)) {
+        pill.textContent = '🔇 Audio unsupported in browser';
+        return;
+      }
+      const lang = LANGUAGES.find(l => l.id === state.langId);
+      const voice = getVoiceForLang(state.langId);
+      if (voice) {
+        pill.textContent = `🔊 ${lang.name} Voice Ready`;
+      } else {
+        pill.textContent = `🔊 System TTS (${lang.locale} fallback)`;
+      }
+    }
+
+    function speakText(text, langId = state.langId, customRate = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Web Speech API not supported in this browser.', '🔇');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const lang = LANGUAGES.find(l => l.id === langId);
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = getVoiceForLang(langId);
+        if (voice) utter.voice = voice;
+        utter.lang = voice ? voice.lang : (lang ? lang.fallbackLocale : 'hi-IN');
+        utter.rate = customRate || state.audioSpeed;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast('Could not play audio in this environment.', '🔇');
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDER ENGINE
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('brandSiteName').textContent = SITE_CONFIG.siteName;
+      document.getElementById('brandNativeMark').textContent = SITE_CONFIG.nativeMark;
+      document.getElementById('brandTagline').textContent = SITE_CONFIG.tagline;
+
+      renderHeaderControls();
+      renderMetrics();
+      renderLanguageHub();
+      renderActiveBanner();
+      renderCefrStrip();
+      renderTabs();
+      renderWorkspace();
+      updateVoicePill();
+    }
+
+    function renderHeaderControls() {
+      const btnT = document.getElementById('btnTranslit');
+      btnT.className = state.showTranslit
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-amber-50 dark:bg-amber-900/30 border-amber-400 text-amber-800 dark:text-amber-300'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-ivory dark:bg-slate-800 border-editorialBorder dark:border-slate-700 text-slate-500';
+      document.getElementById('btnAudioSpeed').textContent = `🔊 ${state.audioSpeed.toFixed(2).replace(/\.00$/, '.0')}x`;
+      document.getElementById('btnTheme').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function renderMetrics() {
+      document.getElementById('metricStreak').textContent = state.streak;
+      const learned = Object.values(state.srs).filter(s => s.reps > 0).length;
+      document.getElementById('metricLearned').textContent = learned;
+      document.getElementById('metricDue').textContent = getDueCount();
+      document.getElementById('metricAccuracy').textContent = state.quizTotal > 0 ? `${Math.round((state.quizCorrect / state.quizTotal) * 100)}%` : '—';
+      document.getElementById('metricXP').textContent = state.xp;
+    }
+
+    function renderLanguageHub() {
+      const grid = document.getElementById('languageHubGrid');
+      grid.innerHTML = LANGUAGES.map(l => {
+        const active = l.id === state.langId;
+        const pct = getLanguageCompletion(l.id);
+        return `
+          <button onclick="selectLanguage('${l.id}')"
+            class="text-left p-3 rounded-2xl border transition-all flex flex-col justify-between gap-1.5
+            ${active
+              ? 'bg-slate-900 dark:bg-amber-600 text-white border-slate-900 dark:border-amber-500 shadow-md -translate-y-0.5'
+              : 'bg-white dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 border-editorialBorder dark:border-slate-700 hover:border-amber-400'}">
+            <div class="flex items-center justify-between w-full">
+              <span class="script-${l.id} text-base font-bold ${active ? 'text-amber-400 dark:text-white' : 'text-amber-700 dark:text-amber-400'}">${l.native}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-white/15 text-white' : 'bg-ivory dark:bg-slate-700 text-slate-500 dark:text-slate-300'}">${pct}%</span>
+            </div>
+            <div>
+              <div class="font-bold text-xs leading-tight">${l.name}</div>
+              <div class="text-[10px] ${active ? 'text-slate-300 dark:text-amber-100' : 'text-slate-400'}">${l.family}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderActiveBanner() {
+      const lang = LANGUAGES.find(l => l.id === state.langId);
+      const cefr = CEFR_LEVELS.find(c => c.id === state.level);
+      const glyph = document.getElementById('activeGlyph');
+      glyph.textContent = lang.glyph;
+      glyph.className = `w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center text-2xl font-bold shadow-sm script-${lang.id}`;
+      document.getElementById('activeLangName').textContent = lang.name;
+      const nat = document.getElementById('activeLangNative');
+      nat.textContent = lang.native;
+      nat.className = `text-lg font-bold text-amber-700 dark:text-amber-400 script-${lang.id}`;
+      document.getElementById('activeLangFamily').textContent = lang.family;
+      document.getElementById('activeCefrDesc').textContent = `${cefr.id} ${cefr.label} — ${cefr.desc}`;
+    }
+
+    function renderCefrStrip() {
+      const strip = document.getElementById('cefrStrip');
+      strip.innerHTML = CEFR_LEVELS.map(c => {
+        const active = c.id === state.level;
+        const pct = getLevelCompletion(state.langId, c.id);
+        return `
+          <button onclick="selectLevel('${c.id}')"
+            class="p-2.5 rounded-2xl border text-left transition-all
+            ${active
+              ? 'bg-amber-50 dark:bg-amber-900/30 border-amber-500 ring-1 ring-amber-500/30 shadow-sm'
+              : 'bg-ivory/70 dark:bg-slate-900/50 border-editorialBorder dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800'}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm ${active ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-white'}">${c.id}</span>
+              <span class="text-[10px] font-bold ${pct === 100 ? 'text-emerald-600' : 'text-slate-400'}">${pct}%</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-600 dark:text-slate-400 truncate">${c.label}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTabs() {
+      ['vocab', 'grammar', 'lessonVideo', 'grammarVideo', 'quiz', 'script'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        el.className = t === state.activeTab
+          ? 'mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm border border-editorialBorder dark:border-slate-700'
+          : 'mode-tab shrink-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+    }
+
+    function renderWorkspace() {
+      stopAllVideoTimers();
+      const ws = document.getElementById('workspace');
+      if (state.activeTab === 'vocab') renderVocabTab(ws);
+      else if (state.activeTab === 'grammar') renderGrammarTab(ws);
+      else if (state.activeTab === 'lessonVideo') renderLessonVideoTab(ws);
+      else if (state.activeTab === 'grammarVideo') renderGrammarVideoTab(ws);
+      else if (state.activeTab === 'quiz') renderQuizTab(ws);
+      else renderScriptTab(ws);
+    }
+
+    // =========================================================================
+    // TAB 1: VOCAB FLASHCARDS (3-TIER WORKFLOW + SM-2 SRS)
+    // =========================================================================
+    function renderVocabTab(container) {
+      const raw = CURRICULUM[state.langId].vocab[state.level];
+      const q = state.searchQuery.trim().toLowerCase();
+      const now = Date.now();
+
+      let cards = raw.map((data, idx) => ({ data, id: `${state.langId}-${state.level}-v${idx}` }));
+      const dueInLevel = cards.filter(c => state.srs[c.id] && state.srs[c.id].dueAt <= now);
+
+      if (state.vocabSubMode === 'srs') {
+        cards = dueInLevel;
+      }
+      if (q) {
+        cards = cards.filter(c => c.data.join(' ').toLowerCase().includes(q));
+      }
+
+      if (cards.length === 0) {
+        container.innerHTML = `
+          <div class="max-w-xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-10 text-center space-y-3 shadow-sm">
+            <div class="text-4xl">${state.vocabSubMode === 'srs' ? '🎉' : '🔍'}</div>
+            <h3 class="font-serif font-bold text-xl text-slate-900 dark:text-white">
+              ${state.vocabSubMode === 'srs' ? 'All caught up on Daily Review!' : 'No matching vocabulary cards'}
+            </h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              ${state.vocabSubMode === 'srs' ? 'Switch to "Learn New" to study more cards or try another CEFR level.' : 'Clear your search filter to see all cards in this level.'}
+            </p>
+            ${state.vocabSubMode === 'srs' ? `<button onclick="setVocabSubMode('learn')" class="mt-2 px-5 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-bold">Go to Learn New</button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.vocabIdx >= cards.length) state.vocabIdx = 0;
+      const cur = cards[state.vocabIdx];
+      const [native, translit, pos, meaning, note, exNat, exTr, exEn] = cur.data;
+      const srsInfo = state.srs[cur.id];
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-4">
+          <!-- Sub-mode toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-editorialBorder dark:border-slate-700">
+              <button onclick="setVocabSubMode('learn')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${state.vocabSubMode === 'learn' ? 'bg-slate-900 dark:bg-amber-600 text-white' : 'text-slate-500'}">Learn New (${raw.length})</button>
+              <button onclick="setVocabSubMode('srs')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${state.vocabSubMode === 'srs' ? 'bg-slate-900 dark:bg-amber-600 text-white' : 'text-slate-500'}">
+                Daily Review (SRS) <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300">${dueInLevel.length}</span>
+              </button>
+            </div>
+            <div class="text-xs font-bold text-slate-500 dark:text-slate-400">
+              Card ${state.vocabIdx + 1} / ${cards.length} ${srsInfo?.reps ? `• <span class="text-emerald-600 dark:text-emerald-400">Interval: ${srsInfo.intervalDays}d</span>` : ''}
+            </div>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div class="perspective-1200 cursor-pointer" onclick="flipVocab()">
+            <div class="card-3d-inner ${state.vocabFlipped ? 'is-flipped' : ''}">
+              <!-- FRONT -->
+              <div class="card-3d-face bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-lg p-7 sm:p-10 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800">${state.level} • ${pos}</span>
+                  <button onclick="event.stopPropagation(); speakText('${escapeJS(native)}')"
+                    class="px-3.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 hover:bg-amber-50 dark:hover:bg-slate-600 border border-editorialBorder dark:border-slate-600 text-xs font-bold text-slate-800 dark:text-white transition">
+                    🔊 Listen (A)
+                  </button>
+                </div>
+
+                <div class="text-center my-8 space-y-3">
+                  <div class="script-${state.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${native}</div>
+                  ${state.showTranslit
+                    ? `<div class="text-lg font-medium text-amber-700 dark:text-amber-400">${translit}</div>`
+                    : `<div class="text-xs text-slate-400 italic">Transliteration hidden (Press T to toggle)</div>`}
+                </div>
+
+                <div class="text-center text-xs font-semibold text-slate-400">Click card or press Spacebar to reveal meaning ↻</div>
+              </div>
+
+              <!-- BACK -->
+              <div class="card-3d-face card-3d-back bg-slate-900 dark:bg-slate-950 text-white border border-slate-800 shadow-xl p-7 sm:p-9 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Meaning & Context</span>
+                  <button onclick="event.stopPropagation(); speakText('${escapeJS(exNat)}')"
+                    class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 text-xs font-bold transition">
+                    🔊 Hear Example
+                  </button>
+                </div>
+
+                <div class="space-y-4 my-4">
+                  <div class="font-serif font-bold text-2xl sm:text-3xl text-white">${meaning}</div>
+                  <div class="bg-white/10 rounded-2xl p-4 space-y-1.5 border border-white/10">
+                    <div class="script-${state.langId} text-lg sm:text-xl font-bold text-amber-200">${exNat}</div>
+                    ${state.showTranslit ? `<div class="text-xs text-slate-300">${exTr}</div>` : ''}
+                    <div class="text-sm text-white pt-1">"${exEn}"</div>
+                  </div>
+                  <div class="text-xs text-slate-300 leading-relaxed">
+                    <span class="font-bold text-amber-400">Usage / Etymology:</span> ${note}
+                  </div>
+                </div>
+
+                <div class="text-center text-xs text-slate-400">Rate your recall below to schedule next SRS review</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SM-2 Rating Controls -->
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="rateSRS('${cur.id}', 1)" class="py-2.5 px-2 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-center transition">
+              <div class="text-xs font-bold text-rose-700 dark:text-rose-300">1 • Again</div>
+              <div class="text-[10px] text-rose-500">10m</div>
+            </button>
+            <button onclick="rateSRS('${cur.id}', 2)" class="py-2.5 px-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 text-center transition">
+              <div class="text-xs font-bold text-amber-800 dark:text-amber-300">2 • Hard</div>
+              <div class="text-[10px] text-amber-600">1d</div>
+            </button>
+            <button onclick="rateSRS('${cur.id}', 3)" class="py-2.5 px-2 rounded-2xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 border border-sky-200 dark:border-sky-800 text-center transition">
+              <div class="text-xs font-bold text-sky-800 dark:text-sky-300">3 • Good</div>
+              <div class="text-[10px] text-sky-600">3d</div>
+            </button>
+            <button onclick="rateSRS('${cur.id}', 4)" class="py-2.5 px-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 text-center transition">
+              <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">4 • Easy</div>
+              <div class="text-[10px] text-emerald-600">7d</div>
+            </button>
+          </div>
+
+          <!-- Navigation & Keyboard Hints -->
+          <div class="flex items-center justify-between pt-1">
+            <button onclick="navVocab(-1)" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-amber-500 transition">← Prev</button>
+            <span class="hidden sm:inline text-[11px] text-slate-400">Shortcuts: Space (Flip) • 1–4 (Rate) • A (Audio) • ←/→ (Nav) • T (Translit)</span>
+            <button onclick="navVocab(1)" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-bold hover:opacity-90 transition">Next →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 2: GRAMMAR FLASHCARDS (MORPHOLOGICAL & SENTENCE ANATOMY)
+    // =========================================================================
+    function renderGrammarTab(container) {
+      const raw = CURRICULUM[state.langId].grammar[state.level];
+      const q = state.searchQuery.trim().toLowerCase();
+      const cards = raw.map((data, idx) => ({ data, id: `${state.langId}-${state.level}-g${idx}` }))
+        .filter(c => !q || JSON.stringify(c.data).toLowerCase().includes(q));
+
+      if (cards.length === 0) {
+        container.innerHTML = `<div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-editorialBorder dark:border-slate-700 text-sm text-slate-500">No matching grammar rules in ${state.level}.</div>`;
+        return;
+      }
+
+      if (state.grammarIdx >= cards.length) state.grammarIdx = 0;
+      const cur = cards[state.grammarIdx];
+      const [title, formula, blocks, exNat, exTr, exEn, pitfall, insight] = cur.data;
+      const mastered = state.srs[cur.id]?.reps > 0;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Grammar Concept ${state.grammarIdx + 1} of ${cards.length}</span>
+            ${mastered ? '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">✓ Mastered</span>' : ''}
+          </div>
+
+          <!-- Deep-Dive Grammar Card -->
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 shadow-lg p-6 sm:p-8 space-y-6 animate-fade-up">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-700 pb-4">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">${state.level} Structural Rule</span>
+                <h3 class="font-serif font-bold text-2xl text-slate-900 dark:text-white mt-0.5">${title}</h3>
+              </div>
+              <div class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-amber-300">
+                ${formula}
+              </div>
+            </div>
+
+            <!-- Color-Coded Sentence Anatomy Blocks -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Morphological & Sentence Anatomy</div>
+              <div class="flex flex-wrap gap-2.5">
+                ${blocks.map(([txt, role, col]) => `
+                  <div class="px-4 py-2.5 rounded-2xl border ${blockColorClass(col)} text-center">
+                    <div class="text-[10px] font-bold uppercase tracking-wider opacity-75">${role}</div>
+                    <div class="script-${state.langId} text-lg font-bold mt-0.5">${txt}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Authentic Example with Audio -->
+            <div class="bg-ivory dark:bg-slate-900/70 rounded-2xl p-4 sm:p-5 border border-editorialBorder dark:border-slate-700 flex items-start justify-between gap-4">
+              <div class="space-y-1">
+                <div class="script-${state.langId} text-xl font-bold text-slate-900 dark:text-white">${exNat}</div>
+                ${state.showTranslit ? `<div class="text-xs font-medium text-amber-700 dark:text-amber-400">${exTr}</div>` : ''}
+                <div class="text-sm text-slate-600 dark:text-slate-300 pt-0.5">"${exEn}"</div>
+              </div>
+              <button onclick="speakText('${escapeJS(exNat)}')" class="shrink-0 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-amber-500 transition">🔊 Listen</button>
+            </div>
+
+            <!-- Pitfall & Linguistic Insight -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-4 rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900 text-rose-900 dark:text-rose-200">
+                <div class="font-bold uppercase tracking-wider text-[10px] text-rose-600 dark:text-rose-400 mb-1">⚠️ Watch Out (Common Pitfall)</div>
+                ${pitfall}
+              </div>
+              <div class="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200">
+                <div class="font-bold uppercase tracking-wider text-[10px] text-emerald-600 dark:text-emerald-400 mb-1">💡 Linguistic Insight</div>
+                ${insight}
+              </div>
+            </div>
+
+            <!-- Action Row -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-editorialBorder/70 dark:border-slate-700">
+              <div class="flex gap-2">
+                <button onclick="navGrammar(-1)" class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">← Prev Rule</button>
+                <button onclick="navGrammar(1)" class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">Next Rule →</button>
+              </div>
+              <button onclick="rateSRS('${cur.id}', 4)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                ✓ Mark Grammar Rule Mastered (+20 XP)
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 3: LESSON VIDEO (DUAL-MODE STUDIO + YOUTUBE READY)
+    // =========================================================================
+    let lvIdx = 0, lvPlaying = false, lvTimer = null, lvSpeed = 1.0, lvUseYT = false;
+
+    function renderLessonVideoTab(container) {
+      const vid = getLessonVideo(state.langId, state.level);
+      if (lvIdx >= vid.slides.length) lvIdx = 0;
+      const slide = vid.slides[lvIdx];
+      const hasYT = Boolean(vid.youtubeId);
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Video Stage (2 cols) -->
+          <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 overflow-hidden shadow-lg">
+              <!-- Top Bar -->
+              <div class="px-5 py-3.5 bg-ivory dark:bg-slate-900/80 border-b border-editorialBorder dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">${state.level} Lesson Video • ${vid.duration}</span>
+                  <h3 class="font-serif font-bold text-lg text-slate-900 dark:text-white">${vid.title}</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${hasYT ? `<button onclick="lvUseYT=!lvUseYT; renderWorkspace()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-amber-600 text-white">${lvUseYT ? 'Switch to Studio Slides' : '▶ Watch YouTube Embed'}</button>` : ''}
+                  <button onclick="toggleYTInput('lvYTBox')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 hover:border-amber-500 transition">
+                    🔗 Attach YouTube
+                  </button>
+                </div>
+              </div>
+
+              <!-- Optional YouTube Attach Box -->
+              <div id="lvYTBox" class="hidden px-5 py-3 bg-amber-50/70 dark:bg-slate-900 border-b border-amber-200 dark:border-slate-700 flex flex-wrap items-center gap-2">
+                <input id="lvYTInput" type="text" value="${vid.youtubeId}" placeholder="Paste YouTube URL or 11-char Video ID (e.g. dQw4w9WgXcQ)"
+                  class="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600" />
+                <button onclick="saveYouTubeLink('${vid.id}', 'lvYTInput', 'lesson')" class="px-3.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold">Save Embed</button>
+              </div>
+
+              <!-- Player Canvas: YouTube OR Animated Studio -->
+              ${lvUseYT && hasYT ? `
+                <div class="aspect-video bg-black">
+                  <iframe class="w-full h-full" src="https://www.youtube.com/embed/${vid.youtubeId}" title="${vid.title}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+              ` : `
+                <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-7 sm:p-12 min-h-[300px] flex flex-col justify-between text-center relative">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold uppercase tracking-widest text-amber-400">${slide.tag}</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold script-${state.langId}">${slide.vocabCallout}</span>
+                  </div>
+
+                  <div class="my-8 space-y-3 animate-fade-up">
+                    <div class="script-${state.langId} text-3xl sm:text-4xl font-bold leading-snug">${slide.native}</div>
+                    ${state.showTranslit ? `<div class="text-base sm:text-lg text-amber-200/90 font-medium">${slide.translit}</div>` : ''}
+                    <div class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto">${slide.english}</div>
+                  </div>
+
+                  <!-- Controls -->
+                  <div class="space-y-3">
+                    <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden cursor-pointer" onclick="scrubLV(event, ${vid.slides.length})">
+                      <div class="h-full bg-amber-400 transition-all duration-300" style="width: ${((lvIdx + 1) / vid.slides.length) * 100}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <button onclick="toggleLVPlay()" class="w-9 h-9 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center shadow">${lvPlaying ? '⏸' : '▶'}</button>
+                        <button onclick="stepLV(-1)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">Prev</button>
+                        <button onclick="stepLV(1)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">Next</button>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button onclick="cycleLVSpeed()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">${lvSpeed}x</button>
+                        <button onclick="speakText('${escapeJS(slide.native)}', '${state.langId}', ${lvSpeed})" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">🔊 Narrate</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Right: Clickable Synchronized Transcript Sidebar -->
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 space-y-3 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Synchronized Transcript</h4>
+              <span class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">${vid.slides.length} Scenes</span>
+            </div>
+            <div class="space-y-2 flex-1 overflow-y-auto max-h-[380px] pr-1">
+              ${vid.slides.map((s, i) => `
+                <button onclick="jumpLV(${i})"
+                  class="w-full text-left p-3 rounded-2xl border transition
+                  ${i === lvIdx ? 'bg-amber-50 dark:bg-amber-900/30 border-amber-400 shadow-sm' : 'bg-ivory/60 dark:bg-slate-900/50 border-editorialBorder dark:border-slate-700 hover:border-amber-300'}">
+                  <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
+                    <span>${s.tag}</span>
+                    <span>0:${(i * 15 + 10).toString().padStart(2, '0')}</span>
+                  </div>
+                  <div class="script-${state.langId} font-bold text-sm text-slate-900 dark:text-white">${s.native}</div>
+                  ${state.showTranslit ? `<div class="text-[11px] text-amber-700 dark:text-amber-400">${s.translit}</div>` : ''}
+                  <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${s.english}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 4: GRAMMAR VIDEO (ANIMATED STRUCTURE VISUALIZER + MINI-QUIZ)
+    // =========================================================================
+    let gvIdx = 0, gvPlaying = false, gvTimer = null, gvUseYT = false;
+
+    function renderGrammarVideoTab(container) {
+      const vid = getGrammarVideo(state.langId, state.level);
+      if (gvIdx >= vid.stages.length) gvIdx = 0;
+      const st = vid.stages[gvIdx];
+      const hasYT = Boolean(vid.youtubeId);
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 overflow-hidden shadow-lg">
+            <!-- Header -->
+            <div class="px-5 py-3.5 bg-ivory dark:bg-slate-900/80 border-b border-editorialBorder dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${state.level} Animated Grammar Explainer • ${vid.duration}</span>
+                <h3 class="font-serif font-bold text-lg text-slate-900 dark:text-white">${vid.title}</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                ${hasYT ? `<button onclick="gvUseYT=!gvUseYT; renderWorkspace()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-amber-600 text-white">${gvUseYT ? 'Switch to Visualizer' : '▶ Watch YouTube'}</button>` : ''}
+                <button onclick="toggleYTInput('gvYTBox')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600">🔗 Attach YouTube</button>
+              </div>
+            </div>
+
+            <div id="gvYTBox" class="hidden px-5 py-3 bg-amber-50/70 dark:bg-slate-900 border-b border-amber-200 dark:border-slate-700 flex flex-wrap items-center gap-2">
+              <input id="gvYTInput" type="text" value="${vid.youtubeId}" placeholder="Paste YouTube URL or Video ID"
+                class="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600" />
+              <button onclick="saveYouTubeLink('${vid.id}', 'gvYTInput', 'grammar')" class="px-3.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold">Save Embed</button>
+            </div>
+
+            ${gvUseYT && hasYT ? `
+              <div class="aspect-video bg-black">
+                <iframe class="w-full h-full" src="https://www.youtube.com/embed/${vid.youtubeId}" title="${vid.title}" frameborder="0" allowfullscreen></iframe>
+              </div>
+            ` : `
+              <div class="bg-slate-900 text-white p-6 sm:p-10 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <span>${st.label}</span>
+                  <div class="flex items-center gap-2">
+                    <button onclick="toggleGVPlay()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">${gvPlaying ? '⏸ Pause' : '▶ Play'}</button>
+                    <button onclick="stepGV(1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white">Next Stage →</button>
+                    <button onclick="speakText('${escapeJS(st.speakText)}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300">🔊 Hear</button>
+                  </div>
+                </div>
+
+                <!-- Animated Color-Coded Grammar Tiles -->
+                <div class="flex flex-wrap items-center justify-center gap-3 py-6 min-h-[120px]">
+                  ${st.blocks.map(([txt, role, col]) => `
+                    <div class="animate-fade-up px-4 py-3 rounded-2xl border ${blockColorDarkClass(col)} text-center shadow-md">
+                      <div class="text-[10px] font-bold uppercase tracking-wider opacity-80 mb-1">${role}</div>
+                      <div class="script-${state.langId} text-lg sm:text-xl font-bold">${txt}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="bg-white/10 border border-white/10 rounded-2xl p-4 text-sm text-slate-100 text-center max-w-2xl mx-auto">
+                  ${st.narration}
+                </div>
+
+                <div class="flex justify-center gap-2">
+                  ${vid.stages.map((_, i) => `<button onclick="gvIdx=${i}; renderWorkspace()" class="h-2 rounded-full transition-all ${i === gvIdx ? 'w-8 bg-amber-400' : 'w-2 bg-white/30'}"></button>`).join('')}
+                </div>
+              </div>
+            `}
+          </div>
+
+          <!-- 2-Question Comprehension Check -->
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 space-y-4 shadow-sm">
+            <h4 class="font-serif font-bold text-lg text-slate-900 dark:text-white">Quick Comprehension Check</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${vid.quiz.map((qItem, qIdx) => `
+                <div class="p-4 rounded-2xl bg-ivory dark:bg-slate-900/70 border border-editorialBorder dark:border-slate-700 space-y-3">
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${qIdx + 1}. ${qItem.q}</div>
+                  <div class="space-y-2">
+                    ${qItem.options.map((opt, oIdx) => `
+                      <button onclick="checkGVQuiz(${qIdx}, ${oIdx}, ${qItem.answerIdx}, '${escapeJS(qItem.explain)}')"
+                        class="w-full text-left p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 hover:border-amber-500 text-xs font-semibold script-${state.langId} transition">
+                        ${opt}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <div id="gvQuizFb-${qIdx}" class="text-xs font-bold hidden"></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 5: MCQ PRACTICE & MASTERY TEST
+    // =========================================================================
+    let quizState = { mode: 'vocab', questions: [], idx: 0, score: 0, answered: false, finished: false };
+
+    function startQuiz(mode = quizState.mode) {
+      quizState.mode = mode;
+      quizState.idx = 0;
+      quizState.score = 0;
+      quizState.answered = false;
+      quizState.finished = false;
+
+      const vList = CURRICULUM[state.langId].vocab[state.level];
+      const gList = CURRICULUM[state.langId].grammar[state.level];
+      const questions = [];
+
+      if (mode === 'vocab' || mode === 'script') {
+        vList.forEach((item, i) => {
+          const distractors = vList.filter((_, j) => j !== i).map(d => mode === 'vocab' ? d[3] : d[0]).slice(0, 3);
+          const correct = mode === 'vocab' ? item[3] : item[0];
+          const opts = shuffleArray([correct, ...distractors]);
+          questions.push({
+            prompt: mode === 'vocab' ? item[0] : item[3],
+            sub: mode === 'vocab' && state.showTranslit ? item[1] : (mode === 'script' ? `Identify the native script` : ''),
+            isScriptPrompt: mode === 'vocab',
+            isScriptOpts: mode === 'script',
+            options: opts,
+            correct,
+            explain: `${item[0]} (${item[1]}) means "${item[3]}". Example: ${item[5]}`
+          });
+        });
+      } else {
+        gList.forEach((g) => {
+          const correct = g[1];
+          const opts = shuffleArray([correct, 'Verb + Subject + Object (VSO)', 'Adjective + Auxiliary + Subject']);
+          questions.push({
+            prompt: `Structural formula for: ${g[0]}`,
+            sub: `Example: ${g[3]}`,
+            isScriptPrompt: false,
+            isScriptOpts: false,
+            options: opts,
+            correct,
+            explain: `${g[7]} Watch out: ${g[6]}`
+          });
+        });
+      }
+
+      quizState.questions = shuffleArray(questions);
+      renderWorkspace();
+    }
+
+    function renderQuizTab(container) {
+      if (quizState.questions.length === 0) {
+        startQuiz(quizState.mode);
+        return;
+      }
+
+      if (quizState.finished) {
+        const pct = Math.round((quizState.score / quizState.questions.length) * 100);
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 text-center space-y-4 shadow-lg animate-fade-up">
+            <div class="text-5xl">${pct >= 75 ? '🏆' : '💪'}</div>
+            <h3 class="font-serif font-bold text-2xl text-slate-900 dark:text-white">Test Complete!</h3>
+            <div class="text-3xl font-extrabold text-amber-600">${quizState.score} / ${quizState.questions.length} (${pct}%)</div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">You earned <strong>+${quizState.score * 15} XP</strong> for this ${state.level} session.</p>
+            <button onclick="startQuiz('${quizState.mode}')" class="px-6 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-sm font-bold shadow-sm">Try Another Set</button>
+          </div>
+        `;
+        return;
+      }
+
+      const q = quizState.questions[quizState.idx];
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-5">
+          <!-- Mode Pills -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-editorialBorder dark:border-slate-700">
+              <button onclick="startQuiz('vocab')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${quizState.mode === 'vocab' ? 'bg-slate-900 dark:bg-amber-600 text-white' : 'text-slate-500'}">Vocab Meaning</button>
+              <button onclick="startQuiz('script')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${quizState.mode === 'script' ? 'bg-slate-900 dark:bg-amber-600 text-white' : 'text-slate-500'}">Script Recognition</button>
+              <button onclick="startQuiz('grammar')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${quizState.mode === 'grammar' ? 'bg-slate-900 dark:bg-amber-600 text-white' : 'text-slate-500'}">Grammar Concepts</button>
+            </div>
+            <span class="text-xs font-bold text-slate-500">Question ${quizState.idx + 1} / ${quizState.questions.length} • Score: ${quizState.score}</span>
+          </div>
+
+          <!-- Question Card -->
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 sm:p-8 space-y-6 shadow-lg">
+            <div class="text-center space-y-2">
+              <div class="${q.isScriptPrompt ? `script-${state.langId} text-4xl` : 'font-serif text-2xl'} font-bold text-slate-900 dark:text-white">${q.prompt}</div>
+              ${q.sub ? `<div class="text-sm text-amber-700 dark:text-amber-400 font-medium">${q.sub}</div>` : ''}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${q.options.map((opt, idx) => `
+                <button onclick="answerQuiz(${idx})" id="qOpt-${idx}" ${quizState.answered ? 'disabled' : ''}
+                  class="p-4 rounded-2xl border border-editorialBorder dark:border-slate-700 bg-ivory/60 dark:bg-slate-900/60 hover:border-amber-500 text-left font-bold text-sm transition ${q.isScriptOpts ? `script-${state.langId} text-xl text-center` : ''}">
+                  ${opt}
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="quizFeedback" class="hidden p-4 rounded-2xl text-xs font-semibold leading-relaxed"></div>
+
+            <div id="quizNextWrap" class="hidden text-right">
+              <button onclick="nextQuizQuestion()" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-bold">
+                ${quizState.idx + 1 === quizState.questions.length ? 'Finish Test →' : 'Next Question →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function answerQuiz(optIdx) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+      const q = quizState.questions[quizState.idx];
+      const chosen = q.options[optIdx];
+      const isRight = chosen === q.correct;
+
+      state.quizTotal += 1;
+      if (isRight) {
+        quizState.score += 1;
+        state.quizCorrect += 1;
+        state.xp += 15;
+      }
+      saveState();
+      renderMetrics();
+
+      const btn = document.getElementById(`qOpt-${optIdx}`);
+      btn.className += isRight
+        ? ' !bg-emerald-50 dark:!bg-emerald-900/40 !border-emerald-500 text-emerald-800 dark:text-emerald-200'
+        : ' !bg-rose-50 dark:!bg-rose-900/40 !border-rose-500 text-rose-800 dark:text-rose-200';
+
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.remove('hidden');
+      fb.className = isRight
+        ? 'p-4 rounded-2xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+        : 'p-4 rounded-2xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800';
+      fb.innerHTML = `${isRight ? '✓ Correct! (+15 XP)' : `✕ Answer: ${q.correct}`}<br><span class="font-normal opacity-90">${q.explain}</span>`;
+
+      document.getElementById('quizNextWrap').classList.remove('hidden');
+    }
+
+    function nextQuizQuestion() {
+      if (quizState.idx + 1 >= quizState.questions.length) {
+        quizState.finished = true;
+      } else {
+        quizState.idx += 1;
+        quizState.answered = false;
+      }
+      renderWorkspace();
+    }
+
+    // =========================================================================
+    // TAB 6: SCRIPT & SOUNDS GUIDE
+    // =========================================================================
+    function renderScriptTab(container) {
+      const lang = LANGUAGES.find(l => l.id === state.langId);
+      const guide = SCRIPT_GUIDES[state.langId];
+
+      container.innerHTML = `
+        <div class="space-y-6 animate-fade-up">
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 shadow-sm">
+            <h3 class="font-serif font-bold text-xl text-slate-900 dark:text-white">${lang.name} Script Overview (${lang.native})</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">${lang.scriptInfo}</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Vowels -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 space-y-4 shadow-sm">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Core Vowels (Svara)</h4>
+                <span class="text-[11px] text-slate-400">Click any tile to listen</span>
+              </div>
+              <div class="grid grid-cols-5 gap-2.5">
+                ${guide.vowels.map(([ch, tr]) => `
+                  <button onclick="speakText('${escapeJS(ch)}')" class="p-3 rounded-2xl bg-ivory dark:bg-slate-900/70 border border-editorialBorder dark:border-slate-700 hover:border-amber-500 hover:-translate-y-0.5 transition text-center">
+                    <div class="script-${state.langId} text-2xl font-bold text-slate-900 dark:text-white">${ch}</div>
+                    <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mt-0.5">${tr}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Consonants -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 space-y-4 shadow-sm">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Key Consonants (Vyañjana)</h4>
+                <span class="text-[11px] text-slate-400">Click any tile to listen</span>
+              </div>
+              <div class="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
+                ${guide.consonants.map(([ch, tr]) => `
+                  <button onclick="speakText('${escapeJS(ch)}')" class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900/70 border border-editorialBorder dark:border-slate-700 hover:border-indigo-500 hover:-translate-y-0.5 transition text-center">
+                    <div class="script-${state.langId} text-xl font-bold text-slate-900 dark:text-white">${ch}</div>
+                    <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">${tr}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. INTERACTION HELPERS, VIDEO CONTROLS & BACKUP MODAL
+    // =========================================================================
+    function selectLanguage(id) {
+      state.langId = id;
+      state.vocabIdx = 0;
+      state.grammarIdx = 0;
+      state.vocabFlipped = false;
+      lvIdx = 0; gvIdx = 0; lvUseYT = false; gvUseYT = false;
+      quizState.questions = [];
+      saveState();
+      renderAll();
+    }
+
+    function selectLevel(lvl) {
+      state.level = lvl;
+      state.vocabIdx = 0;
+      state.grammarIdx = 0;
+      state.vocabFlipped = false;
+      lvIdx = 0; gvIdx = 0; lvUseYT = false; gvUseYT = false;
+      quizState.questions = [];
+      saveState();
+      renderAll();
+    }
+
+    function setTab(tab) {
+      state.activeTab = tab;
+      state.vocabFlipped = false;
+      if (tab === 'quiz') quizState.questions = [];
+      renderTabs();
+      renderWorkspace();
+    }
+
+    function setVocabSubMode(m) {
+      state.vocabSubMode = m;
+      state.vocabIdx = 0;
+      state.vocabFlipped = false;
+      renderWorkspace();
+    }
+
+    function flipVocab() {
+      state.vocabFlipped = !state.vocabFlipped;
+      renderWorkspace();
+    }
+
+    function navVocab(dir) {
+      const len = CURRICULUM[state.langId].vocab[state.level].length;
+      state.vocabIdx = (state.vocabIdx + dir + len) % len;
+      state.vocabFlipped = false;
+      renderWorkspace();
+    }
+
+    function navGrammar(dir) {
+      const len = CURRICULUM[state.langId].grammar[state.level].length;
+      state.grammarIdx = (state.grammarIdx + dir + len) % len;
+      renderWorkspace();
+    }
+
+    function toggleTranslit() {
+      state.showTranslit = !state.showTranslit;
+      saveState();
+      renderHeaderControls();
+      renderWorkspace();
+    }
+
+    function toggleGlobalAudioSpeed() {
+      state.audioSpeed = state.audioSpeed === 1.0 ? 0.75 : 1.0;
+      saveState();
+      renderHeaderControls();
+      showToast(`Audio speed set to ${state.audioSpeed}x`, '🔊');
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+      renderHeaderControls();
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    }
+
+    // Lesson Video Controls
+    function stopAllVideoTimers() {
+      clearInterval(lvTimer); lvPlaying = false;
+      clearInterval(gvTimer); gvPlaying = false;
+    }
+    function jumpLV(i) { lvIdx = i; renderWorkspace(); }
+    function stepLV(dir) {
+      const len = getLessonVideo(state.langId, state.level).slides.length;
+      lvIdx = (lvIdx + dir + len) % len;
+      renderWorkspace();
+    }
+    function cycleLVSpeed() {
+      lvSpeed = lvSpeed === 1.0 ? 1.25 : lvSpeed === 1.25 ? 0.75 : 1.0;
+      renderWorkspace();
+    }
+    function scrubLV(e, len) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      lvIdx = Math.min(len - 1, Math.floor(ratio * len));
+      renderWorkspace();
+    }
+    function toggleLVPlay() {
+      lvPlaying = !lvPlaying;
+      if (lvPlaying) {
+        const vid = getLessonVideo(state.langId, state.level);
+        clearInterval(lvTimer);
+        lvTimer = setInterval(() => {
+          if (lvIdx < vid.slides.length - 1) { lvIdx++; renderWorkspace(); }
+          else { lvPlaying = false; clearInterval(lvTimer); renderWorkspace(); }
+        }, 3600 / lvSpeed);
+      } else {
+        clearInterval(lvTimer);
+      }
+      renderWorkspace();
+    }
+
+    // Grammar Video Controls
+    function stepGV(dir) {
+      const len = getGrammarVideo(state.langId, state.level).stages.length;
+      gvIdx = (gvIdx + dir + len) % len;
+      renderWorkspace();
+    }
+    function toggleGVPlay() {
+      gvPlaying = !gvPlaying;
+      if (gvPlaying) {
+        const vid = getGrammarVideo(state.langId, state.level);
+        clearInterval(gvTimer);
+        gvTimer = setInterval(() => {
+          gvIdx = (gvIdx + 1) % vid.stages.length;
+          renderWorkspace();
+        }, 3400);
+      } else {
+        clearInterval(gvTimer);
+      }
+      renderWorkspace();
+    }
+    function checkGVQuiz(qIdx, oIdx, ansIdx, explain) {
+      const fb = document.getElementById(`gvQuizFb-${qIdx}`);
+      fb.classList.remove('hidden');
+      if (oIdx === ansIdx) {
+        fb.className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400';
+        fb.textContent = `✓ ${explain}`;
+        state.xp += 10; saveState(); renderMetrics();
+      } else {
+        fb.className = 'text-xs font-bold text-rose-600 dark:text-rose-400';
+        fb.textContent = '✕ Not quite — review the color-coded blocks above and try again!';
+      }
+    }
+
+    // YouTube Embed Helper
+    function toggleYTInput(boxId) {
+      document.getElementById(boxId).classList.toggle('hidden');
+    }
+    function extractYouTubeId(input) {
+      const trimmed = input.trim();
+      if (!trimmed) return '';
+      const match = trimmed.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+      return match ? match[1] : trimmed;
+    }
+    function saveYouTubeLink(videoId, inputId, type) {
+      const ytId = extractYouTubeId(document.getElementById(inputId).value);
+      state.youtubeLinks[videoId] = ytId;
+      saveState();
+      if (type === 'lesson') lvUseYT = Boolean(ytId);
+      else gvUseYT = Boolean(ytId);
+      showToast(ytId ? 'YouTube video attached!' : 'YouTube embed cleared.', '🎬');
+      renderWorkspace();
+    }
+
+    // Backup Modal
+    function openBackupModal() {
+      const m = document.getElementById('backupModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      cancelResetConfirm();
+    }
+    function closeBackupModal() {
+      const m = document.getElementById('backupModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function exportProgressJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `vakyatra-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded!', '⬇');
+    }
+    function importProgressJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data && typeof data === 'object') {
+            Object.assign(state, data);
+            saveState(); applyTheme(); renderAll(); closeBackupModal();
+            showToast('Progress imported successfully!', '✅');
+          }
+        } catch {
+          showToast('Invalid JSON backup file.', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+    }
+    function showResetConfirm() {
+      document.getElementById('btnShowReset').classList.add('hidden');
+      document.getElementById('resetConfirmBox').classList.remove('hidden');
+    }
+    function cancelResetConfirm() {
+      document.getElementById('btnShowReset').classList.remove('hidden');
+      document.getElementById('resetConfirmBox').classList.add('hidden');
+    }
+    function confirmResetProgress() {
+      state.srs = {}; state.xp = 0; state.quizTotal = 0; state.quizCorrect = 0; state.youtubeLinks = {};
+      saveState(); renderAll(); closeBackupModal();
+      showToast('All local progress reset.', '🧹');
+    }
+
+    // Utilities
+    function blockColorClass(col) {
+      if (col === 'amber') return 'bg-amber-50 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200';
+      if (col === 'sky') return 'bg-sky-50 dark:bg-sky-900/30 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200';
+      if (col === 'purple') return 'bg-purple-50 dark:bg-purple-900/30 border-purple-300 dark:border-purple-700 text-purple-900 dark:text-purple-200';
+      return 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200';
+    }
+    function blockColorDarkClass(col) {
+      if (col === 'amber') return 'bg-amber-500/20 border-amber-400 text-amber-200';
+      if (col === 'sky') return 'bg-sky-500/20 border-sky-400 text-sky-200';
+      if (col === 'purple') return 'bg-purple-500/20 border-purple-400 text-purple-200';
+      return 'bg-emerald-500/20 border-emerald-400 text-emerald-200';
+    }
+    function escapeJS(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function showToast(msg, icon = '✨') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      t.classList.remove('hidden'); t.classList.add('flex');
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2400);
+    }
+
+    // Search Listeners
+    function onSearch(val) { state.searchQuery = val; state.vocabIdx = 0; state.grammarIdx = 0; renderWorkspace(); }
+    document.getElementById('searchDesktop').addEventListener('input', e => onSearch(e.target.value));
+    document.getElementById('searchMobile').addEventListener('input', e => onSearch(e.target.value));
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === 't') { e.preventDefault(); toggleTranslit(); }
+      if (state.activeTab === 'vocab') {
+        const curCard = CURRICULUM[state.langId].vocab[state.level][state.vocabIdx];
+        const cardId = `${state.langId}-${state.level}-v${state.vocabIdx}`;
+        if (e.code === 'Space') { e.preventDefault(); flipVocab(); }
+        else if (e.key === 'ArrowRight') navVocab(1);
+        else if (e.key === 'ArrowLeft') navVocab(-1);
+        else if (k === 'a' && curCard) speakText(curCard[0]);
+        else if (['1','2','3','4'].includes(e.key)) rateSRS(cardId, Number(e.key));
+      }
+    });
+
+    // Boot
+    window.onload = () => {
+      loadState();
+      initVoices();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
