@@ -56,11 +56,24 @@
       --bg-card: #1E293B;
       --text-main: #F1F5F9;
     }
+    html {
+      overflow-x: clip;
+      scroll-behavior: smooth;
+    }
     body {
       background-color: var(--bg-page);
       color: var(--text-main);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
       transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    button, [role="button"], select, summary {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.98);
     }
 
     /* Indic Script Font Families */
@@ -71,14 +84,18 @@
     .script-ml { font-family: 'Noto Sans Malayalam', sans-serif; }
     .script-bn { font-family: 'Noto Sans Bengali', sans-serif; }
 
-    /* 3D Perspective Flashcard */
+    /* 3D Perspective Flashcard (60fps GPU-accelerated, zero backface ghost clicks) */
     .perspective-1200 { perspective: 1200px; }
     .card-3d-inner {
       display: grid;
       width: 100%;
-      min-height: 380px;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      min-height: 320px;
+      will-change: transform;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
       transform-style: preserve-3d;
+    }
+    @media (min-width: 640px) {
+      .card-3d-inner { min-height: 375px; }
     }
     .card-3d-inner.is-flipped { transform: rotateY(180deg); }
     .card-3d-face {
@@ -88,15 +105,18 @@
       border-radius: 1.5rem;
     }
     .card-3d-back { transform: rotateY(180deg); }
+    .card-3d-inner:not(.is-flipped) .card-3d-back { pointer-events: none; }
+    .card-3d-inner.is-flipped .card-3d-front { pointer-events: none; }
 
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade-up { animation: fadeSlideUp 0.28s ease-out forwards; }
+    .animate-fade-up { animation: fadeSlideUp 0.22s ease-out forwards; }
+    .no-reanimate .animate-fade-up { animation: none !important; opacity: 1 !important; transform: none !important; }
 
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
   <!-- Supabase JS v2 SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -104,158 +124,227 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900 dark:selection:bg-amber-700 dark:selection:text-white">
 
   <!-- ==================== TOP HEADER ==================== -->
-  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-editorialBorder dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-editorialBorder dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
       <!-- Brand -->
-      <div class="flex items-center gap-3 cursor-pointer shrink-0" onclick="window.scrollTo({top:0,behavior:'smooth'})">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center font-serif font-bold text-2xl shadow-sm">
+      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0 min-w-0" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center font-serif font-bold text-lg sm:text-2xl shadow-sm shrink-0">
           वा
         </div>
-        <div>
-          <div class="flex items-baseline gap-2">
-            <span id="brandName" class="font-serif text-2xl tracking-tight text-slate-900 dark:text-white leading-none">VakYatra</span>
-            <span id="brandNative" class="script-hi text-xs font-semibold text-saffron dark:text-amber-400">वाक्यात्रा</span>
+        <div class="min-w-0">
+          <div class="flex items-baseline gap-1.5">
+            <span id="brandName" class="font-serif text-xl sm:text-2xl tracking-tight text-slate-900 dark:text-white leading-none">VakYatra</span>
+            <span id="brandNative" class="hidden md:inline script-hi text-xs font-semibold text-saffron dark:text-amber-400">वाक्यात्रा</span>
           </div>
-          <span id="brandTagline" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block leading-tight">The Journey of Indian Languages</span>
+          <span id="brandTagline" class="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight">The Journey of Indian Languages</span>
         </div>
       </div>
 
-      <!-- Command Controls -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- Command Controls (Guaranteed zero overflow on 320px+ mobile) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Subtle Top Language Switcher -->
         <div id="langSwitcherWrap" class="relative">
           <button id="btnLangSwitcher" type="button" onclick="toggleLangMenu(event)" aria-haspopup="true" aria-expanded="false" title="Switch Language"
-            class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-ivory/90 dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron/70 dark:hover:border-amber-400/70 transition flex items-center gap-1.5">
-            <span id="topLangGlyph" class="script-hi text-xs font-bold text-royal dark:text-amber-400 leading-none"></span>
-            <span id="topLangName" class="font-bold text-slate-800 dark:text-slate-100">Hindi</span>
+            class="px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-ivory/90 dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron/70 dark:hover:border-amber-400/70 transition flex items-center gap-1.5">
+            <span id="topLangGlyph" class="script-hi text-xs font-bold text-royal dark:text-amber-400 leading-none">हि</span>
+            <span id="topLangName" class="font-bold text-slate-800 dark:text-slate-100 max-w-[68px] sm:max-w-none truncate">Hindi</span>
             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" id="langMenuChevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </button>
 
-          <div id="langMenu" class="hidden absolute right-0 mt-2 w-[21rem] sm:w-[25rem] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-2xl p-3.5 z-50 space-y-3">
+          <div id="langMenu" class="hidden fixed inset-x-3 top-[3.9rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[25rem] rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-2xl p-3.5 z-50 space-y-3">
             <div class="flex items-center justify-between px-1">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Select Language</span>
-              <span class="text-[10px] text-slate-400">8 Active ? 5 Soon</span>
+              <span class="text-[10px] text-slate-400">8 Active · 5 Soon</span>
             </div>
-            <div id="languageHub" class="space-y-3 max-h-[70vh] overflow-y-auto pr-0.5"></div>
+            <div id="languageHub" class="space-y-3 max-h-[68vh] overflow-y-auto pr-0.5"></div>
           </div>
         </div>
 
-        <div class="hidden sm:block h-5 w-px bg-editorialBorder dark:bg-slate-700 mx-0.5"></div>
+        <!-- Desktop Inline Utility Controls -->
+        <div class="hidden md:flex items-center gap-1.5">
+          <div class="h-5 w-px bg-editorialBorder dark:bg-slate-700 mx-0.5"></div>
 
-        <!-- Transliteration Toggle -->
-        <button id="btnTranslit" onclick="toggleTranslit()" title="Toggle Transliteration (T)"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
-          <span>Aa</span>
-          <span class="hidden sm:inline">Translit</span>
+          <button id="btnTranslit" type="button" onclick="toggleTranslit()" title="Toggle Transliteration (T)"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
+            <span>Aa</span>
+            <span class="hidden lg:inline">Translit</span>
+          </button>
+
+          <button id="btnAudioSpeed" type="button" onclick="toggleGlobalAudioSpeed()" title="Toggle Audio Speed"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron transition">
+            1.0x
+          </button>
+
+          <button type="button" onclick="openDataModal()" title="Export or Import Study Progress"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-royal dark:hover:border-amber-400 transition flex items-center gap-1.5">
+            <span>Backup</span>
+          </button>
+        </div>
+
+        <!-- Cloud Account / Magic Link Sign In (Always visible on mobile & desktop) -->
+        <button id="btnAuth" type="button" onclick="openAuthModal()" title="Sign In for Cross-Device Cloud Sync"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-royal hover:bg-indigo-800 text-white transition flex items-center gap-1.5 shadow-sm shrink-0 max-w-[116px] sm:max-w-none">
+          <span id="authBtnIcon" class="inline-flex items-center shrink-0"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg></span>
+          <span id="authBtnLabel" class="truncate">Sign In</span>
         </button>
 
-        <!-- Audio Speed -->
-        <button id="btnAudioSpeed" onclick="toggleGlobalAudioSpeed()" title="Toggle Audio Speed"
-          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron transition">
-          🔊 1.0x
-        </button>
-
-        <!-- Decks & Backup Modal -->
-        <button onclick="openDataModal()" title="Export or Import Study Progress"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-royal dark:hover:border-amber-400 transition flex items-center gap-1.5">
-          <span>💾</span>
-          <span class="hidden sm:inline">Backup</span>
-        </button>
-
-        <!-- Cloud Account / Magic Link Sign In -->
-        <button id="btnAuth" onclick="openAuthModal()" title="Sign In for Cross-Device Cloud Sync"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-royal hover:bg-indigo-800 text-white transition flex items-center gap-1.5 shadow-sm">
-          <span id="authBtnIcon" class="inline-flex items-center"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg></span>
-          <span id="authBtnLabel">Sign In</span>
-        </button>
-
-        <!-- Theme Toggle -->
-        <button id="btnTheme" onclick="toggleTheme()" title="Toggle Light / Dark Mode"
-          class="p-2 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-amber-300 hover:border-saffron transition">
+        <!-- Desktop Theme Toggle -->
+        <button id="btnTheme" type="button" onclick="toggleTheme()" title="Toggle Light / Dark Mode"
+          class="hidden md:inline-flex p-2 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-amber-300 hover:border-saffron transition items-center justify-center">
           🌙
         </button>
+
+        <!-- Mobile Settings Menu Button (Houses Translit, Audio Speed, Backup, Theme with zero overflow) -->
+        <div id="mobileMenuWrap" class="relative md:hidden">
+          <button id="btnMobileMenu" type="button" onclick="toggleMobileMenu(event)" aria-haspopup="true" aria-expanded="false" title="Settings & Backup"
+            class="p-1.5 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron transition flex items-center justify-center">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <div id="mobileMenu" class="hidden fixed right-3 top-[3.9rem] w-64 rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-2xl p-2 z-50 space-y-1">
+            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Study Controls</div>
+
+            <button type="button" onclick="toggleTranslit()"
+              class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition">
+              <span>Aa Transliteration</span>
+              <span id="mTranslitState" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">ON</span>
+            </button>
+
+            <button type="button" onclick="toggleGlobalAudioSpeed()"
+              class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition">
+              <span>Audio Speed</span>
+              <span id="mSpeedState" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200">1.0x</span>
+            </button>
+
+            <button type="button" onclick="toggleTheme()"
+              class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition">
+              <span>Appearance</span>
+              <span id="mThemeState" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200">Light</span>
+            </button>
+
+            <div class="border-t border-editorialBorder dark:border-slate-700 my-1"></div>
+
+            <button type="button" onclick="closeMobileMenu(); openDataModal();"
+              class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-royal dark:text-amber-400 transition">
+              <span>Progress Backup</span>
+              <span class="text-slate-400">→</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6 space-y-3.5 sm:space-y-5">
 
     <!-- METRICS STRIP -->
-    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3" aria-label="Progress Metrics">
-      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
-        <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-saffron flex items-center justify-center text-lg">🔥</div>
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Streak</div>
-          <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricStreak">1</span> Day</div>
-        </div>
-      </div>
-      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
-        <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-royal dark:text-indigo-300 flex items-center justify-center text-lg">✨</div>
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total XP</div>
-          <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricXP">0</span> XP</div>
-        </div>
-      </div>
-      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
-        <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center text-lg">⚡</div>
-        <div class="flex-1 min-w-0">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Daily Goal</div>
-          <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricToday">0</span><span class="text-xs font-semibold text-slate-400"> / 20</span></div>
-          <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mt-1">
-            <div id="metricTodayBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+    <section aria-label="Progress Metrics">
+      <!-- Compact Single-Row Mobile Bar -->
+      <div class="sm:hidden bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl px-3 py-2.5 shadow-sm space-y-2">
+        <div class="grid grid-cols-5 divide-x divide-editorialBorder/70 dark:divide-slate-700 text-center">
+          <div class="px-1">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Streak</div>
+            <div class="text-xs font-extrabold text-slate-900 dark:text-white"><span id="mMetricStreak">1</span>d</div>
+          </div>
+          <div class="px-1">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">XP</div>
+            <div class="text-xs font-extrabold text-royal dark:text-indigo-300" id="mMetricXP">0</div>
+          </div>
+          <div class="px-1">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Goal</div>
+            <div class="text-xs font-extrabold text-sky-600 dark:text-sky-400"><span id="mMetricToday">0</span>/20</div>
+          </div>
+          <div class="px-1">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Due</div>
+            <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400" id="mMetricDue">0</div>
+          </div>
+          <div class="px-1">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Done</div>
+            <div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400" id="mMetricMastered">0</div>
           </div>
         </div>
-      </div>
-      <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
-        <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg">⏰</div>
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Due Review</div>
-          <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricDue">0</span> Due</div>
+        <div class="w-full h-1 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+          <div id="mMetricTodayBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
-      <div class="col-span-2 sm:col-span-1 bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
-        <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">🏆</div>
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mastered</div>
-          <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricMastered">0</span> Cards</div>
+
+      <!-- Full Desktop 5-Card Grid -->
+      <div class="hidden sm:grid sm:grid-cols-5 gap-3">
+        <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-saffron flex items-center justify-center text-lg">🔥</div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Streak</div>
+            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricStreak">1</span> Day</div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-royal dark:text-indigo-300 flex items-center justify-center text-lg">✨</div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total XP</div>
+            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricXP">0</span> XP</div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center text-lg">⚡</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Daily Goal</div>
+            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricToday">0</span><span class="text-xs font-semibold text-slate-400"> / 20</span></div>
+            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mt-1">
+              <div id="metricTodayBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg">⏰</div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Due Review</div>
+            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricDue">0</span> Due</div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">🏆</div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mastered</div>
+            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white"><span id="metricMastered">0</span> Cards</div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ACTIVE LANGUAGE + CEFR LEVEL + 6 MODE TABS -->
-    <section class="bg-white dark:bg-slate-800/95 rounded-3xl border border-editorialBorder dark:border-slate-700 shadow-sm p-4 sm:p-6 space-y-5">
+    <!-- ACTIVE LANGUAGE + CEFR LEVEL + 7 MODE TABS -->
+    <section class="bg-white dark:bg-slate-800/95 rounded-2xl sm:rounded-3xl border border-editorialBorder dark:border-slate-700 shadow-sm p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
       <!-- Banner -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-editorialBorder/70 dark:border-slate-700/80 pb-4">
-        <div class="flex items-center gap-3.5">
-          <div id="activeGlyph" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center text-2xl font-bold shadow-sm">हि</div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 id="activeLangName" class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white leading-none">Hindi</h2>
-              <span id="activeLangNative" class="text-lg font-bold text-saffron dark:text-amber-400">हिन्दी</span>
-              <span id="activeLangFamily" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">Indo-Aryan</span>
-              <span id="voiceBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-500 dark:text-slate-300">Checking voices...</span>
+      <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-editorialBorder/70 dark:border-slate-700/80 pb-3 sm:pb-4">
+        <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+          <div id="activeGlyph" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center text-xl sm:text-2xl font-bold shadow-sm shrink-0">हि</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h2 id="activeLangName" class="font-serif text-xl sm:text-3xl text-slate-900 dark:text-white leading-none">Hindi</h2>
+              <span id="activeLangNative" class="text-base sm:text-lg font-bold text-saffron dark:text-amber-400">हिन्दी</span>
+              <span id="activeLangFamily" class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">Indo-Aryan</span>
+              <span id="voiceBadge" class="hidden md:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-500 dark:text-slate-300">Checking voices...</span>
             </div>
-            <p id="activeCefrDesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
+            <p id="activeCefrDesc" class="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
           </div>
         </div>
 
-        <!-- External JSON / Starter Deck Status Badge -->
-        <div id="deckSourceBadge" class="self-start md:self-center"></div>
+        <!-- Deck Count Badge -->
+        <div id="deckSourceBadge" class="shrink-0"></div>
       </div>
 
-      <!-- CEFR A1-C2 Selector -->
-      <div id="cefrStrip" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+      <!-- CEFR A1-C2 Selector (Always 1 clean row on mobile & desktop) -->
+      <div id="cefrStrip" class="grid grid-cols-6 gap-1 sm:gap-2"></div>
 
       <!-- 7 Study Mode Tabs -->
-      <div class="flex overflow-x-auto no-scrollbar gap-1.5 p-1.5 bg-ivory dark:bg-slate-900/80 rounded-2xl border border-editorialBorder dark:border-slate-700" role="tablist">
-        <button onclick="setTab('vocab')" id="tab-vocab" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">🗂️ Vocabulary</button>
-        <button onclick="setTab('grammar')" id="tab-grammar" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">🧩 Grammar</button>
-        <button onclick="setTab('lessonVideo')" id="tab-lessonVideo" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">🎬 Lesson Videos</button>
-        <button onclick="setTab('grammarVideo')" id="tab-grammarVideo" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">📐 Grammar Videos</button>
-        <button onclick="setTab('quiz')" id="tab-quiz" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">📝 MCQ Quiz</button>
-        <button onclick="setTab('script')" id="tab-script" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">🔤 Script &amp; Sounds</button>
-        <button onclick="setTab('classics')" id="tab-classics" class="mode-tab shrink-0 flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">📜 Classical Poets <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">C2</span></button>
+      <div class="flex overflow-x-auto no-scrollbar snap-x gap-1 sm:gap-1.5 p-1 sm:p-1.5 bg-ivory dark:bg-slate-900/80 rounded-2xl border border-editorialBorder dark:border-slate-700" role="tablist">
+        <button onclick="setTab('vocab')" id="tab-vocab" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Vocabulary</button>
+        <button onclick="setTab('grammar')" id="tab-grammar" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Grammar</button>
+        <button onclick="setTab('lessonVideo')" id="tab-lessonVideo" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Lessons</button>
+        <button onclick="setTab('grammarVideo')" id="tab-grammarVideo" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Visuals</button>
+        <button onclick="setTab('quiz')" id="tab-quiz" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Quiz</button>
+        <button onclick="setTab('script')" id="tab-script" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Script</button>
+        <button onclick="setTab('classics')" id="tab-classics" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Classics <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">C2</span></button>
       </div>
     </section>
 
@@ -381,9 +470,9 @@
   </div>
 
   <!-- ==================== TOAST ==================== -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 dark:bg-saffron text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 dark:border-amber-500">
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-50 hidden items-center gap-2 bg-slate-900/95 dark:bg-saffron text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-xl border border-slate-700/80 dark:border-amber-500 pointer-events-none max-w-[90vw]">
     <span id="toastIcon">✨</span>
-    <span id="toastMsg">Saved</span>
+    <span id="toastMsg" class="truncate">Saved</span>
   </div>
 
   <!-- ==================== CORE ENGINE SCRIPT ==================== -->
@@ -4612,11 +4701,13 @@
     // Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (typeof closeMobileMenu === 'function') closeMobileMenu();
         closeLangMenu();
         closeDataModal();
         closeAuthModal();
         return;
       }
+      if (typeof isAnyModalOpen === 'function' && isAnyModalOpen()) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       const k = e.key.toLowerCase();
       if (k === '/') {
@@ -4935,7 +5026,717 @@
     // Boot
     window.onload = () => {
       loadPersistence();
-      initVoices();
+  
+    // =========================================================================
+    // VAKYATRA_PRODUCTION_UPGRADE_V1
+    // =========================================================================
+    state.showMobileFilters = false;
+    let magicLinkCooldownTimer = null;
+
+    function isAnyModalOpen() {
+      return ['authModal', 'dataModal', 'privacyModal'].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    }
+
+    function syncBodyScrollLock() {
+      document.body.style.overflow = isAnyModalOpen() ? 'hidden' : '';
+    }
+
+    function toggleMobileMenu(e) {
+      if (e) e.stopPropagation();
+      closeLangMenu();
+      const menu = document.getElementById('mobileMenu');
+      const btn = document.getElementById('btnMobileMenu');
+      if (!menu) return;
+      const opening = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !opening);
+      if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    }
+
+    function closeMobileMenu() {
+      const menu = document.getElementById('mobileMenu');
+      const btn = document.getElementById('btnMobileMenu');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    document.addEventListener('click', (e) => {
+      const mWrap = document.getElementById('mobileMenuWrap');
+      if (mWrap && !mWrap.contains(e.target)) closeMobileMenu();
+    });
+
+    const _origToggleLangMenu = toggleLangMenu;
+    toggleLangMenu = function(e) {
+      closeMobileMenu();
+      _origToggleLangMenu(e);
+    };
+
+    // Modal scroll-lock wrappers
+    const _origOpenAuth = openAuthModal;
+    openAuthModal = function() { closeLangMenu(); closeMobileMenu(); _origOpenAuth(); syncBodyScrollLock(); };
+    const _origCloseAuth = closeAuthModal;
+    closeAuthModal = function() { _origCloseAuth(); syncBodyScrollLock(); };
+
+    const _origOpenData = openDataModal;
+    openDataModal = function() { closeLangMenu(); closeMobileMenu(); _origOpenData(); syncBodyScrollLock(); };
+    const _origCloseData = closeDataModal;
+    closeDataModal = function() { _origCloseData(); syncBodyScrollLock(); };
+
+    const _origOpenPriv = openPrivacyModal;
+    openPrivacyModal = function() { closeLangMenu(); closeMobileMenu(); _origOpenPriv(); syncBodyScrollLock(); };
+    const _origClosePriv = closePrivacyModal;
+    closePrivacyModal = function() { _origClosePriv(); syncBodyScrollLock(); };
+
+    // Sync mobile browser chrome theme-color with Light/Dark mode
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isDark ? '#0F172A' : '#FAF8F4');
+    }
+
+    // Update both desktop buttons AND mobile drawer indicators
+    function renderHeaderControls() {
+      const btnT = document.getElementById('btnTranslit');
+      if (btnT) {
+        btnT.className = state.showTranslit
+          ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-amber-50 dark:bg-amber-900/30 border-saffron text-amber-800 dark:text-amber-300'
+          : 'px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-ivory dark:bg-slate-800 border-editorialBorder dark:border-slate-700 text-slate-500';
+      }
+      const speedTxt = `${state.audioSpeed.toFixed(2).replace(/\.00$/, '.0')}x`;
+      const btnSp = document.getElementById('btnAudioSpeed');
+      if (btnSp) btnSp.textContent = speedTxt;
+      const btnTh = document.getElementById('btnTheme');
+      if (btnTh) btnTh.textContent = state.theme === 'dark' ? '\u2600\ufe0f' : '\U0001f319';
+
+      const mTr = document.getElementById('mTranslitState');
+      if (mTr) {
+        mTr.textContent = state.showTranslit ? 'ON' : 'OFF';
+        mTr.className = state.showTranslit
+          ? 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+          : 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300';
+      }
+      const mSp = document.getElementById('mSpeedState');
+      if (mSp) mSp.textContent = speedTxt;
+      const mTh = document.getElementById('mThemeState');
+      if (mTh) mTh.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
+    }
+
+    // Keep mobile Auth button crisp and bounded
+    const _origRenderAuthUI = renderAuthUI;
+    renderAuthUI = function() {
+      _origRenderAuthUI();
+      const btn = document.getElementById('btnAuth');
+      if (btn) {
+        btn.classList.add('shrink-0', 'max-w-[116px]', 'sm:max-w-none');
+      }
+      const lbl = document.getElementById('authBtnLabel');
+      if (lbl) lbl.classList.add('truncate');
+    };
+
+    // Update both mobile single-row bar and desktop 5-card grid
+    function renderMetrics() {
+      const { due, mastered } = countSRSStats();
+      const goalPct = Math.min(100, Math.round((state.todayCount / 20) * 100));
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('metricStreak', state.streak);
+      setTxt('mMetricStreak', state.streak);
+      setTxt('metricXP', state.xp);
+      setTxt('mMetricXP', state.xp);
+      setTxt('metricToday', state.todayCount);
+      setTxt('mMetricToday', state.todayCount);
+      setTxt('metricDue', due);
+      setTxt('mMetricDue', due);
+      setTxt('metricMastered', mastered);
+      setTxt('mMetricMastered', mastered);
+      const b1 = document.getElementById('metricTodayBar');
+      if (b1) b1.style.width = `${goalPct}%`;
+      const b2 = document.getElementById('mMetricTodayBar');
+      if (b2) b2.style.width = `${goalPct}%`;
+    }
+
+    // Compact 1-row CEFR selector on mobile, detailed cards on sm+
+    function renderCefrStrip() {
+      const strip = document.getElementById('cefrStrip');
+      if (!strip) return;
+      strip.innerHTML = CEFR_LEVELS.map(c => {
+        const active = c.id === state.level;
+        const mCount = countMasteredPrefix(`${state.langId}-${c.id}-`);
+        return `
+          <button type="button" onclick="selectLevel('${c.id}')"
+            class="px-1.5 py-2 sm:p-2.5 rounded-xl sm:rounded-2xl border text-center sm:text-left transition-all
+            ${active
+              ? 'bg-amber-50 dark:bg-amber-900/30 border-saffron ring-1 ring-saffron/30 shadow-sm'
+              : 'bg-ivory/70 dark:bg-slate-900/50 border-editorialBorder dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800'}">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+              <span class="font-bold text-xs sm:text-sm leading-none ${active ? 'text-saffron dark:text-amber-400' : 'text-slate-900 dark:text-white'}">${c.id}</span>
+              <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 leading-none">${mCount}\u2605</span>
+            </div>
+            <div class="hidden sm:block text-[11px] font-medium text-slate-600 dark:text-slate-400 truncate mt-0.5">${c.label}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Resilient deck loader (retries if a previous fetch failed offline)
+    async function loadDeck(lang, level) {
+      const vKey = `${lang}-${level}-vocab`;
+      const gKey = `${lang}-${level}-grammar`;
+
+      const existingV = DECK_CACHE.get(vKey);
+      if (!existingV || existingV.retryable) {
+        const embedded = (STARTER_VOCAB[lang] && STARTER_VOCAB[lang][level]) ? STARTER_VOCAB[lang][level] : [];
+        if (embedded.length >= 50) {
+          DECK_CACHE.set(vKey, {
+            source: 'external',
+            meta: { embedded: true },
+            items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
+          });
+        } else {
+          try {
+            const res = await fetch(`./data/${lang}/${level.toLowerCase()}.json`, { cache: 'default' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const json = await res.json();
+            const arr = Array.isArray(json) ? json : (Array.isArray(json.words) ? json.words : []);
+            if (arr.length === 0) throw new Error('Empty');
+            DECK_CACHE.set(vKey, {
+              source: 'external',
+              meta: json.meta || {},
+              items: arr.map((item, i) => normalizeVocabItem(item, lang, level, i))
+            });
+          } catch {
+            DECK_CACHE.set(vKey, {
+              source: 'starter',
+              retryable: true,
+              meta: {},
+              items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
+            });
+          }
+        }
+      }
+
+      if (!DECK_CACHE.has(gKey)) {
+        try {
+          const res = await fetch(`./data/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'default' });
+          if (!res.ok) throw new Error('404');
+          const json = await res.json();
+          const arr = Array.isArray(json) ? json : (Array.isArray(json.rules) ? json.rules : []);
+          if (arr.length === 0) throw new Error('Empty');
+          DECK_CACHE.set(gKey, {
+            source: 'external',
+            items: arr.map((item, i) => normalizeGrammarItem(item, lang, level, i))
+          });
+        } catch {
+          const starterG = (STARTER_GRAMMAR[lang] && STARTER_GRAMMAR[lang][level]) ? STARTER_GRAMMAR[lang][level] : [];
+          DECK_CACHE.set(gKey, {
+            source: 'starter',
+            items: starterG.map((item, i) => normalizeGrammarItem(item, lang, level, i))
+          });
+        }
+      }
+
+      const cKey = `${lang}-classics`;
+      if (!DECK_CACHE.has(cKey)) {
+        try {
+          const res = await fetch(`./data/${lang}/classics.json`, { cache: 'default' });
+          if (!res.ok) throw new Error('404');
+          const json = await res.json();
+          const arr = Array.isArray(json) ? json : (Array.isArray(json.works) ? json.works : []);
+          if (arr.length === 0) throw new Error('Empty');
+          DECK_CACHE.set(cKey, { source: 'external', items: arr });
+        } catch {
+          DECK_CACHE.set(cKey, { source: 'starter', items: CLASSICAL_READER[lang] || [] });
+        }
+      }
+
+      return { vocab: DECK_CACHE.get(vKey), grammar: DECK_CACHE.get(gKey) };
+    }
+
+    // Zero-flash switchAndRender when deck is already cached
+    async function switchAndRender() {
+      const vKey = `${state.langId}-${state.level}-vocab`;
+      const cached = DECK_CACHE.get(vKey);
+      if (!cached || cached.retryable) {
+        const ws = document.getElementById('workspace');
+        if (ws) {
+          ws.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 sm:p-12 text-center space-y-3 shadow-sm">
+              <div class="w-8 h-8 mx-auto rounded-full border-2 border-royal border-t-transparent animate-spin"></div>
+              <div class="text-xs font-semibold text-slate-400">Loading ${state.langId.toUpperCase()} ${state.level} deck...</div>
+            </div>`;
+        }
+      }
+      await loadDeck(state.langId, state.level);
+      renderAll();
+    }
+
+    // Prevent full-page fade-in jank during intra-tab updates
+    let _lastRenderedTab = null;
+    const _origRenderWorkspace = renderWorkspace;
+    renderWorkspace = function(skipFade) {
+      const ws = document.getElementById('workspace');
+      const suppress = skipFade === true || _lastRenderedTab === state.activeTab;
+      if (ws) ws.classList.toggle('no-reanimate', suppress);
+      _lastRenderedTab = state.activeTab;
+      _origRenderWorkspace();
+    };
+
+    // Preserve scroll smoothly on Script & Classical Poets intra-tab taps
+    const _origClickScriptTile = clickScriptTile;
+    clickScriptTile = function(glyph, speakVal, kind, label) {
+      const y = window.scrollY;
+      _origClickScriptTile(glyph, speakVal, kind, label);
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    };
+
+    const _origSelectClassicToken = selectClassicToken;
+    selectClassicToken = function(idx) {
+      const y = window.scrollY;
+      _origSelectClassicToken(idx);
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    };
+
+    // Dynamic SM-2 interval preview for buttons 1-4
+    function previewSRSLabel(cardId, quality) {
+      const prev = srsStore[cardId] || [250, 0, 0, 0];
+      let [ease, intD, reps] = prev;
+      if (quality === 1) return '10m';
+      if (quality === 2) return `${Math.max(1, Math.round((intD || 1) * 1.2))}d`;
+      if (quality === 3) {
+        const nextR = reps + 1;
+        return `${nextR === 1 ? 3 : Math.max(3, Math.round(intD * (ease / 100)))}d`;
+      }
+      const nextR = reps + 1;
+      const nextE = Math.min(300, ease + 15);
+      return `${nextR === 1 ? 7 : Math.max(7, Math.round(intD * (nextE / 100) * 1.3))}d`;
+    }
+
+    function toggleMobileFilters() {
+      state.showMobileFilters = !state.showMobileFilters;
+      const drawer = document.getElementById('vocabFilterDrawer');
+      const btn = document.getElementById('btnMobileFilters');
+      if (drawer) drawer.classList.toggle('hidden', !state.showMobileFilters);
+      if (btn) btn.setAttribute('aria-expanded', state.showMobileFilters ? 'true' : 'false');
+    }
+
+    function getActiveFilterCount() {
+      let n = 0;
+      if (state.topicFilter !== 'ALL') n++;
+      if (state.srsFilter !== 'ALL') n++;
+      if (state.cardDirection !== 'script-en') n++;
+      return n;
+    }
+
+    // Streamlined Vocabulary Tab (Clean 1-row bar on mobile, full inline bar on sm+)
+    function renderVocabTab(container, preserveSearchInput = false) {
+      const deck = getActiveVocabDeck();
+      const filtered = getFilteredVocab();
+      const { setItems, totalSets } = getCurrentStudySet(filtered);
+
+      const topicCounts = new Map();
+      deck.items.forEach(it => topicCounts.set(it.topic, (topicCounts.get(it.topic) || 0) + 1));
+
+      const resultsHTML = buildVocabResultsHTML(filtered, setItems, totalSets);
+      const existingResults = document.getElementById('vocabResultsArea');
+
+      if (preserveSearchInput && existingResults) {
+        const matchBadge = document.getElementById('vocabMatchCount');
+        if (matchBadge) matchBadge.textContent = `${filtered.length.toLocaleString()} matched`;
+        const batchWrap = document.getElementById('vocabBatchControls');
+        if (batchWrap) batchWrap.innerHTML = state.vocabView === 'flashcard' ? buildBatchControlsHTML(filtered, totalSets) : '';
+        existingResults.innerHTML = resultsHTML;
+        bindCardSwipe();
+        return;
+      }
+
+      const activeFilters = getActiveFilterCount();
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white dark:bg-slate-800/95 rounded-2xl sm:rounded-3xl border border-editorialBorder dark:border-slate-700 p-3 sm:p-4 space-y-3 shadow-sm">
+            <!-- Row 1: Search + Mobile Filters Toggle + View Switcher -->
+            <div class="flex flex-wrap sm:flex-nowrap gap-2 items-center justify-between">
+              <div class="relative flex-1 min-w-[160px]">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="vocabSearchInput" type="text" value="${escapeAttr(state.searchQuery)}" oninput="debouncedSearch(this.value)"
+                  placeholder="Search words or meanings..."
+                  class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-saffron/40" />
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Mobile Collapsible Filters Button -->
+                <button id="btnMobileFilters" type="button" onclick="toggleMobileFilters()" aria-expanded="${state.showMobileFilters ? 'true' : 'false'}"
+                  class="sm:hidden px-2.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${activeFilters > 0 || state.showMobileFilters ? 'bg-amber-50 dark:bg-amber-900/30 border-saffron text-amber-800 dark:text-amber-300' : 'bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200'}">
+                  <span>Filters</span>
+                  ${activeFilters > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-saffron text-white text-[10px]">${activeFilters}</span>` : ''}
+                </button>
+
+                <!-- View Mode Switcher -->
+                <div class="inline-flex p-0.5 sm:p-1 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <button type="button" onclick="setVocabView('flashcard')" class="px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-lg text-xs font-bold transition ${state.vocabView === 'flashcard' ? 'bg-royal text-white shadow-sm' : 'text-slate-500'}">Cards</button>
+                  <button type="button" onclick="setVocabView('list')" class="px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-lg text-xs font-bold transition ${state.vocabView === 'list' ? 'bg-royal text-white shadow-sm' : 'text-slate-500'}">List</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Collapsible Filter & Set Drawer (Hidden by default on mobile to remove clutter; always open on sm+) -->
+            <div id="vocabFilterDrawer" class="${state.showMobileFilters ? 'block' : 'hidden sm:block'} space-y-2.5 pt-2.5 border-t border-editorialBorder/60 dark:border-slate-700/70">
+              <div class="flex flex-wrap items-center gap-2">
+                <select onchange="setTopicFilter(this.value)" class="px-2.5 py-1.5 text-xs font-bold bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 rounded-xl focus:outline-none max-w-full">
+                  <option value="ALL" ${state.topicFilter === 'ALL' ? 'selected' : ''}>All Topics (${deck.items.length})</option>
+                  ${[...topicCounts.entries()].sort((a,b)=>b[1]-a[1]).map(([t, c]) =>
+                    `<option value="${escapeAttr(t)}" ${state.topicFilter === t ? 'selected' : ''}>${escapeHTML(t)} (${c})</option>`
+                  ).join('')}
+                </select>
+
+                ${state.vocabView === 'flashcard' ? `
+                  <button type="button" onclick="toggleCardDirection()" title="Switch flashcard front side"
+                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 hover:border-saffron transition">
+                    ${state.cardDirection === 'script-en' ? '\u21c4 Script \u2192 Meaning' : '\u21c4 Meaning \u2192 Script'}
+                  </button>
+                ` : ''}
+
+                <div class="flex flex-wrap items-center gap-1.5 ml-auto">
+                  ${['ALL', 'DUE', 'NEW', 'LEARNING', 'MASTERED'].map(st => `
+                    <button type="button" onclick="setSRSFilter('${st}')"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition
+                      ${state.srsFilter === st
+                        ? 'bg-slate-900 dark:bg-saffron text-white border-slate-900 dark:border-saffron'
+                        : 'bg-ivory dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
+                      ${st === 'ALL' ? 'All' : st.charAt(0) + st.slice(1).toLowerCase()}
+                    </button>
+                  `).join('')}
+                  <span id="vocabMatchCount" class="text-[11px] font-semibold text-slate-400 ml-1">${filtered.length.toLocaleString()} matched</span>
+                </div>
+              </div>
+
+              <div id="vocabBatchControls">${state.vocabView === 'flashcard' ? buildBatchControlsHTML(filtered, totalSets) : ''}</div>
+            </div>
+          </div>
+
+          <div id="vocabResultsArea">${resultsHTML}</div>
+        </div>
+      `;
+      bindCardSwipe();
+    }
+
+    // Smooth 60fps in-place flashcard HTML (with card-3d-front & dynamic SM-2 labels)
+    function buildVocabResultsHTML(filtered, setItems, totalSets) {
+      if (filtered.length === 0) {
+        return `
+          <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 text-center space-y-2 shadow-sm">
+            <h3 class="font-serif text-2xl text-slate-900 dark:text-white">No cards match your filters</h3>
+            <p class="text-xs text-slate-500">Reset the search bar, topic, or review status filter to keep studying.</p>
+            <button type="button" onclick="resetVocabFilters()" class="mt-2 px-4 py-2 rounded-xl bg-royal text-white text-xs font-bold">Reset Filters</button>
+          </div>
+        `;
+      }
+
+      if (state.vocabView === 'flashcard') {
+        if (state.cardIndexInSet >= setItems.length) state.cardIndexInSet = 0;
+        const card = setItems[state.cardIndexInSet];
+        const status = getCardStatus(card.id);
+        const rec = srsStore[card.id];
+        const isReverse = state.cardDirection === 'en-script';
+
+        return `
+          <div class="max-w-2xl mx-auto space-y-3.5 sm:space-y-4">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 px-1">
+              <span>Set ${state.setIndex + 1} · Card ${state.cardIndexInSet + 1} / ${setItems.length}</span>
+              <span class="flex items-center gap-2">
+                ${rec ? `<span>Next: ${rec[1]}d</span>` : ''}
+                <span class="px-2 py-0.5 rounded-full text-[10px] ${statusPillClass(status)}">${status}</span>
+              </span>
+            </div>
+
+            <!-- 3D Flip Card (In-place 60fps CSS rotation + touch swipe) -->
+            <div id="vocabCardWrap" class="perspective-1200 cursor-pointer select-none" onclick="flipVocab()">
+              <div id="vocabCardInner" class="card-3d-inner ${state.vocabFlipped ? 'is-flipped' : ''}">
+                <!-- FRONT -->
+                <div class="card-3d-face card-3d-front bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-md sm:shadow-lg p-5 sm:p-9 flex flex-col justify-between">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">${state.level}</span>
+                      ${card.pos ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHTML(card.pos)}${card.gender ? ' \u00b7 ' + escapeHTML(card.gender) : ''}</span>` : ''}
+                      ${card.register ? `<span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${escapeHTML(card.register)}</span>` : ''}
+                      <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory dark:bg-slate-900 text-slate-500 border border-editorialBorder dark:border-slate-700">${escapeHTML(card.topic)}</span>
+                    </div>
+                    ${!isReverse ? `
+                      <button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')"
+                        class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 hover:bg-amber-50 border border-editorialBorder dark:border-slate-600 text-xs font-bold transition">
+                        \U0001f50a Listen
+                      </button>
+                    ` : `<span class="text-[11px] font-bold text-royal dark:text-indigo-300">Active Recall</span>`}
+                  </div>
+
+                  <div class="text-center my-6 sm:my-8 space-y-2.5">
+                    ${isReverse ? `
+                      <div class="font-serif text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-snug">${escapeHTML(card.meaning)}</div>
+                      <div class="text-xs text-slate-400">Recall the ${escapeHTML(LANGUAGES.find(l => l.id === state.langId).name)} word</div>
+                    ` : `
+                      <div class="script-${state.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight break-words">${escapeHTML(card.word)}</div>
+                      ${state.showTranslit
+                        ? `<div class="text-base sm:text-lg font-medium text-saffron dark:text-amber-400">${escapeHTML(card.roman)}</div>`
+                        : `<div class="text-xs text-slate-400 italic">Transliteration hidden</div>`}
+                    `}
+                  </div>
+
+                  <div class="text-center text-[11px] sm:text-xs font-semibold text-slate-400">Tap to flip · Swipe for next</div>
+                </div>
+
+                <!-- BACK -->
+                <div class="card-3d-face card-3d-back bg-slate-900 dark:bg-slate-950 text-white border border-slate-800 shadow-xl p-5 sm:p-9 flex flex-col justify-between">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">${isReverse ? 'Target Word' : 'Meaning & Usage'}</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">\U0001f50a Word</button>
+                      ${card.example ? `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.example)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 text-xs font-bold">\U0001f50a Sentence</button>` : ''}
+                    </div>
+                  </div>
+
+                  <div class="space-y-3.5 my-4 sm:my-5">
+                    ${isReverse ? `
+                      <div class="space-y-1">
+                        <div class="script-${state.langId} text-3xl sm:text-4xl font-bold text-white">${escapeHTML(card.word)}</div>
+                        ${state.showTranslit ? `<div class="text-base text-amber-300 font-medium">${escapeHTML(card.roman)}</div>` : ''}
+                      </div>
+                    ` : `
+                      <div class="font-serif text-2xl sm:text-3xl text-white leading-snug">${escapeHTML(card.meaning)}</div>
+                    `}
+                    ${card.example ? `
+                      <div class="bg-white/10 rounded-2xl p-3.5 sm:p-4 space-y-1 border border-white/10">
+                        <div class="script-${state.langId} text-base sm:text-xl font-bold text-amber-200">${escapeHTML(card.example)}</div>
+                        ${state.showTranslit && card.exampleRoman ? `<div class="text-xs text-slate-300">${escapeHTML(card.exampleRoman)}</div>` : ''}
+                        ${card.exampleMeaning ? `<div class="text-xs sm:text-sm text-white pt-0.5">"${escapeHTML(card.exampleMeaning)}"</div>` : ''}
+                      </div>
+                    ` : ''}
+                    ${card.note ? `<div class="text-xs text-slate-300 leading-relaxed"><span class="font-bold text-amber-400">Note:</span> ${escapeHTML(card.note)}</div>` : ''}
+                  </div>
+
+                  <div class="text-center text-[11px] sm:text-xs text-slate-400">Rate recall below (Keys 1\u20134)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic SM-2 Rating Buttons -->
+            <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+              <button type="button" onclick="rateSRS('${escapeJS(card.id)}', 1)" class="py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-center transition">
+                <div class="text-xs font-bold text-rose-700 dark:text-rose-300">Again</div><div class="text-[10px] text-rose-500">${previewSRSLabel(card.id, 1)}</div>
+              </button>
+              <button type="button" onclick="rateSRS('${escapeJS(card.id)}', 2)" class="py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 text-center transition">
+                <div class="text-xs font-bold text-amber-800 dark:text-amber-300">Hard</div><div class="text-[10px] text-amber-600">${previewSRSLabel(card.id, 2)}</div>
+              </button>
+              <button type="button" onclick="rateSRS('${escapeJS(card.id)}', 3)" class="py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 border border-sky-200 dark:border-sky-800 text-center transition">
+                <div class="text-xs font-bold text-sky-800 dark:text-sky-300">Good</div><div class="text-[10px] text-sky-600">${previewSRSLabel(card.id, 3)}</div>
+              </button>
+              <button type="button" onclick="rateSRS('${escapeJS(card.id)}', 4)" class="py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 text-center transition">
+                <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Easy</div><div class="text-[10px] text-emerald-600">${previewSRSLabel(card.id, 4)}</div>
+              </button>
+            </div>
+
+            <!-- Nav -->
+            <div class="flex items-center justify-between pt-0.5">
+              <button type="button" onclick="navVocab(-1)" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron">\u2190 Prev</button>
+              <span class="hidden sm:inline text-[11px] text-slate-400">Space (Flip) \u00b7 1\u20134 (Rate) \u00b7 A (Audio) \u00b7 \u2190/\u2192 (Nav) \u00b7 T (Translit)</span>
+              <button type="button" onclick="navVocab(1)" class="px-4 py-2 rounded-xl bg-royal text-white text-xs font-bold hover:bg-indigo-800">Next \u2192</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const perPage = 50;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+        if (state.listPage >= totalPages) state.listPage = 0;
+        const start = state.listPage * perPage;
+        const pageItems = filtered.slice(start, start + perPage);
+
+        return `
+          <div class="bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl border border-editorialBorder dark:border-slate-700 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-ivory dark:bg-slate-900/80 border-b border-editorialBorder dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-2.5 px-3 sm:px-4">Word</th>
+                    <th class="py-2.5 px-3 sm:px-4 hidden sm:table-cell">Transliteration</th>
+                    <th class="py-2.5 px-3 sm:px-4">Meaning</th>
+                    <th class="py-2.5 px-4 hidden md:table-cell">Topic</th>
+                    <th class="py-2.5 px-3 sm:px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-editorialBorder/60 dark:divide-slate-700/70 text-sm">
+                  ${pageItems.map((it, idx) => {
+                    const st = getCardStatus(it.id);
+                    const globalFilteredIdx = start + idx;
+                    return `
+                      <tr class="hover:bg-ivory/60 dark:hover:bg-slate-700/30 transition">
+                        <td class="py-2.5 px-3 sm:px-4 font-bold text-slate-900 dark:text-white">
+                          <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full shrink-0 ${statusDotClass(st)}" title="${st}"></span>
+                            <div class="min-w-0">
+                              <div class="script-${state.langId} text-base leading-snug">${escapeHTML(it.word)}</div>
+                              ${state.showTranslit ? `<div class="sm:hidden text-[11px] font-medium text-saffron dark:text-amber-400">${escapeHTML(it.roman)}</div>` : ''}
+                            </div>
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-3 sm:px-4 hidden sm:table-cell text-xs font-medium text-saffron dark:text-amber-400">${state.showTranslit ? escapeHTML(it.roman) : '\u2022\u2022\u2022'}</td>
+                        <td class="py-2.5 px-3 sm:px-4 text-xs sm:text-sm text-slate-700 dark:text-slate-200 max-w-[180px] sm:max-w-none break-words">${escapeHTML(it.meaning)}</td>
+                        <td class="py-2.5 px-4 hidden md:table-cell text-xs text-slate-500">${escapeHTML(it.topic)}</td>
+                        <td class="py-2.5 px-3 sm:px-4 text-right whitespace-nowrap space-x-1">
+                          <button type="button" onclick="speakText('${escapeJS(it.word)}')" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs hover:border-saffron" title="Listen">\U0001f50a</button>
+                          <button type="button" onclick="jumpFromListToCard(${globalFilteredIdx})" class="px-2.5 py-1 rounded-lg bg-royal hover:bg-indigo-800 text-white text-xs font-bold">Study</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="px-3 sm:px-4 py-3 bg-ivory dark:bg-slate-900/80 border-t border-editorialBorder dark:border-slate-700 flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>${start + 1}\u2013${Math.min(filtered.length, start + perPage)} of ${filtered.length.toLocaleString()}</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="stepListPage(-1, ${totalPages})" ${state.listPage === 0 ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 disabled:opacity-40 font-bold">\u2190</button>
+                <span>${state.listPage + 1}/${totalPages}</span>
+                <button type="button" onclick="stepListPage(1, ${totalPages})" ${state.listPage + 1 >= totalPages ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 disabled:opacity-40 font-bold">\u2192</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderVocabResultsOnly() {
+      const area = document.getElementById('vocabResultsArea');
+      if (!area) { renderWorkspace(true); return; }
+      const filtered = getFilteredVocab();
+      const { setItems, totalSets } = getCurrentStudySet(filtered);
+      const matchBadge = document.getElementById('vocabMatchCount');
+      if (matchBadge) matchBadge.textContent = `${filtered.length.toLocaleString()} matched`;
+      const batchWrap = document.getElementById('vocabBatchControls');
+      if (batchWrap) batchWrap.innerHTML = state.vocabView === 'flashcard' ? buildBatchControlsHTML(filtered, totalSets) : '';
+      area.innerHTML = buildVocabResultsHTML(filtered, setItems, totalSets);
+      bindCardSwipe();
+    }
+
+    // 60fps in-place 3D flip (no DOM rebuild!)
+    function flipVocab() {
+      state.vocabFlipped = !state.vocabFlipped;
+      const inner = document.getElementById('vocabCardInner');
+      if (inner) {
+        inner.classList.toggle('is-flipped', state.vocabFlipped);
+      } else {
+        renderVocabResultsOnly();
+      }
+    }
+
+    // Smooth card navigation without flashing the toolbar
+    function navVocab(dir) {
+      const { setItems } = getCurrentStudySet(getFilteredVocab());
+      if (!setItems.length) return;
+      state.cardIndexInSet = (state.cardIndexInSet + dir + setItems.length) % setItems.length;
+      state.vocabFlipped = false;
+      renderVocabResultsOnly();
+    }
+
+    // Touch swipe gestures for mobile flashcards
+    function bindCardSwipe() {
+      const wrap = document.getElementById('vocabCardWrap');
+      if (!wrap || wrap.dataset.swipeBound) return;
+      wrap.dataset.swipeBound = '1';
+      let sx = 0, sy = 0;
+      wrap.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      wrap.addEventListener('touchend', (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 55 && Math.abs(dy) < 42) {
+          navVocab(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
+
+    // Smooth rateSRS using partial card update
+    function rateSRS(cardId, quality) {
+      const cur = nowMin();
+      const prev = srsStore[cardId] || [250, 0, 0, cur];
+      let [ease, intD, reps] = prev;
+      let dueM = cur;
+      let xpGain = 5;
+
+      if (quality === 1) {
+        reps = 0; intD = 0; ease = Math.max(130, ease - 20); dueM = cur + 10; xpGain = 5;
+      } else if (quality === 2) {
+        reps = Math.max(1, reps); intD = Math.max(1, Math.round((intD || 1) * 1.2)); ease = Math.max(130, ease - 15); dueM = cur + intD * 1440; xpGain = 10;
+      } else if (quality === 3) {
+        reps = reps + 1; intD = reps === 1 ? 3 : Math.max(3, Math.round(intD * (ease / 100))); dueM = cur + intD * 1440; xpGain = 15;
+      } else {
+        reps = reps + 1; ease = Math.min(300, ease + 15); intD = reps === 1 ? 7 : Math.max(7, Math.round(intD * (ease / 100) * 1.3)); dueM = cur + intD * 1440; xpGain = 20;
+      }
+
+      const wasInVocabFlashcard = state.activeTab === 'vocab' && state.vocabView === 'flashcard';
+      const prevFilter = state.srsFilter;
+
+      srsStore[cardId] = [ease, intD, reps, dueM];
+      state.xp += xpGain;
+      state.todayCount += 1;
+      saveSRS();
+      saveMeta();
+
+      const labels = { 1: 'Again (10m)', 2: `Hard (${intD}d)`, 3: `Good (${intD}d)`, 4: `Easy (${intD}d)` };
+      showToast(`${labels[quality]} \u00b7 +${xpGain} XP`, quality === 4 ? '\U0001f3c6' : '\u2728');
+
+      if (wasInVocabFlashcard) {
+        const filteredAfter = getFilteredVocab();
+        const { setItems } = getCurrentStudySet(filteredAfter);
+        const cardRemoved = prevFilter === 'NEW' || prevFilter === 'DUE' || (prevFilter !== 'ALL' && !setItems.some(c => c.id === cardId));
+        if (cardRemoved) {
+          if (state.cardIndexInSet >= setItems.length) state.cardIndexInSet = 0;
+          state.vocabFlipped = false;
+          renderVocabResultsOnly();
+        } else {
+          navVocab(1);
+        }
+      } else if (state.activeTab === 'grammar') {
+        navGrammar(1);
+      } else {
+        renderWorkspace(true);
+      }
+
+      renderMetrics();
+      renderLanguageHub();
+      renderCefrStrip();
+    }
+
+    // Add 30-second resend cooldown on Magic Link so users cannot trigger rate-limit spam
+    const _origSendMagicLink = sendMagicLink;
+    sendMagicLink = async function(e) {
+      await _origSendMagicLink(e);
+      const msg = document.getElementById('authStatusMsg');
+      const btn = document.getElementById('btnSendMagicLink');
+      if (msg && msg.textContent && msg.textContent.includes('Magic Link sent') && btn) {
+        let secs = 30;
+        clearInterval(magicLinkCooldownTimer);
+        btn.disabled = true;
+        btn.textContent = `Resend available in ${secs}s`;
+        magicLinkCooldownTimer = setInterval(() => {
+          secs--;
+          if (secs <= 0) {
+            clearInterval(magicLinkCooldownTimer);
+            btn.disabled = false;
+            btn.textContent = 'Send Magic Link';
+          } else {
+            btn.textContent = `Resend available in ${secs}s`;
+          }
+        }, 1000);
+      }
+    };
+
+    initVoices();
       switchAndRender();
     };
   </script>
