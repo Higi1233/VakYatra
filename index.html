@@ -117,6 +117,45 @@
 
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* Duolingo Gamified Quiz & VakGuru Tutor Animations */
+    @keyframes duoShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes duoPop {
+      0% { transform: scale(0.92); }
+      60% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    @keyframes slideUpBar {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .duo-shake { animation: duoShake 0.36s ease-in-out; }
+    .duo-pop { animation: duoPop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    .duo-slide-up { animation: slideUpBar 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .duo-btn {
+      border-bottom-width: 4px;
+      transition: transform 0.08s ease, border-bottom-width 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .duo-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    #confettiLayer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px;
+      animation: confettiFall 1.9s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+    }
+    @keyframes confettiFall {
+      to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
   </style>
   <!-- Supabase JS v2 SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -467,6 +506,46 @@
         <p><strong class="text-slate-900 dark:text-white">Your control:</strong> You can export or reset your progress anytime from the Backup menu, or sign out to stop syncing.</p>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== VAKGURU LANGUAGE-ONLY AI TUTOR ==================== -->
+  <button id="btnVakGuru" type="button" onclick="toggleChatDrawer()" title="Ask VakGuru — Expert Language Tutor"
+    class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-royal to-indigo-700 hover:from-indigo-800 hover:to-royal text-white shadow-xl border border-indigo-400/30 flex items-center gap-2 text-xs sm:text-sm font-bold transition">
+    <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+    <span>Ask VakGuru</span>
+  </button>
+
+  <div id="chatDrawer" class="hidden fixed inset-x-2 bottom-2 sm:inset-x-auto sm:right-6 sm:bottom-20 z-50 w-auto sm:w-[25rem] max-h-[82vh] sm:max-h-[72vh] bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <!-- Header -->
+    <div class="px-4 py-3 bg-gradient-to-r from-royal to-indigo-700 text-white flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-white/15 text-amber-300 flex items-center justify-center font-serif font-bold text-lg shrink-0">वा</div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold leading-tight truncate">VakGuru · Language Expert</div>
+          <div id="chatContextSub" class="text-[10px] text-indigo-200 truncate">Languages, scripts, grammar & classics only</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="clearChatHistory()" title="New Chat" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold">Clear</button>
+        <button type="button" onclick="closeChatDrawer()" title="Close" class="p-1.5 rounded-lg hover:bg-white/15 text-white text-sm">✕</button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-ivory/60 dark:bg-slate-900/60 min-h-[240px]"></div>
+
+    <!-- Quick Context Prompts -->
+    <div id="chatQuickChips" class="px-3 py-2 bg-white dark:bg-slate-800 border-t border-editorialBorder/70 dark:border-slate-700 flex overflow-x-auto no-scrollbar gap-1.5"></div>
+
+    <!-- Input Bar -->
+    <form onsubmit="sendChatMessage(event)" class="p-2.5 bg-white dark:bg-slate-800 border-t border-editorialBorder dark:border-slate-700 flex items-center gap-2">
+      <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="Ask any language, script, or grammar question..."
+        class="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-saffron/40" />
+      <button id="btnChatSend" type="submit"
+        class="px-3.5 py-2 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shrink-0 transition">
+        Send
+      </button>
+    </form>
   </div>
 
   <!-- ==================== TOAST ==================== -->
@@ -4702,6 +4781,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (typeof closeMobileMenu === 'function') closeMobileMenu();
+        if (typeof closeChatDrawer === 'function') closeChatDrawer();
         closeLangMenu();
         closeDataModal();
         closeAuthModal();
@@ -5735,6 +5815,1052 @@
         }, 1000);
       }
     };
+
+
+    // =========================================================================
+    // VAKYATRA_V2_GAMIFIED_TUTOR
+    // =========================================================================
+    (() => {
+      // -----------------------------------------------------------------------
+      // A. WEB AUDIO SFX SYNTHESIZER (Zero external MP3s, instant Duolingo chimes)
+      // -----------------------------------------------------------------------
+      let _audioCtx = null;
+      window.sfxEnabled = true;
+
+      function getAudioCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!_audioCtx) _audioCtx = new AC();
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+        return _audioCtx;
+      }
+
+      window.playSfx = function(kind) {
+        if (!window.sfxEnabled) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const playTone = (freq, start, dur, type = 'sine', gainVal = 0.12) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        };
+        if (kind === 'correct') {
+          playTone(587.33, now, 0.14, 'triangle', 0.14);       // D5
+          playTone(880.00, now + 0.09, 0.22, 'triangle', 0.15); // A5
+        } else if (kind === 'wrong') {
+          playTone(220.00, now, 0.16, 'sawtooth', 0.07);
+          playTone(174.61, now + 0.11, 0.22, 'sawtooth', 0.07);
+        } else if (kind === 'match') {
+          playTone(659.25, now, 0.11, 'sine', 0.11);
+          playTone(987.77, now + 0.07, 0.15, 'sine', 0.12);
+        } else if (kind === 'victory') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            playTone(f, now + idx * 0.09, 0.28, 'triangle', 0.14);
+          });
+        }
+      };
+
+      function fireConfetti() {
+        let layer = document.getElementById('confettiLayer');
+        if (layer) layer.remove();
+        layer = document.createElement('div');
+        layer.id = 'confettiLayer';
+        const colors = ['#3730A3', '#D97706', '#10B981', '#0EA5E9', '#F43F5E', '#FACC15'];
+        for (let i = 0; i < 42; i++) {
+          const p = document.createElement('div');
+          p.className = 'confetti-piece';
+          p.style.left = (Math.random() * 100) + 'vw';
+          p.style.backgroundColor = colors[i % colors.length];
+          p.style.animationDelay = (Math.random() * 0.45) + 's';
+          p.style.animationDuration = (1.3 + Math.random() * 0.9) + 's';
+          layer.appendChild(p);
+        }
+        document.body.appendChild(layer);
+        setTimeout(() => layer.remove(), 2600);
+      }
+
+      // -----------------------------------------------------------------------
+      // B. ACCURATE LETTER PRONUNCIATION ENGINE + SOUND INSPECTOR
+      // -----------------------------------------------------------------------
+      // Fixes silent/misread isolated Indic glyphs in OS Web Speech TTS
+      const PHONETIC_SPEAK_OVERRIDES = {
+        hi: {
+          'अ':'अ', 'आ':'आ', 'इ':'इ', 'ई':'ई', 'उ':'उ', 'ऊ':'ऊ', 'ऋ':'रि', 'ए':'ए', 'ऐ':'ऐ', 'ओ':'ओ', 'औ':'औ',
+          'अं':'अम', 'अः':'अह', 'अँ':'अँ', 'ऑ':'ऑ',
+          'ङ':'अंग', 'ञ':'अञ', 'ड़':'अड़ा', 'ढ़':'अढ़ा', 'क्ष':'क्ष', 'त्र':'त्र', 'ज्ञ':'ग्य', 'श्र':'श्र',
+          'क़':'क़ा', 'ख़':'ख़ा', 'ग़':'ग़ा', 'ज़':'ज़ा', 'फ़':'फ़ा'
+        },
+        sa: {
+          'ऋ':'रि', 'ॠ':'री', 'ऌ':'लृ', 'अं':'अम्', 'अः':'अह', 'अँ':'अँ', 'ऽ':'अ',
+          'ङ':'अङ्ग', 'ञ':'अञ', 'ळ':'अळ', 'क्ष':'क्ष', 'त्र':'त्र', 'ज्ञ':'ज्ञ', 'श्र':'श्र'
+        },
+        mr: {
+          'ऋ':'रु', 'ऌ':'लृ', 'ॲ':'ॲ', 'ऑ':'ऑ', 'अं':'अम', 'अः':'अह',
+          'ङ':'अंग', 'ञ':'अञ', 'ळ':'अळ', 'ज्ञ':'द्य'
+        },
+        ta: {
+          'ஃ':'அக்', 'ங':'அங்', 'ஞ':'அஞ்', 'ழ':'அழ', 'ள':'அள', 'ற':'அற', 'ன':'அன',
+          'க்':'இக்', 'ங்':'இங்', 'ச்':'இச்', 'ஞ்':'இஞ்', 'ட்':'இட்', 'ண்':'இண்', 'த்':'இத்', 'ந்':'இந்',
+          'ப்':'இப்', 'ம்':'இம்', 'ய்':'இய்', 'ர்':'இர்', 'ல்':'இல்', 'வ்':'இவ்', 'ழ்':'இழ்', 'ள்':'இள்', 'ற்':'இற்', 'ன்':'இன்'
+        },
+        te: { 'ఋ':'రు', 'ౠ':'రూ', 'ఌ':'లు', 'ౡ':'లూ', 'అం':'అమ్', 'అః':'అహ', 'అఁ':'అ', 'ఙ':'అంగ', 'ఞ':'అఞ', 'ఱ':'అఱ' },
+        kn: { 'ಋ':'ರು', 'ೠ':'ರೂ', 'ಅಂ':'ಅಮ್', 'ಅಃ':'ಅಹ', 'ಙ':'ಅಂಗ', 'ಞ':'ಅಞ', 'ಱ':'ಅಱ', 'ೞ':'ಅೞ' },
+        ml: {
+          'ഋ':'റു', 'ൠ':'റൂ', 'ഌ':'ലു', 'ൡ':'ലൂ', 'അം':'അമ്', 'അഃ':'അഹ', 'ങ':'അങ', 'ഞ':'അഞ', 'ഴ':'അഴ',
+          'ൺ':'അൺ', 'ൻ':'അൻ', 'ർ':'അർ', 'ൽ':'അൽ', 'ൾ':'അൾ', 'ൿ':'അക്'
+        },
+        bn: { 'ঋ':'রি', 'ঙ':'অঙ', 'ঞ':'অঞ', 'ৎ':'অৎ', 'ং':'অং', 'ঃ':'অহ', 'ঁ':'অঁ', 'ড়':'অড়া', 'ঢ়':'অঢ়া', 'ক্ষ':'খ', 'জ্ঞ':'গ্য' }
+      };
+
+      const ARTICULATION_GUIDE = {
+        'a':  { ipa: '/ə/ or /a/', cue: 'Short relaxed "u" as in "about" (or open "a" in South Indian scripts).' },
+        'ā':  { ipa: '/aː/', cue: 'Long open "aa" as in "father" — hold twice as long as short "a".' },
+        'i':  { ipa: '/i/', cue: 'Short crisp "i" as in "sit" or "pin".' },
+        'ī':  { ipa: '/iː/', cue: 'Long "ee" as in "machine" or "see".' },
+        'u':  { ipa: '/u/', cue: 'Short rounded "u" as in "put".' },
+        'ū':  { ipa: '/uː/', cue: 'Long rounded "oo" as in "moon".' },
+        'ṛ':  { ipa: '/r̩/ or /ri/', cue: 'Vocalic "r" — pronounced "ri" in Hindi/Sanskrit, "ru" in Marathi/Telugu/Kannada.' },
+        'e':  { ipa: '/e/', cue: 'Short pure "e" as in "met" (no English glide).' },
+        'ē':  { ipa: '/eː/', cue: 'Long pure "ay" as in "say" without sliding into "y".' },
+        'ai': { ipa: '/ai/ or /ɛː/', cue: 'Diphthong "ai" as in "aisle" (or broad "ae" in Hindi).' },
+        'o':  { ipa: '/o/', cue: 'Short rounded pure "o" as in "omit".' },
+        'ō':  { ipa: '/oː/', cue: 'Long pure "o" as in "more" without sliding into "w".' },
+        'au': { ipa: '/au/ or /ɔː/', cue: 'Diphthong "ow" as in "cow" (or broad "aw" in Hindi).' },
+        'ka': { ipa: '/kə/', cue: 'Unaspirated "k" (zero puff of air), like the "k" in "skip".' },
+        'kha':{ ipa: '/kʰə/', cue: 'Aspirated "kh" — release a strong puff of breath like "block-head".' },
+        'ga': { ipa: '/ɡə/', cue: 'Clear voiced "g" as in "go".' },
+        'gha':{ ipa: '/ɡʱə/', cue: 'Breathy voiced "gh" — like "g" in "log-house" with voiced breath.' },
+        'ṅa': { ipa: '/ŋə/', cue: 'Velar nasal "ng" as in "sing" (back of tongue against soft palate).' },
+        'ca': { ipa: '/tʃə/', cue: 'Unaspirated "ch" (minimal breath), like "ch" in "church" but softer.' },
+        'cha':{ ipa: '/tʃʰə/', cue: 'Aspirated "chh" with a strong burst of breath.' },
+        'ja': { ipa: '/dʒə/', cue: 'Voiced "j" as in "jar".' },
+        'jha':{ ipa: '/dʒʱə/', cue: 'Breathy voiced "jh" — "j" followed by a voiced sigh.' },
+        'ña': { ipa: '/ɲə/', cue: 'Palatal nasal "ny" as in "canyon" or Spanish "ñ".' },
+        'ṭa': { ipa: '/ʈə/', cue: 'Retroflex hard "t" — curl tongue tip back to the roof of your mouth.' },
+        'ṭha':{ ipa: '/ʈʰə/', cue: 'Retroflex aspirated "ṭh" — tongue curled back + strong puff of air.' },
+        'ḍa': { ipa: '/ɖə/', cue: 'Retroflex hard "d" — tongue curled back against the palate.' },
+        'ḍha':{ ipa: '/ɖʱə/', cue: 'Retroflex breathy "ḍh" — curled tongue + voiced breath.' },
+        'ṇa': { ipa: '/ɳə/', cue: 'Retroflex "ṇ" — pronounce "n" with tongue tip curled backward.' },
+        'ta': { ipa: '/t̪ə/', cue: 'Soft dental "t" — tongue tip touches the back of your upper front teeth.' },
+        'tha':{ ipa: '/t̪ʰə/', cue: 'Aspirated dental "th" — tongue on upper teeth + puff of air (NOT English "think").' },
+        'da': { ipa: '/d̪ə/', cue: 'Soft dental "d" — tongue tip gently touches upper front teeth.' },
+        'dha':{ ipa: '/d̪ʱə/', cue: 'Breathy dental "dh" — dental "d" with voiced breath.' },
+        'na': { ipa: '/n̪ə/', cue: 'Dental "n" — tongue tip against the back of upper teeth.' },
+        'pa': { ipa: '/pə/', cue: 'Unaspirated "p" (no puff of air), like the "p" in "spin".' },
+        'pha':{ ipa: '/pʰə/', cue: 'Aspirated "ph" — lips release a burst of breath like "up-hill".' },
+        'ba': { ipa: '/bə/', cue: 'Clear voiced "b" as in "bat".' },
+        'bha':{ ipa: '/bʱə/', cue: 'Breathy voiced "bh" as in "abhor".' },
+        'ma': { ipa: '/mə/', cue: 'Bilabial nasal "m" as in "mother".' },
+        'ya': { ipa: '/jə/', cue: 'Glide "y" as in "yes".' },
+        'ra': { ipa: '/ɾə/', cue: 'Light tapped "r" — tap tongue tip once behind upper teeth.' },
+        'la': { ipa: '/lə/', cue: 'Clear light "l" as in "light".' },
+        'va': { ipa: '/ʋə/', cue: 'Soft labiodental between "v" and "w" — upper teeth lightly near lower lip.' },
+        'śa': { ipa: '/ɕə/', cue: 'Palatal "sh" — softer, tongue raised toward the front roof of the mouth.' },
+        'ṣa': { ipa: '/ʂə/', cue: 'Retroflex "sh" — pronounce "sh" with tongue tip curled slightly back.' },
+        'sa': { ipa: '/sə/', cue: 'Crisp dental "s" as in "sun".' },
+        'ha': { ipa: '/ɦə/', cue: 'Voiced warm "h" from the chest, as in "ahead".' },
+        'ḷa': { ipa: '/ɭə/', cue: 'Retroflex "ḷ" — curl tongue tip back to roof of mouth while saying "l".' },
+        'ḻa': { ipa: '/ɻə/', cue: 'Signature Dravidian "ḻ" — curl tongue far back without touching the palate (like deep retroflex "r/l").' },
+        'ṟa': { ipa: '/rə/', cue: 'Strong trilled/hard "ṟ" (when doubled, sounds like crisp "tr" in Tamil/Malayalam).' },
+        'ṉa': { ipa: '/nə/', cue: 'Alveolar "ṉ" — tongue touches the gum ridge just behind the upper teeth (like English "n").' },
+        'ṛa': { ipa: '/ɽə/', cue: 'Retroflex flap "ṛ" — curl tongue back and flick forward once (between soft "d" and tapped "r").' },
+        'ṛha':{ ipa: '/ɽʱə/', cue: 'Aspirated retroflex flap — flick curled tongue forward with voiced breath.' },
+        'aṃ': { ipa: '/əm/ or nasal', cue: 'Anusvāra — nasalizes the vowel or assimilates to the following consonant (m/n/ng).' },
+        'aḥ': { ipa: '/əhə/', cue: 'Visarga — soft breathy "h" echo repeating the preceding vowel.' },
+        'kṣa':{ ipa: '/kʂə/', cue: 'Conjunct of क् (k) + ष (ṣa), pronounced "ksha".' },
+        'tra':{ ipa: '/t̪rə/', cue: 'Conjunct of त् (dental t) + र (r), pronounced "tra".' },
+        'jña/gya':{ ipa: '/ɡjə/ or /dʑɲə/', cue: 'Pronounced "gya" in modern Hindi, "jña" in classical Sanskrit, "dnya" in Marathi.' },
+        'ak / āytam': { ipa: '/x/ or /h/', cue: 'Tamil Āytam — softens/fricates the consonant that follows it.' },
+        'ka/ga': { ipa: '/k/ ~ /ɡ/ ~ /h/', cue: 'Tamil Vallinam rule: hard "k" at start/doubled, soft "g/h" between vowels.' },
+        'ca/sa': { ipa: '/tʃ/ ~ /s/', cue: 'Tamil Vallinam rule: "s" initially/between vowels, "ch" when doubled (ச்ச).' },
+        'ṭa/ḍa': { ipa: '/ʈ/ ~ /ɖ/', cue: 'Retroflex stop: hard "ṭ" when doubled (ட்ட), voiced "ḍ" between vowels.' },
+        'ta/da': { ipa: '/t̪/ ~ /ð/', cue: 'Dental stop: "t" initially/doubled (த்த), soft "th/d" (as in "the") between vowels.' },
+        'pa/ba': { ipa: '/p/ ~ /b/', cue: 'Labial stop: "p" initially/doubled (ப்ப), voiced "b" between vowels.' }
+      };
+
+      const _origSpeakText = window.speakText;
+      let _activeAudioEl = null;
+
+      window.speakText = function(text, langId = state.langId, customRate = null) {
+        if (!text) return;
+        if (_activeAudioEl) {
+          try { _activeAudioEl.pause(); } catch {}
+          _activeAudioEl = null;
+        }
+        // Apply phonetic override when speaking isolated script letters/diacritics
+        const overrides = PHONETIC_SPEAK_OVERRIDES[langId] || {};
+        let spoken = overrides[text] || text;
+
+        // If Sanskrit single syllable/word has no virama, append subtle space so hi-IN voice preserves clarity
+        if (langId === 'sa' && spoken.length === 1 && !overrides[text]) {
+          spoken = spoken + 'अ';
+        }
+        _origSpeakText(spoken, langId, customRate);
+      };
+
+      // Optional neural MP3 player with seamless phonetic TTS fallback for Script tiles
+      window.playLetterAudio = function(rawGlyph, fallbackSpeak, langId, rate = null) {
+        const hex = Array.from(rawGlyph).map(ch => ch.codePointAt(0).toString(16)).join('_');
+        const url = `./data/audio/${langId}/${hex}.mp3`;
+        if (rate && rate !== 1.0) {
+          window.speakText(fallbackSpeak, langId, rate);
+          return;
+        }
+        // Fast check: only try local neural audio if enabled on host; instant fallback on 404
+        if (window._neuralAudioMissing && window._neuralAudioMissing[langId]) {
+          window.speakText(fallbackSpeak, langId, rate);
+          return;
+        }
+        const a = new Audio(url);
+        _activeAudioEl = a;
+        a.onerror = () => {
+          window._neuralAudioMissing = window._neuralAudioMissing || {};
+          window._neuralAudioMissing[langId] = true;
+          window.speakText(fallbackSpeak, langId, rate);
+        };
+        a.play().catch(() => window.speakText(fallbackSpeak, langId, rate));
+      };
+
+      function getPhoneticInfo(roman, sub) {
+        const key = (roman || '').trim().toLowerCase();
+        const base = ARTICULATION_GUIDE[key] || ARTICULATION_GUIDE[key.replace(/ô$/, 'a')] || null;
+        if (base) return base;
+        if (sub && sub.toLowerCase().includes('chillu')) {
+          return { ipa: `/${key}/`, cue: 'Pure Malayalam Chillu consonant — ends cleanly with ZERO trailing vowel.' };
+        }
+        if (sub && sub.toLowerCase().includes('grantha')) {
+          return { ipa: `/${key}/`, cue: 'Grantha consonant used in Tamil for Sanskrit and international loanwords.' };
+        }
+        if (sub && sub.toLowerCase().includes('nuqta')) {
+          return { ipa: `/${key}/`, cue: 'Nuqta (dot underneath) marks a Persian/Arabic/English loan consonant.' };
+        }
+        return { ipa: roman ? `/${roman}/` : '', cue: 'Tap Slow (0.65x) to hear the exact syllable boundary clearly.' };
+      }
+
+      // Enhance Script & Sounds with Phonetic Sound Inspector Card
+      const _prevScriptState = scriptState;
+      _prevScriptState.activeRoman = '';
+      _prevScriptState.activeSub = '';
+      _prevScriptState.activeSpeak = '';
+
+      window.clickScriptTile = function(glyph, speakVal, kind, label) {
+        const y = window.scrollY;
+        scriptState.activeGlyph = glyph;
+        scriptState.activeRoman = label || '';
+        scriptState.activeSpeak = speakVal || glyph;
+        const nonCombining = new Set(['ং', 'ঃ', 'ঁ', 'ৎ', 'ं', 'ः', 'ँ', 'ऽ']);
+        if (kind === 'consonant' && !nonCombining.has(glyph)) {
+          scriptState.combConsonant = glyph.replace(/்$/, '');
+        } else if (kind === 'matra') {
+          scriptState.combMatra = glyph;
+          scriptState.combMatraLabel = label || '';
+        }
+        const toSpeak = (kind === 'matra' && scriptState.combConsonant)
+          ? (scriptState.combConsonant + glyph)
+          : speakVal;
+        scriptState.activeSpeak = toSpeak;
+        window.playLetterAudio(glyph, toSpeak, state.langId);
+        renderWorkspace(true);
+        requestAnimationFrame(() => window.scrollTo(0, y));
+      };
+
+      const _baseRenderScriptTab = renderScriptTab;
+      window.renderScriptTab = function(container) {
+        _baseRenderScriptTab(container);
+        const guide = SCRIPT_GUIDES[state.langId];
+        if (!guide || !container.firstElementChild) return;
+        const activeG = scriptState.activeGlyph || guide.baseConsonant;
+        let activeR = scriptState.activeRoman;
+        let activeSub = '';
+        if (!activeR) {
+          outer: for (const sec of guide.sections) {
+            const list = sec.groups ? sec.groups.flatMap(g => g.items) : (sec.items || []);
+            for (const it of list) {
+              if (it[0] === activeG) { activeR = it[1] || ''; activeSub = it[2] || ''; break outer; }
+            }
+          }
+        }
+        const info = getPhoneticInfo(activeR, activeSub);
+        const speakTarget = scriptState.activeSpeak || activeG;
+
+        const inspector = document.createElement('div');
+        inspector.className = 'bg-amber-50/90 dark:bg-slate-800 border-2 border-saffron/40 dark:border-amber-500/40 rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        inspector.innerHTML = `
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 flex items-center justify-center shrink-0 shadow-sm">
+              <span class="script-${state.langId} text-4xl font-bold text-royal dark:text-amber-300">${escapeHTML(activeG)}</span>
+            </div>
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-saffron text-white">Sound Guide</span>
+                <span class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHTML(activeR || activeG)}</span>
+                ${info.ipa ? `<span class="text-xs font-mono font-semibold text-royal dark:text-indigo-300">${escapeHTML(info.ipa)}</span>` : ''}
+              </div>
+              <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-snug">${escapeHTML(info.cue)}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="playLetterAudio('${escapeJS(activeG)}', '${escapeJS(speakTarget)}', '${state.langId}', 1.0)"
+              class="px-3.5 py-2 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">
+              🔊 Normal
+            </button>
+            <button type="button" onclick="playLetterAudio('${escapeJS(activeG)}', '${escapeJS(speakTarget)}', '${state.langId}', 0.65)"
+              class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-editorialBorder dark:border-slate-600 text-slate-800 dark:text-slate-100 text-xs font-bold hover:border-saffron transition">
+              🐢 Slow
+            </button>
+            <button type="button" onclick="askVakGuruAbout('How exactly do I pronounce the ${escapeJS(LANGUAGES.find(l=>l.id===state.langId).name)} letter ${escapeJS(activeG)} (${escapeJS(activeR)})? Give mouth position and 2 easy example words.')"
+              class="px-3 py-2 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-xs font-bold hover:bg-amber-200 transition">
+              Ask Guru
+            </button>
+          </div>
+        `;
+        // Insert right after the summary card
+        const firstChild = container.firstElementChild;
+        if (firstChild.children.length >= 1) {
+          firstChild.insertBefore(inspector, firstChild.children[1] || null);
+        }
+      };
+
+      // Highlight the target flashcard word inside its example sentence + add Ask VakGuru button on card back
+      function highlightWordInExample(example, word) {
+        if (!example) return '';
+        const safeEx = escapeHTML(example);
+        if (!word) return safeEx;
+        const stem = word.replace(/\u093c/g, '').slice(0, Math.max(2, word.length - 1));
+        const tryTerms = [word, stem].filter(t => t && t.length >= 2);
+        for (const t of tryTerms) {
+          const escT = escapeHTML(t);
+          const idx = safeEx.indexOf(escT);
+          if (idx !== -1) {
+            return safeEx.slice(0, idx)
+              + `<mark class="bg-amber-400/25 text-amber-200 px-1 rounded underline decoration-amber-400/80 underline-offset-4">${safeEx.slice(idx, idx + escT.length)}</mark>`
+              + safeEx.slice(idx + escT.length);
+          }
+        }
+        return safeEx;
+      }
+
+      const _prevBuildVocabResults = window.buildVocabResultsHTML;
+      window.buildVocabResultsHTML = function(filtered, setItems, totalSets) {
+        let html = _prevBuildVocabResults(filtered, setItems, totalSets);
+        if (state.vocabView === 'flashcard' && setItems && setItems.length) {
+          const card = setItems[Math.min(state.cardIndexInSet, setItems.length - 1)];
+          if (card) {
+            if (card.example) {
+              const rawEsc = escapeHTML(card.example);
+              const hi = highlightWordInExample(card.example, card.word);
+              html = html.replace(rawEsc, hi);
+            }
+            const askBtn = `<button type="button" onclick="event.stopPropagation(); askVakGuruAbout('Explain the ${escapeJS(LANGUAGES.find(l=>l.id===state.langId).name)} word ${escapeJS(card.word)} (${escapeJS(card.roman)}) meaning \\'${escapeJS(card.meaning)}\\', its pronunciation, and 2 natural everyday sentences.')" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-bold">Ask Guru</button>`;
+            html = html.replace(
+              `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">`,
+              askBtn + `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">`
+            );
+          }
+        }
+        return html;
+      };
+
+      // -----------------------------------------------------------------------
+      // C. NEAR-DUOLINGO GAMIFIED QUIZ ENGINE (5 MODES + HEARTS + COMBO + MATCH PAIRS)
+      // -----------------------------------------------------------------------
+      let duo = {
+        scope: 'level',
+        mode: 'mixed',        // 'mixed' | 'script-en' | 'en-script' | 'audio-en' | 'match'
+        unlimitedHearts: false,
+        hearts: 5,
+        maxHearts: 5,
+        combo: 0,
+        bestCombo: 0,
+        xpEarned: 0,
+        startedAt: 0,
+        reviewingMistakes: false,
+        mistakeQueue: [],
+        initialTotal: 10,
+        completedCount: 0,
+        // Match-pairs round state
+        matchLeftSel: null,
+        matchRightSel: null,
+        matchSolvedIds: new Set(),
+        matchWrongPair: null,
+        matchMistakes: 0
+      };
+
+      function buildChoiceQuestion(item, deck, qType) {
+        const isReverse = qType === 'en-script';
+        const isCloze = qType === 'cloze' && item.example && item.example.includes(item.word);
+        const actualType = isCloze ? 'cloze' : (qType === 'cloze' ? 'script-en' : qType);
+        const correctVal = (isReverse || isCloze) ? item.word : item.meaning;
+        const dist = [];
+        const used = new Set([correctVal]);
+        let guard = 0;
+        while (dist.length < 3 && dist.length < deck.length - 1 && guard < 60) {
+          guard++;
+          const cand = deck[Math.floor(Math.random() * deck.length)];
+          const val = (isReverse || isCloze) ? cand.word : cand.meaning;
+          if (val && !used.has(val)) { used.add(val); dist.push(val); }
+        }
+        return {
+          type: actualType,
+          id: item.id,
+          word: item.word,
+          roman: item.roman,
+          meaning: item.meaning,
+          example: item.example,
+          exampleMeaning: item.exampleMeaning,
+          clozeText: isCloze ? item.example.replace(item.word, '______') : '',
+          correct: correctVal,
+          options: shuffleArray([correctVal, ...dist]),
+          explain: `${item.word} (${item.roman}) = ${item.meaning}`
+        };
+      }
+
+      function buildMatchQuestion(pool) {
+        const picks = sampleIndicesO1(pool.length, Math.min(4, pool.length)).map(i => pool[i]);
+        const unique = [];
+        const seenW = new Set(), seenM = new Set();
+        for (const it of picks) {
+          const shortM = it.meaning.split(';')[0].trim();
+          if (!seenW.has(it.word) && !seenM.has(shortM)) {
+            seenW.add(it.word); seenM.add(shortM);
+            unique.push({ id: it.id, word: it.word, roman: it.roman, meaning: shortM });
+          }
+        }
+        if (unique.length < 3) return null;
+        return {
+          type: 'match',
+          pairs: unique,
+          leftOrder: shuffleArray(unique.map(u => u.id)),
+          rightOrder: shuffleArray(unique.map(u => u.id)),
+          options: [],
+          correct: '__MATCH__',
+          explain: 'All pairs matched cleanly!'
+        };
+      }
+
+      window.startQuiz = function(scope = duo.scope, mode = duo.mode) {
+        duo.scope = scope;
+        duo.mode = mode;
+        duo.hearts = duo.maxHearts;
+        duo.combo = 0;
+        duo.bestCombo = 0;
+        duo.xpEarned = 0;
+        duo.startedAt = Date.now();
+        duo.reviewingMistakes = false;
+        duo.mistakeQueue = [];
+        duo.completedCount = 0;
+        resetMatchState();
+
+        quiz.scope = scope;
+        quiz.mode = mode;
+        quiz.initialized = true;
+        quiz.idx = 0;
+        quiz.score = 0;
+        quiz.answered = false;
+        quiz.selectedOpt = null;
+        quiz.finished = false;
+
+        const deck = getActiveVocabDeck().items;
+        const pool = scope === 'set' ? getCurrentStudySet(getFilteredVocab()).setItems : deck;
+        if (!pool.length) { quiz.questions = []; renderWorkspace(true); return; }
+
+        const qs = [];
+        if (mode === 'match') {
+          for (let r = 0; r < 3; r++) {
+            const mq = buildMatchQuestion(pool);
+            if (mq) qs.push(mq);
+          }
+        } else {
+          const indices = sampleIndicesO1(pool.length, Math.min(8, pool.length));
+          const mixedCycle = ['script-en', 'en-script', 'audio-en', 'cloze', 'script-en', 'en-script', 'audio-en', 'script-en'];
+          indices.forEach((pIdx, step) => {
+            const qType = mode === 'mixed' ? mixedCycle[step % mixedCycle.length] : mode;
+            qs.push(buildChoiceQuestion(pool[pIdx], deck, qType));
+            // Insert a Tap-to-Match board mid-lesson in Mixed mode!
+            if (mode === 'mixed' && step === 3 && pool.length >= 4) {
+              const mq = buildMatchQuestion(pool);
+              if (mq) qs.push(mq);
+            }
+          });
+        }
+
+        quiz.questions = qs;
+        duo.initialTotal = qs.length;
+        renderWorkspace(true);
+
+        if (qs[0] && qs[0].type === 'audio-en') {
+          setTimeout(() => window.speakText(qs[0].word), 200);
+        }
+      };
+
+      function resetMatchState() {
+        duo.matchLeftSel = null;
+        duo.matchRightSel = null;
+        duo.matchSolvedIds = new Set();
+        duo.matchWrongPair = null;
+        duo.matchMistakes = 0;
+      }
+
+      window.toggleQuizUnlimitedHearts = function() {
+        duo.unlimitedHearts = !duo.unlimitedHearts;
+        if (duo.unlimitedHearts) duo.hearts = duo.maxHearts;
+        renderWorkspace(true);
+      };
+
+      window.toggleQuizSfx = function() {
+        window.sfxEnabled = !window.sfxEnabled;
+        if (window.sfxEnabled) window.playSfx('match');
+        renderWorkspace(true);
+      };
+
+      window.refillDuoHearts = function() {
+        duo.hearts = duo.maxHearts;
+        showToast('Hearts refilled! Keep going!', '❤️');
+        renderWorkspace(true);
+      };
+
+      window.selectMatchTile = function(side, pairId) {
+        if (quiz.answered || duo.matchSolvedIds.has(pairId)) return;
+        const q = quiz.questions[quiz.idx];
+        if (!q || q.type !== 'match') return;
+
+        duo.matchWrongPair = null;
+        if (side === 'left') {
+          duo.matchLeftSel = pairId;
+          const item = q.pairs.find(p => p.id === pairId);
+          if (item) window.speakText(item.word);
+        } else {
+          duo.matchRightSel = pairId;
+        }
+
+        if (duo.matchLeftSel && duo.matchRightSel) {
+          if (duo.matchLeftSel === duo.matchRightSel) {
+            duo.matchSolvedIds.add(duo.matchLeftSel);
+            duo.matchLeftSel = null;
+            duo.matchRightSel = null;
+            window.playSfx('match');
+            if (duo.matchSolvedIds.size === q.pairs.length) {
+              quiz.answered = true;
+              quiz.selectedOpt = 0;
+              quiz.score++;
+              duo.completedCount++;
+              duo.combo++;
+              duo.bestCombo = Math.max(duo.bestCombo, duo.combo);
+              const gain = 20 + Math.min(15, duo.combo * 3);
+              duo.xpEarned += gain;
+              state.xp += gain;
+              state.todayCount += 1;
+              saveMeta();
+              renderMetrics();
+              window.playSfx('correct');
+            }
+          } else {
+            duo.matchWrongPair = [duo.matchLeftSel, duo.matchRightSel];
+            duo.matchMistakes++;
+            duo.combo = 0;
+            if (!duo.unlimitedHearts) duo.hearts = Math.max(0, duo.hearts - 1);
+            window.playSfx('wrong');
+            renderWorkspace(true);
+            setTimeout(() => {
+              duo.matchLeftSel = null;
+              duo.matchRightSel = null;
+              duo.matchWrongPair = null;
+              renderWorkspace(true);
+            }, 520);
+            return;
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      window.answerQuiz = function(optIdx) {
+        if (quiz.answered) return;
+        const q = quiz.questions[quiz.idx];
+        if (!q || q.type === 'match') return;
+        quiz.answered = true;
+        quiz.selectedOpt = optIdx;
+        const ok = q.options[optIdx] === q.correct;
+
+        if (ok) {
+          quiz.score++;
+          duo.completedCount++;
+          duo.combo++;
+          duo.bestCombo = Math.max(duo.bestCombo, duo.combo);
+          const bonus = duo.combo >= 3 ? 5 : 0;
+          const gain = 15 + bonus;
+          duo.xpEarned += gain;
+          state.xp += gain;
+          state.todayCount += 1;
+          saveMeta();
+          renderMetrics();
+          window.playSfx('correct');
+          if (q.word) setTimeout(() => window.speakText(q.word), 120);
+        } else {
+          duo.combo = 0;
+          if (!duo.unlimitedHearts) duo.hearts = Math.max(0, duo.hearts - 1);
+          window.playSfx('wrong');
+          // Queue missed question for Duolingo-style end-of-round mistake review
+          if (!duo.reviewingMistakes && !duo.mistakeQueue.some(m => m.id === q.id)) {
+            duo.mistakeQueue.push({ ...q, options: shuffleArray([...q.options]) });
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      window.nextQuiz = function() {
+        if (!duo.unlimitedHearts && duo.hearts <= 0) {
+          renderWorkspace(true);
+          return;
+        }
+        if (quiz.idx + 1 >= quiz.questions.length) {
+          if (!duo.reviewingMistakes && duo.mistakeQueue.length > 0) {
+            duo.reviewingMistakes = true;
+            quiz.questions = duo.mistakeQueue;
+            duo.mistakeQueue = [];
+            quiz.idx = 0;
+            quiz.answered = false;
+            quiz.selectedOpt = null;
+            showToast('Reviewing your missed words!', '🔁');
+          } else {
+            quiz.finished = true;
+            const perfectBonus = duo.bestCombo >= duo.initialTotal ? 25 : 10;
+            duo.xpEarned += perfectBonus;
+            state.xp += perfectBonus;
+            saveMeta();
+            renderMetrics();
+            window.playSfx('victory');
+            fireConfetti();
+          }
+        } else {
+          quiz.idx++;
+          quiz.answered = false;
+          quiz.selectedOpt = null;
+          resetMatchState();
+        }
+        renderWorkspace(true);
+        const curQ = quiz.questions[quiz.idx];
+        if (!quiz.finished && curQ && curQ.type === 'audio-en') {
+          setTimeout(() => window.speakText(curQ.word), 180);
+        }
+      };
+
+      window.renderQuizTab = function(container) {
+        if (!quiz.initialized) { window.startQuiz(duo.scope, duo.mode); return; }
+
+        if (!quiz.questions.length) {
+          container.innerHTML = `
+            <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 text-center space-y-3 shadow-sm">
+              <div class="text-4xl">🎯</div>
+              <h3 class="font-serif text-2xl text-slate-900 dark:text-white">No cards in the current Study Set</h3>
+              <p class="text-xs text-slate-500">Switch to the full level deck or reset your Vocabulary filters.</p>
+              <div class="flex justify-center gap-2 pt-2">
+                <button type="button" onclick="startQuiz('level', '${duo.mode}')" class="duo-btn px-4 py-2 rounded-xl bg-royal border-indigo-950 text-white text-xs font-bold">Quiz Full ${state.level} Level</button>
+                <button type="button" onclick="resetVocabFilters(); startQuiz('set', '${duo.mode}')" class="duo-btn px-4 py-2 rounded-xl bg-ivory dark:bg-slate-700 border-editorialBorder dark:border-slate-600 text-xs font-bold">Reset Filters</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        // Out of hearts screen (instant free refill or Practice Mode)
+        if (!duo.unlimitedHearts && duo.hearts <= 0 && !quiz.finished) {
+          container.innerHTML = `
+            <div class="max-w-md mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-rose-200 dark:border-rose-800 p-8 text-center space-y-4 shadow-xl duo-pop">
+              <div class="text-5xl">💔</div>
+              <h3 class="font-serif text-3xl text-slate-900 dark:text-white">Out of Hearts!</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">No paywalls here — refill your hearts to finish this lesson, or switch to Unlimited Practice Mode.</p>
+              <div class="flex flex-col sm:flex-row justify-center gap-2.5 pt-1">
+                <button type="button" onclick="refillDuoHearts()" class="duo-btn px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-xs font-extrabold">❤️ Refill 5 Hearts & Continue</button>
+                <button type="button" onclick="toggleQuizUnlimitedHearts()" class="duo-btn px-4 py-3 rounded-2xl bg-ivory dark:bg-slate-700 border-editorialBorder dark:border-slate-600 text-xs font-bold">∞ Practice Mode</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        // Victory Screen
+        if (quiz.finished) {
+          const elapsedSec = Math.max(1, Math.round((Date.now() - duo.startedAt) / 1000));
+          const mins = Math.floor(elapsedSec / 60);
+          const secs = String(elapsedSec % 60).padStart(2, '0');
+          const acc = Math.min(100, Math.round((quiz.score / Math.max(1, duo.initialTotal + duo.mistakeQueue.length)) * 100));
+          container.innerHTML = `
+            <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-7 sm:p-9 text-center space-y-5 shadow-xl duo-pop">
+              <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-amber-50 dark:bg-amber-900/30 border-2 border-amber-300 dark:border-amber-600 text-5xl shadow-sm">🏆</div>
+              <div class="space-y-1">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Lesson Complete!</div>
+                <h3 class="font-serif text-3xl sm:text-4xl text-slate-900 dark:text-white">${acc >= 90 ? 'Flawless Run!' : acc >= 70 ? 'Awesome Progress!' : 'Great Practice!'}</h3>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800">
+                  <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Total XP</div>
+                  <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400">+${duo.xpEarned}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-900/25 border border-emerald-200 dark:border-emerald-800">
+                  <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Best Combo</div>
+                  <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">🔥 ${duo.bestCombo}x</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-sky-50 dark:bg-sky-900/25 border border-sky-200 dark:border-sky-800">
+                  <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">Time</div>
+                  <div class="text-xl font-extrabold text-sky-600 dark:text-sky-400">${mins}:${secs}</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+                <button type="button" onclick="startQuiz('${duo.scope}', '${duo.mode}')" class="duo-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-sm font-extrabold">Play Next Round →</button>
+                <button type="button" onclick="startQuiz('${duo.scope}', 'match')" class="duo-btn px-5 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-bold">⚡ Match Pairs</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const q = quiz.questions[quiz.idx];
+        const totalInPass = Math.max(1, duo.initialTotal);
+        const pct = Math.min(100, Math.round((duo.completedCount / totalInPass) * 100));
+        const isCorrect = quiz.answered && (q.type === 'match' || q.options[quiz.selectedOpt] === q.correct);
+        const heartsHTML = duo.unlimitedHearts
+          ? `<button type="button" onclick="toggleQuizUnlimitedHearts()" title="Switch to 5-Heart Challenge" class="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300 text-xs font-extrabold">∞ Practice</button>`
+          : `<button type="button" onclick="toggleQuizUnlimitedHearts()" title="Tap to toggle Unlimited Hearts" class="flex items-center gap-0.5 text-sm font-extrabold text-rose-500">${'❤️'.repeat(duo.hearts)}${'<span class="opacity-25">🖤</span>'.repeat(duo.maxHearts - duo.hearts)}</button>`;
+
+        // Mode Bar
+        const modeBar = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex overflow-x-auto no-scrollbar gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-editorialBorder dark:border-slate-700">
+              ${[
+                ['mixed', '✨ Mixed'],
+                ['match', '⚡ Match'],
+                ['script-en', '📖 Read'],
+                ['en-script', '🧠 Recall'],
+                ['audio-en', '🔊 Listen']
+              ].map(([mId, lbl]) => `
+                <button type="button" onclick="startQuiz('${duo.scope}', '${mId}')"
+                  class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold transition ${duo.mode === mId ? 'bg-royal text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}">${lbl}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-editorialBorder dark:border-slate-700">
+                <button type="button" onclick="startQuiz('level', '${duo.mode}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${duo.scope === 'level' ? 'bg-saffron text-white' : 'text-slate-500'}">Level</button>
+                <button type="button" onclick="startQuiz('set', '${duo.mode}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${duo.scope === 'set' ? 'bg-saffron text-white' : 'text-slate-500'}">Set</button>
+              </div>
+              <button type="button" onclick="toggleQuizSfx()" title="Toggle Sound Effects" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold">${window.sfxEnabled ? '🔔' : '🔕'}</button>
+            </div>
+          </div>`;
+
+        // Duolingo Top HUD (Progress bar + Combo + Hearts)
+        const hudBar = `
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-editorialBorder dark:border-slate-700 px-3.5 py-3 shadow-sm flex items-center gap-3">
+            <div class="flex-1 space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-extrabold">
+                <span class="${duo.reviewingMistakes ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">
+                  ${duo.reviewingMistakes ? '🔁 Mistake Review' : `Challenge ${quiz.idx + 1} of ${quiz.questions.length}`}
+                </span>
+                ${duo.combo >= 2 ? `<span class="text-saffron dark:text-amber-400 duo-pop">🔥 ${duo.combo} IN A ROW!</span>` : `<span class="text-emerald-600 dark:text-emerald-400">+${duo.xpEarned} XP</span>`}
+              </div>
+              <div class="w-full h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${duo.combo >= 3 ? 'bg-gradient-to-r from-emerald-500 via-amber-400 to-saffron' : 'bg-emerald-500'}" style="width: ${Math.max(6, pct)}%"></div>
+              </div>
+            </div>
+            <div class="shrink-0">${heartsHTML}</div>
+          </div>`;
+
+        // Exercise Body
+        let exerciseHTML = '';
+        if (q.type === 'match') {
+          const leftItems = q.leftOrder.map(id => q.pairs.find(p => p.id === id));
+          const rightItems = q.rightOrder.map(id => q.pairs.find(p => p.id === id));
+          exerciseHTML = `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-5 shadow-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-indigo-300">Tap the Matching Pairs</span>
+                  <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white">Match each word to its meaning</h3>
+                </div>
+                <span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${duo.matchSolvedIds.size} / ${q.pairs.length}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                <div class="space-y-2.5">
+                  ${leftItems.map(it => {
+                    const solved = duo.matchSolvedIds.has(it.id);
+                    const wrong = duo.matchWrongPair && duo.matchWrongPair[0] === it.id;
+                    const sel = duo.matchLeftSel === it.id;
+                    const cls = solved
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700/50 opacity-50'
+                      : wrong ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-700 duo-shake'
+                      : sel ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-500 text-sky-900 dark:text-sky-100 ring-2 ring-sky-400/40'
+                      : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron text-slate-900 dark:text-white';
+                    return `
+                      <button type="button" onclick="selectMatchTile('left', '${escapeJS(it.id)}')" ${solved ? 'disabled' : ''}
+                        class="duo-btn w-full p-3 sm:p-3.5 rounded-2xl border text-center transition ${cls}">
+                        <div class="script-${state.langId} text-lg sm:text-xl font-bold leading-snug">${escapeHTML(it.word)}</div>
+                        ${state.showTranslit ? `<div class="text-[11px] font-semibold text-saffron dark:text-amber-400">${escapeHTML(it.roman)}</div>` : ''}
+                      </button>`;
+                  }).join('')}
+                </div>
+                <div class="space-y-2.5">
+                  ${rightItems.map(it => {
+                    const solved = duo.matchSolvedIds.has(it.id);
+                    const wrong = duo.matchWrongPair && duo.matchWrongPair[1] === it.id;
+                    const sel = duo.matchRightSel === it.id;
+                    const cls = solved
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700/50 opacity-50'
+                      : wrong ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-700 duo-shake'
+                      : sel ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-500 text-sky-900 dark:text-sky-100 ring-2 ring-sky-400/40'
+                      : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron text-slate-800 dark:text-slate-100';
+                    return `
+                      <button type="button" onclick="selectMatchTile('right', '${escapeJS(it.id)}')" ${solved ? 'disabled' : ''}
+                        class="duo-btn w-full min-h-[60px] sm:min-h-[66px] p-3 rounded-2xl border text-center text-xs sm:text-sm font-bold flex items-center justify-center transition ${cls}">
+                        <span>${escapeHTML(it.meaning)}</span>
+                      </button>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>`;
+        } else {
+          const isReverse = q.type === 'en-script' || q.type === 'cloze';
+          const isAudio = q.type === 'audio-en';
+          const isCloze = q.type === 'cloze';
+          const promptBadge = isAudio ? '🔊 Listening Challenge' : isCloze ? '✍️ Complete the Sentence' : isReverse ? '🧠 Active Recall' : '📖 Select the Meaning';
+
+          exerciseHTML = `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-6 shadow-lg">
+              <div class="text-center space-y-3">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${promptBadge}</span>
+                ${isAudio ? `
+                  <div class="flex items-center justify-center gap-3 pt-1">
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${state.langId}', 1.0)"
+                      class="duo-btn px-7 py-5 rounded-3xl bg-sky-500 hover:bg-sky-400 border-sky-700 text-white font-extrabold text-lg shadow-md flex items-center gap-2">
+                      <span>🔊</span><span>Play Audio</span>
+                    </button>
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${state.langId}', 0.65)" title="Slow pronunciation"
+                      class="duo-btn px-4 py-5 rounded-3xl bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-base">
+                      🐢
+                    </button>
+                  </div>
+                ` : isCloze ? `
+                  <div class="bg-ivory dark:bg-slate-900 rounded-2xl p-4 border border-editorialBorder dark:border-slate-700 space-y-1.5">
+                    <div class="script-${state.langId} text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(q.clozeText)}</div>
+                    ${q.exampleMeaning ? `<div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">"${escapeHTML(q.exampleMeaning)}"</div>` : ''}
+                  </div>
+                ` : isReverse ? `
+                  <div class="font-serif text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">${escapeHTML(q.meaning)}</div>
+                ` : `
+                  <div class="script-${state.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(q.word)}</div>
+                  ${state.showTranslit ? `<div class="text-sm sm:text-base font-semibold text-saffron dark:text-amber-400">${escapeHTML(q.roman)}</div>` : ''}
+                  <div class="flex justify-center gap-2">
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${state.langId}', 1.0)" class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold hover:border-saffron">🔊 Listen</button>
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${state.langId}', 0.65)" class="px-2.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold hover:border-saffron">🐢 Slow</button>
+                  </div>
+                `}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${q.options.map((opt, i) => {
+                  let cls = 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:bg-ivory dark:hover:bg-slate-800 hover:border-sky-400 text-slate-900 dark:text-white';
+                  if (quiz.answered) {
+                    if (opt === q.correct) cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 duo-pop';
+                    else if (i === quiz.selectedOpt) cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 duo-shake';
+                    else cls = 'bg-ivory/40 dark:bg-slate-900/40 border-editorialBorder dark:border-slate-700 opacity-50';
+                  }
+                  return `
+                    <button type="button" onclick="answerQuiz(${i})" id="qOpt-${i}" ${quiz.answered ? 'disabled' : ''}
+                      class="duo-btn p-4 rounded-2xl border text-left font-bold ${isReverse ? `script-${state.langId} text-xl` : 'text-sm'} flex items-center gap-3 ${cls}">
+                      <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
+                      <span class="leading-snug">${escapeHTML(opt)}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }
+
+        // Duolingo Slide-Up Bottom Feedback Banner
+        const feedbackDrawer = quiz.answered ? `
+          <div class="duo-slide-up rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg ${isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700' : 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-700'}">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex items-center gap-2 font-extrabold text-sm sm:text-base ${isCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                <span>${isCorrect ? '✅ Awesome!' : '❌ Not quite!'}</span>
+                ${isCorrect && duo.combo >= 3 ? `<span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">+5 Combo XP</span>` : ''}
+              </div>
+              <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(q.explain)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${!isCorrect && q.word ? `<button type="button" onclick="askVakGuruAbout('Why does ${escapeJS(q.word)} (${escapeJS(q.roman)}) mean \\'${escapeJS(q.meaning)}\\'? Give a quick memory tip.')" class="px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600">Why?</button>` : ''}
+              <button type="button" onclick="nextQuiz()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white ${isCorrect ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-rose-600 hover:bg-rose-500 border-rose-800'}">
+                ${quiz.idx + 1 === quiz.questions.length ? (duo.mistakeQueue.length > 0 && !duo.reviewingMistakes ? 'Review Mistakes →' : 'Finish Lesson →') : 'Continue →'}
+              </button>
+            </div>
+          </div>` : '';
+
+        container.innerHTML = `<div class="max-w-2xl mx-auto space-y-4">${modeBar}${hudBar}${exerciseHTML}${feedbackDrawer}</div>`;
+      };
+
+      // -----------------------------------------------------------------------
+      // D. VAKGURU LANGUAGE-ONLY AI CHATBOT (Context-aware + Strict Scope)
+      // -----------------------------------------------------------------------
+      const chatState = {
+        open: false,
+        sending: false,
+        messages: []
+      };
+
+      function getCurrentLearningContext() {
+        const lang = LANGUAGES.find(l => l.id === state.langId) || LANGUAGES[0];
+        let activeWord = null;
+        if (state.activeTab === 'vocab') {
+          const { setItems } = getCurrentStudySet(getFilteredVocab());
+          if (setItems && setItems[state.cardIndexInSet]) activeWord = setItems[state.cardIndexInSet];
+        }
+        return {
+          language: lang.name,
+          langId: lang.id,
+          level: state.level,
+          tab: state.activeTab,
+          word: activeWord ? `${activeWord.word} (${activeWord.roman}) = ${activeWord.meaning}` : ''
+        };
+      }
+
+      function renderChatUI() {
+        const sub = document.getElementById('chatContextSub');
+        const msgBox = document.getElementById('chatMessages');
+        const chipsBox = document.getElementById('chatQuickChips');
+        const ctx = getCurrentLearningContext();
+
+        if (sub) sub.textContent = `${ctx.language} ${ctx.level} · Languages & linguistics only`;
+
+        if (!chatState.messages.length) {
+          chatState.messages.push({
+            role: 'assistant',
+            text: `Namaste! I am **VakGuru**, your dedicated language tutor. Ask me anything about **${ctx.language}** (or any Indian/world language) — pronunciation, grammar, sandhi, etymology, translation, or classical poetry. *(I stay strictly focused on languages.)*`
+          });
+        }
+
+        if (msgBox) {
+          msgBox.innerHTML = chatState.messages.map(m => {
+            const isUser = m.role === 'user';
+            const formatted = escapeHTML(m.text)
+              .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+              .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+              .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[11px]">$1</code>')
+              .replace(/\n/g, '<br>');
+            return `
+              <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[88%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-[13px] leading-relaxed shadow-sm ${isUser ? 'bg-royal text-white rounded-br-md' : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-editorialBorder dark:border-slate-700 rounded-bl-md'}">
+                  ${formatted}
+                </div>
+              </div>`;
+          }).join('') + (chatState.sending ? `
+            <div class="flex justify-start">
+              <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs text-slate-400">
+                VakGuru is thinking...
+              </div>
+            </div>` : '');
+          msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        if (chipsBox) {
+          const chips = [
+            ctx.word ? `Explain "${ctx.word.split('=')[0].trim()}"` : `Top ${ctx.language} ${ctx.level} grammar tip`,
+            `How to roll/pronounce hard ${ctx.language} sounds?`,
+            `Formal vs spoken ${ctx.language}?`,
+            `Give 3 ${ctx.level} ${ctx.language} sentences`
+          ];
+          chipsBox.innerHTML = chips.map(ch => `
+            <button type="button" onclick="sendQuickChat('${escapeJS(ch)}')"
+              class="shrink-0 px-2.5 py-1 rounded-full bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 hover:border-saffron text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition">
+              ${escapeHTML(ch)}
+            </button>`).join('');
+        }
+      }
+
+      window.toggleChatDrawer = function() {
+        chatState.open = !chatState.open;
+        const d = document.getElementById('chatDrawer');
+        if (d) d.classList.toggle('hidden', !chatState.open);
+        if (chatState.open) {
+          renderChatUI();
+          const inp = document.getElementById('chatInput');
+          if (inp) setTimeout(() => inp.focus(), 60);
+        }
+      };
+
+      window.closeChatDrawer = function() {
+        chatState.open = false;
+        const d = document.getElementById('chatDrawer');
+        if (d) d.classList.add('hidden');
+      };
+
+      window.clearChatHistory = function() {
+        chatState.messages = [];
+        renderChatUI();
+      };
+
+      window.askVakGuruAbout = function(promptText) {
+        if (!chatState.open) window.toggleChatDrawer();
+        window.sendQuickChat(promptText);
+      };
+
+      window.sendQuickChat = function(promptText) {
+        const inp = document.getElementById('chatInput');
+        if (inp) inp.value = promptText;
+        window.sendChatMessage();
+      };
+
+      // Local dictionary fallback if /api/chat backend key isn't configured yet
+      function localLanguageFallback(q) {
+        const ql = q.toLowerCase();
+        const deck = getActiveVocabDeck().items;
+        const hit = deck.find(it => ql.includes(it.word.toLowerCase()) || (it.roman && it.roman.length > 2 && ql.includes(it.roman.toLowerCase())));
+        if (hit) {
+          return `**${hit.word}** (${hit.roman}) — *${hit.meaning}* [${hit.pos || 'Word'}].${hit.example ? `\n\nExample: **${hit.example}** ("${hit.exampleMeaning}")` : ''}\n\n*(Tip: Connect your free Gemini API key in Cloudflare Pages → Environment Variables as \`GEMINI_API_KEY\` to unlock full AI VakGuru explanations.)*`;
+        }
+        return `VakGuru's live AI engine isn't connected yet. Once \`functions/api/chat.js\` and your free \`GEMINI_API_KEY\` are added in Cloudflare Pages, I can answer any grammar, pronunciation, translation, or classical poetry question instantly!`;
+      }
+
+      window.sendChatMessage = async function(e) {
+        if (e) e.preventDefault();
+        if (chatState.sending) return;
+        const inp = document.getElementById('chatInput');
+        const btn = document.getElementById('btnChatSend');
+        const textVal = (inp ? inp.value : '').trim();
+        if (!textVal) return;
+
+        if (inp) inp.value = '';
+        chatState.messages.push({ role: 'user', text: textVal });
+        chatState.sending = true;
+        if (btn) btn.disabled = true;
+        renderChatUI();
+
+        try {
+          const history = chatState.messages.slice(-8).map(m => ({ role: m.role, text: m.text }));
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: textVal, history: history.slice(0, -1), context: getCurrentLearningContext() })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.reply) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+          }
+          chatState.messages.push({ role: 'assistant', text: data.reply });
+        } catch (err) {
+          const msg = String(err && err.message || '');
+          if (msg.includes('404') || msg.includes('API key') || msg.includes('Failed to fetch')) {
+            chatState.messages.push({ role: 'assistant', text: localLanguageFallback(textVal) });
+          } else {
+            chatState.messages.push({ role: 'assistant', text: `Could not reach VakGuru right now (${msg}). Please try again in a moment.` });
+          }
+        } finally {
+          chatState.sending = false;
+          if (btn) btn.disabled = false;
+          renderChatUI();
+        }
+      };
+    })();
 
     initVoices();
       switchAndRender();
