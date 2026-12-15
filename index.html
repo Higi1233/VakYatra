@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VakYatra (वाक्यात्रा) — The Journey of Indian Languages</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233730A3%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%234338CA%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2244%22%20text-anchor%3D%22middle%22%20font-size%3D%2234%22%20font-weight%3D%22700%22%20fill%3D%22%23FCD34D%22%20font-family%3D%22Georgia%2Cserif%22%3E%E0%A4%B5%E0%A4%BE%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Learn Hindi, Tamil, Telugu, Kannada, Malayalam, Sanskrit, Bengali, and Marathi from A1 to C2 with spaced-repetition flashcards, complete script guides, grammar, and classical poets." />
+  <meta name="theme-color" content="#3730A3" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://vakyatra.pages.dev/" />
+  <meta property="og:title" content="VakYatra — Learn Indian Languages A1 to C2" />
+  <meta property="og:description" content="Free spaced-repetition flashcards, complete scripts, grammar breakdowns, and C2 classical poet readers across 8 Indian languages." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="VakYatra — Learn Indian Languages A1 to C2" />
+  <meta name="twitter:description" content="Spaced-repetition flashcards, scripts, grammar, and classical poetry from A1 to C2 across 8 Indian languages." />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -146,7 +156,7 @@
         </button>
 
         <!-- Decks & Backup Modal -->
-        <button onclick="openDataModal()" title="Manage Custom Decks & Progress Backup"
+        <button onclick="openDataModal()" title="Export or Import Study Progress"
           class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-royal dark:hover:border-amber-400 transition flex items-center gap-1.5">
           <span>💾</span>
           <span class="hidden sm:inline">Backup &amp; Decks</span>
@@ -258,7 +268,7 @@
   <footer class="border-t border-editorialBorder dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 py-5 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
       <div><strong class="text-slate-800 dark:text-slate-200">VakYatra (वाक्यात्रा)</strong> • Indian Languages A1–C2</div>
-      <div>Your study progress is saved automatically on this device.</div>
+      <div class="flex items-center gap-3"><span>Progress saves locally and syncs when signed in.</span><button type="button" onclick="openPrivacyModal()" class="font-semibold text-royal dark:text-amber-400 hover:underline">Privacy</button></div>
     </div>
   </footer>
 
@@ -268,27 +278,13 @@
       <div class="px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
         <div>
           <h3 class="font-serif text-2xl text-slate-900 dark:text-white leading-none">Decks &amp; Data Manager</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Test local JSON files, inspect schema, or back up your SM-2 SRS progress.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Export a backup file, restore progress on another device, or reset local study data.</p>
         </div>
         <button onclick="closeDataModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">✕</button>
       </div>
 
       <div class="p-6 overflow-y-auto space-y-6">
-        <!-- 1. Test Local JSON File Picker -->
-        <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-3">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h4 class="text-sm font-bold text-royal dark:text-indigo-300">🧪 Test Local JSON Deck</h4>
-              <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                Load any local <code>.json</code> file directly into <strong id="localTestTarget">Hindi A1</strong> to test before pushing to GitHub.
-              </p>
-            </div>
-            <label class="px-4 py-2 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer shadow-sm transition">
-              📂 Choose .json File
-              <input type="file" accept=".json" onchange="handleTestLocalJSON(event)" class="hidden" />
-            </label>
-          </div>
-        </div>
+
 
         <!-- 2. Export / Import Progress -->
         <div class="space-y-3">
@@ -315,35 +311,6 @@
           </div>
         </div>
 
-        <!-- 3. Sample External JSON Schema -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sample Schema: <code>data/hi/a1.json</code></h4>
-            <button onclick="copySampleSchema()" class="px-3 py-1 rounded-lg bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold hover:border-saffron transition">
-              📋 Copy Schema
-            </button>
-          </div>
-          <pre id="sampleSchemaPre" class="p-3.5 rounded-2xl bg-slate-900 text-amber-200 text-[11px] font-mono overflow-x-auto leading-relaxed">{
-  "meta": { "lang": "hi", "level": "A1", "version": 1 },
-  "words": [
-    {
-      "w": "किताब",
-      "r": "kitāb",
-      "m": "book",
-      "pos": "Noun",
-      "g": "f.",
-      "reg": "Urdu",
-      "t": "Education",
-      "ex": "यह मेरी किताब है।",
-      "exR": "Yah merī kitāb hai.",
-      "exM": "This is my book.",
-      "n": "Feminine noun; formal Tatsama equivalent is पुस्तक (pustak)."
-    }
-  ]
-}</pre>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">
-            Supports both compact keys (<code>w, r, m, g, reg, t, ex, exR, exM, n</code>) and verbose keys (<code>word, roman, meaning, gender, register, topic, example, exampleRoman, exampleMeaning, note</code>), as well as plain arrays <code>[...]</code>.
-          </p>
         </div>
       </div>
     </div>
@@ -372,6 +339,7 @@
               class="w-full py-2.5 px-4 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">Send Magic Link</button>
           </form>
           <div id="authStatusMsg" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">Your email is used only for passwordless Magic Link sign-in and syncing your study progress. <button type="button" onclick="closeAuthModal(); openPrivacyModal();" class="underline hover:text-slate-600 dark:hover:text-slate-200">Privacy</button></p>
         </div>
 
         <div id="authSignedInView" class="hidden space-y-4">
@@ -389,6 +357,25 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRIVACY ==================== -->
+  <div id="privacyModal" onclick="if(event.target===this) closePrivacyModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
+        <div>
+          <h3 class="font-serif text-2xl text-slate-900 dark:text-white leading-none">Privacy Policy</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">How VakYatra handles your data.</p>
+        </div>
+        <button onclick="closePrivacyModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">✕</button>
+      </div>
+      <div class="p-6 space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p><strong class="text-slate-900 dark:text-white">Study without an account:</strong> Your flashcards, XP, and streaks stay in your browser’s local storage on your device.</p>
+        <p><strong class="text-slate-900 dark:text-white">Optional cloud sync:</strong> If you sign in with a Magic Link, we store only your email address and study progress JSON in Supabase so your progress syncs across devices.</p>
+        <p><strong class="text-slate-900 dark:text-white">No ads or tracking:</strong> We never sell your email, send marketing spam, or share personal data with advertisers.</p>
+        <p><strong class="text-slate-900 dark:text-white">Your control:</strong> You can export or reset your progress anytime from the Backup menu, or sign out to stop syncing.</p>
       </div>
     </div>
   </div>
@@ -2972,7 +2959,7 @@
       } catch (e) {
         if (!quotaWarned) {
           quotaWarned = true;
-          showToast('Storage almost full — export a backup in Backup & Decks.', '⚠️');
+          showToast('Storage almost full — export a backup in Backup.', '⚠️');
         }
       }
     }
@@ -4453,10 +4440,18 @@
     // Decks & Data Modal
     function openDataModal() {
       const lang = LANGUAGES.find(l => l.id === state.langId);
-      document.getElementById('localTestTarget').textContent = `${lang.name} ${state.level}`;
+      const lt = document.getElementById('localTestTarget'); if (lt) lt.textContent = `${lang.name} ${state.level}`;
       cancelResetConfirm();
       const m = document.getElementById('dataModal');
       m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function openPrivacyModal() {
+      const m = document.getElementById('privacyModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function closePrivacyModal() {
+      const m = document.getElementById('privacyModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
     }
     function closeDataModal() {
       const m = document.getElementById('dataModal');
@@ -4477,7 +4472,8 @@
               items: json.rules.map((it, i) => normalizeGrammarItem(it, state.langId, state.level, i))
             });
             state.grammarIdx = 0;
-            closeDataModal(); renderAll();
+            closeDataModal();
+        closePrivacyModal(); renderAll();
             showToast(`Loaded ${json.rules.length} grammar rules from ${file.name}!`, '🧪');
             return;
           }
