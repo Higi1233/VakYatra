@@ -2178,7 +2178,9 @@
 
     function clickScriptTile(glyph, speakVal, kind, label) {
       scriptState.activeGlyph = glyph;
-      if (kind === 'consonant') {
+      // Exclude standalone modifiers (Anusvāra, Visarga, Chandrabindu, Khanda-ta) from acting as consonant bases
+      const nonCombining = new Set(['ং', 'ঃ', 'ঁ', 'ৎ', 'ं', 'ः', 'ँ', 'ऽ']);
+      if (kind === 'consonant' && !nonCombining.has(glyph)) {
         // Strip Tamil pulli if active so combiner attaches matras cleanly
         scriptState.combConsonant = glyph.replace(/்$/, '');
       } else if (kind === 'matra') {
@@ -2376,7 +2378,7 @@
     // =========================================================================
     // TAB 7: C2 CLASSICAL POETS & ANCIENT TEXTS READER (INTERACTIVE DECODER)
     // =========================================================================
-    let classicsState = { workIdx: 0, tokenIdx: 0, quizAnswered: false, showModern: false };
+    let classicsState = { workIdx: 0, tokenIdx: 0, quizAnswered: false, selectedOpt: null, showModern: false };
 
     function getActiveClassicsDeck() {
       const cached = DECK_CACHE.get(`${state.langId}-classics`);
@@ -2388,6 +2390,7 @@
       classicsState.workIdx = idx;
       classicsState.tokenIdx = 0;
       classicsState.quizAnswered = false;
+      classicsState.selectedOpt = null;
       classicsState.showModern = false;
       renderWorkspace();
     }
@@ -2413,18 +2416,8 @@
       const w = works[classicsState.workIdx];
       if (!w || !w.quiz) return;
       classicsState.quizAnswered = true;
+      classicsState.selectedOpt = optIdx;
       const ok = optIdx === w.quiz.answerIdx;
-
-      w.quiz.options.forEach((_, i) => {
-        const b = document.getElementById(`cqOpt-${i}`);
-        if (!b) return;
-        b.disabled = true;
-        if (i === w.quiz.answerIdx) {
-          b.className += ' !bg-emerald-50 dark:!bg-emerald-950/50 !border-emerald-500 text-emerald-800 dark:text-emerald-200';
-        } else if (i === optIdx && !ok) {
-          b.className += ' !bg-rose-50 dark:!bg-rose-950/50 !border-rose-500 text-rose-800 dark:text-rose-200';
-        }
-      });
 
       if (ok) {
         state.xp += 20;
@@ -2432,14 +2425,7 @@
         saveMeta();
         renderMetrics();
       }
-      const fb = document.getElementById('classicQuizFb');
-      if (fb) {
-        fb.classList.remove('hidden');
-        fb.className = ok
-          ? 'p-3.5 rounded-2xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
-          : 'p-3.5 rounded-2xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200';
-        fb.innerHTML = `${ok ? '✓ Spot on! (+20 XP) ' : '✕ Not quite. '}<span class="font-normal">${escapeHTML(w.quiz.explain)}</span>`;
-      }
+      renderWorkspace();
     }
 
     function markClassicComplete(workId) {
@@ -2624,14 +2610,30 @@
                 </div>
                 <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">${escapeHTML(w.quiz.q)}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  ${w.quiz.options.map((opt, i) => `
-                    <button onclick="answerClassicQuiz(${i})" id="cqOpt-${i}" ${classicsState.quizAnswered ? 'disabled' : ''}
-                      class="p-3.5 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 hover:border-saffron text-left text-xs font-bold script-${state.langId} transition">
-                      ${escapeHTML(opt)}
-                    </button>
-                  `).join('')}
+                  ${w.quiz.options.map((opt, i) => {
+                    let stateCls = 'bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron';
+                    if (classicsState.quizAnswered) {
+                      if (i === w.quiz.answerIdx) {
+                        stateCls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200';
+                      } else if (i === classicsState.selectedOpt) {
+                        stateCls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200';
+                      } else {
+                        stateCls = 'bg-ivory/50 dark:bg-slate-900/50 border-editorialBorder dark:border-slate-700 opacity-60';
+                      }
+                    }
+                    return `
+                      <button onclick="answerClassicQuiz(${i})" id="cqOpt-${i}" ${classicsState.quizAnswered ? 'disabled' : ''}
+                        class="p-3.5 rounded-xl border text-left text-xs font-bold script-${state.langId} transition ${stateCls}">
+                        ${escapeHTML(opt)}
+                      </button>
+                    `;
+                  }).join('')}
                 </div>
-                <div id="classicQuizFb" class="hidden"></div>
+                ${classicsState.quizAnswered ? `
+                  <div id="classicQuizFb" class="p-3.5 rounded-2xl text-xs font-semibold ${classicsState.selectedOpt === w.quiz.answerIdx ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'}">
+                    ${classicsState.selectedOpt === w.quiz.answerIdx ? '✓ Spot on! (+20 XP) ' : '✕ Not quite. '}<span class="font-normal">${escapeHTML(w.quiz.explain)}</span>
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
@@ -2685,10 +2687,18 @@
     }
 
     function normalizeGrammarItem(raw, lang, level, idx) {
+      const normalizeBlocks = (blocks) => {
+        if (!Array.isArray(blocks)) return [];
+        return blocks.map(b => {
+          if (Array.isArray(b)) return [b[0] || '', b[1] || '', b[2] || 'amber'];
+          if (b && typeof b === 'object') return [b.text || b.t || '', b.role || b.r || '', b.color || b.c || 'amber'];
+          return [String(b || ''), '', 'amber'];
+        });
+      };
       if (Array.isArray(raw)) {
         return {
           id: `${lang}-${level}-g${idx}`,
-          title: raw[0], formula: raw[1], blocks: raw[2] || [],
+          title: raw[0], formula: raw[1], blocks: normalizeBlocks(raw[2]),
           example: raw[3], exampleRoman: raw[4], exampleMeaning: raw[5],
           pitfall: raw[6], insight: raw[7]
         };
@@ -2697,7 +2707,7 @@
         id: namespaceCardId(raw.id, lang, level, `g${idx}`),
         title: raw.title || raw.t || 'Grammar Rule',
         formula: raw.formula || raw.f || '',
-        blocks: raw.blocks || [],
+        blocks: normalizeBlocks(raw.blocks),
         example: raw.example || raw.ex || '',
         exampleRoman: raw.exampleRoman || raw.exR || '',
         exampleMeaning: raw.exampleMeaning || raw.exM || '',
@@ -2876,75 +2886,112 @@
           state.lastStudyDate = todayKey;
           saveMeta();
         }
-        applyTheme();
-      } catch (e) { console.warn('Storage load skipped:', e); }
+      } catch (e) {}
+      applyTheme();
     }
 
+    let quotaWarned = false;
     function saveSRS() {
-      try { localStorage.setItem(SITE_CONFIG.srsKey, JSON.stringify(srsStore)); } catch (e) {}
+      try {
+        localStorage.setItem(SITE_CONFIG.srsKey, JSON.stringify(srsStore));
+      } catch (e) {
+        if (!quotaWarned) {
+          quotaWarned = true;
+          showToast('Storage almost full — export a backup in Backup & Decks.', '⚠️');
+        }
+      }
     }
 
     function saveMeta() {
       try {
-        const m = {
-          langId: state.langId, level: state.level, showTranslit: state.showTranslit,
-          audioSpeed: state.audioSpeed, theme: state.theme, cardDirection: state.cardDirection,
-          xp: state.xp, streak: state.streak, todayCount: state.todayCount,
-          lastStudyDate: state.lastStudyDate, youtubeLinks: state.youtubeLinks,
-          completedVideos: state.completedVideos, completedClassics: state.completedClassics
+        const payload = {
+          langId: state.langId,
+          level: state.level,
+          showTranslit: state.showTranslit,
+          audioSpeed: state.audioSpeed,
+          theme: state.theme,
+          cardDirection: state.cardDirection,
+          xp: state.xp,
+          streak: state.streak,
+          todayCount: state.todayCount,
+          lastStudyDate: state.lastStudyDate,
+          youtubeLinks: state.youtubeLinks,
+          completedVideos: state.completedVideos,
+          completedClassics: state.completedClassics
         };
-        localStorage.setItem(SITE_CONFIG.metaKey, JSON.stringify(m));
+        localStorage.setItem(SITE_CONFIG.metaKey, JSON.stringify(payload));
       } catch (e) {}
     }
 
     function getCardStatus(cardId) {
       const rec = srsStore[cardId];
       if (!rec) return 'NEW';
-      const [, intervalDays, reps, dueMin] = rec;
-      if (dueMin <= nowMin()) return 'DUE';
-      if (reps >= 2 || intervalDays >= 7) return 'MASTERED';
+      const [, intD, reps, dueM] = rec;
+      if (dueM <= nowMin()) return 'DUE';
+      if (reps >= 2 || intD >= 7) return 'MASTERED';
       return 'LEARNING';
     }
 
-    // Quality: 1=Again (10m), 2=Hard (1d), 3=Good (3d+), 4=Easy (7d+)
     function rateSRS(cardId, quality) {
-      const curMin = nowMin();
-      const prev = srsStore[cardId] || [250, 0, 0, curMin];
-      let [easeX100, intervalDays, reps] = prev;
-      let dueMin = curMin;
+      const cur = nowMin();
+      const prev = srsStore[cardId] || [250, 0, 0, cur];
+      let [ease, intD, reps] = prev;
+      let dueM = cur;
+      let xpGain = 5;
 
       if (quality === 1) {
         reps = 0;
-        intervalDays = 0;
-        dueMin = curMin + 10;
+        intD = 0;
+        ease = Math.max(130, ease - 20);
+        dueM = cur + 10;
+        xpGain = 5;
       } else if (quality === 2) {
         reps = Math.max(1, reps);
-        intervalDays = Math.max(1, Math.round((intervalDays || 1) * 1.2));
-        easeX100 = Math.max(130, easeX100 - 15);
-        dueMin = curMin + intervalDays * 1440;
+        intD = Math.max(1, Math.round((intD || 1) * 1.2));
+        ease = Math.max(130, ease - 15);
+        dueM = cur + intD * 1440;
+        xpGain = 10;
       } else if (quality === 3) {
-        reps += 1;
-        intervalDays = reps === 1 ? 3 : Math.round((intervalDays || 3) * (easeX100 / 100));
-        dueMin = curMin + intervalDays * 1440;
+        reps = reps + 1;
+        intD = reps === 1 ? 3 : Math.max(3, Math.round(intD * (ease / 100)));
+        dueM = cur + intD * 1440;
+        xpGain = 15;
       } else {
-        reps += 1;
-        easeX100 = Math.min(300, easeX100 + 15);
-        intervalDays = reps === 1 ? 7 : Math.round((intervalDays || 7) * (easeX100 / 100) * 1.25);
-        dueMin = curMin + intervalDays * 1440;
+        reps = reps + 1;
+        ease = Math.min(300, ease + 15);
+        intD = reps === 1 ? 7 : Math.max(7, Math.round(intD * (ease / 100) * 1.3));
+        dueM = cur + intD * 1440;
+        xpGain = 20;
       }
 
-      srsStore[cardId] = [easeX100, intervalDays, reps, dueMin];
-      state.xp += quality === 1 ? 2 : quality * 5;
+      const wasInVocabFlashcard = state.activeTab === 'vocab' && state.vocabView === 'flashcard';
+      const prevFilter = state.srsFilter;
+
+      srsStore[cardId] = [ease, intD, reps, dueM];
+      state.xp += xpGain;
       state.todayCount += 1;
       saveSRS();
       saveMeta();
 
-      const msg = quality === 1 ? 'Again in 10m' : quality === 4 ? `Mastered! Next in ${intervalDays}d` : `Scheduled in ${intervalDays}d`;
-      showToast(msg, quality >= 3 ? '🏆' : '🔁');
+      const labels = { 1: 'Again (10m)', 2: `Hard (${intD}d)`, 3: `Good (${intD}d)`, 4: `Easy (${intD}d)` };
+      showToast(`${labels[quality]} • +${xpGain} XP`, quality === 4 ? '🏆' : '✨');
 
-      if (state.activeTab === 'vocab' && state.vocabView === 'flashcard') navVocab(1);
-      else if (state.activeTab === 'grammar') navGrammar(1);
-      else renderWorkspace();
+      if (wasInVocabFlashcard) {
+        const filteredAfter = getFilteredVocab();
+        const { setItems } = getCurrentStudySet(filteredAfter);
+        const cardRemoved = prevFilter === 'NEW' || prevFilter === 'DUE' || (prevFilter !== 'ALL' && !setItems.some(c => c.id === cardId));
+        if (cardRemoved) {
+          if (state.cardIndexInSet >= setItems.length) state.cardIndexInSet = 0;
+          state.vocabFlipped = false;
+          renderWorkspace();
+        } else {
+          navVocab(1);
+        }
+      } else if (state.activeTab === 'grammar') {
+        navGrammar(1);
+      } else {
+        renderWorkspace();
+      }
 
       renderMetrics();
       renderLanguageHub();
@@ -3230,7 +3277,7 @@
         const matchBadge = document.getElementById('vocabMatchCount');
         if (matchBadge) matchBadge.textContent = `${filtered.length.toLocaleString()} matched`;
         const batchWrap = document.getElementById('vocabBatchControls');
-        if (batchWrap) batchWrap.innerHTML = buildBatchControlsHTML(filtered, totalSets);
+        if (batchWrap) batchWrap.innerHTML = state.vocabView === 'flashcard' ? buildBatchControlsHTML(filtered, totalSets) : '';
         existingResults.innerHTML = resultsHTML;
         return;
       }
@@ -3424,16 +3471,16 @@
 
             <!-- Rating Buttons -->
             <div class="grid grid-cols-4 gap-2">
-              <button onclick="rateSRS('${card.id}', 1)" class="py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-center transition">
+              <button onclick="rateSRS('${escapeJS(card.id)}', 1)" class="py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-center transition">
                 <div class="text-xs font-bold text-rose-700 dark:text-rose-300">1 • Again</div><div class="text-[10px] text-rose-500">10m</div>
               </button>
-              <button onclick="rateSRS('${card.id}', 2)" class="py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 text-center transition">
+              <button onclick="rateSRS('${escapeJS(card.id)}', 2)" class="py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 text-center transition">
                 <div class="text-xs font-bold text-amber-800 dark:text-amber-300">2 • Hard</div><div class="text-[10px] text-amber-600">1d</div>
               </button>
-              <button onclick="rateSRS('${card.id}', 3)" class="py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 border border-sky-200 dark:border-sky-800 text-center transition">
+              <button onclick="rateSRS('${escapeJS(card.id)}', 3)" class="py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 border border-sky-200 dark:border-sky-800 text-center transition">
                 <div class="text-xs font-bold text-sky-800 dark:text-sky-300">3 • Good</div><div class="text-[10px] text-sky-600">3d</div>
               </button>
-              <button onclick="rateSRS('${card.id}', 4)" class="py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 text-center transition">
+              <button onclick="rateSRS('${escapeJS(card.id)}', 4)" class="py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 text-center transition">
                 <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">4 • Easy</div><div class="text-[10px] text-emerald-600">7d</div>
               </button>
             </div>
@@ -3595,9 +3642,9 @@
                 <button onclick="navGrammar(1)" class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">Next →</button>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button onclick="rateSRS('${g.id}', 1)" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold">Needs Review</button>
-                <button onclick="rateSRS('${g.id}', 3)" class="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-bold">Good (+15 XP)</button>
-                <button onclick="rateSRS('${g.id}', 4)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">✓ Mastered (+20 XP)</button>
+                <button onclick="rateSRS('${escapeJS(g.id)}', 1)" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold">Needs Review</button>
+                <button onclick="rateSRS('${escapeJS(g.id)}', 3)" class="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-bold">Good (+15 XP)</button>
+                <button onclick="rateSRS('${escapeJS(g.id)}', 4)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">✓ Mastered (+20 XP)</button>
               </div>
             </div>
           </div>
@@ -3610,41 +3657,48 @@
     // =========================================================================
     let lvLessonIdx = 0, lvIdx = 0, lvPlaying = false, lvTimer = null, lvSpeed = 1.0, lvUseYT = false, lvAutoNarrate = true;
 
-    function buildLessonGroups() {
+    function getLessonSceneChunkSize() {
+      const len = getActiveVocabDeck().items.length;
+      return len >= 100 ? 10 : 5;
+    }
+
+    function getLessonTotalCount() {
+      const len = getActiveVocabDeck().items.length;
+      if (!len) return 0;
+      return Math.ceil(len / getLessonSceneChunkSize());
+    }
+
+    function getLessonSlidesForIndex(lessonIdx) {
       const items = getActiveVocabDeck().items;
-      const groups = [];
-      for (let i = 0; i < items.length; i += 5) {
-        const chunk = items.slice(i, i + 5);
-        groups.push({
-          title: `Lesson ${groups.length + 1}: ${chunk[0].topic} (${i + 1}–${i + chunk.length})`,
-          slides: chunk.map((it, j) => ({
-            tag: `Scene ${j + 1} • ${it.topic}`,
-            native: it.example || it.word,
-            translit: it.exampleRoman || it.roman,
-            english: it.exampleMeaning || it.meaning,
-            callout: `${it.word} = ${it.meaning}`
-          }))
-        });
-      }
-      return groups;
+      const chunkSz = getLessonSceneChunkSize();
+      const start = lessonIdx * chunkSz;
+      const chunk = items.slice(start, start + chunkSz);
+      return chunk.map((it, j) => ({
+        tag: `Scene ${j + 1} • ${it.topic}`,
+        native: it.example || it.word,
+        translit: it.exampleRoman || it.roman,
+        english: it.exampleMeaning || it.meaning,
+        callout: `${it.word} = ${it.meaning}`
+      }));
     }
 
     function renderLessonVideoTab(container) {
       const lang = LANGUAGES.find(l => l.id === state.langId);
-      const groups = buildLessonGroups();
-      if (!groups.length) {
+      const totalLessons = getLessonTotalCount();
+      if (!totalLessons) {
         container.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">No lesson scenes available for this level yet.</div>`;
         return;
       }
-      if (lvLessonIdx >= groups.length) lvLessonIdx = 0;
-      const activeGroup = groups[lvLessonIdx];
-      const slides = activeGroup.slides;
+      if (lvLessonIdx >= totalLessons) lvLessonIdx = 0;
+      const slides = getLessonSlidesForIndex(lvLessonIdx);
       if (lvIdx >= slides.length) lvIdx = 0;
       const slide = slides[lvIdx];
 
       const vidKey = `${state.langId}-${state.level}-lesson-${lvLessonIdx}`;
       const ytId = state.youtubeLinks[vidKey] || state.youtubeLinks[`${state.langId}-${state.level}-lesson`] || '';
       const isCompleted = Boolean(state.completedVideos[vidKey]);
+      const chunkSz = getLessonSceneChunkSize();
+      const deckLen = getActiveVocabDeck().items.length;
 
       container.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -3655,11 +3709,20 @@
                   <span class="text-[11px] font-bold uppercase tracking-wider text-saffron">${state.level} Lesson Video</span>
                   <h3 class="font-serif text-xl text-slate-900 dark:text-white">${lang.name} ${state.level} Guided Dialogue</h3>
                 </div>
-                ${groups.length > 1 ? `
-                  <select onchange="stopAllVideoTimers(); lvLessonIdx=Number(this.value); lvIdx=0; renderWorkspace()"
-                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600">
-                    ${groups.map((g, i) => `<option value="${i}" ${i === lvLessonIdx ? 'selected' : ''}>${escapeHTML(g.title)}</option>`).join('')}
-                  </select>
+                ${totalLessons > 1 ? `
+                  <div class="flex items-center gap-1">
+                    <button onclick="stopAllVideoTimers(); lvLessonIdx=(lvLessonIdx-1+${totalLessons})%${totalLessons}; lvIdx=0; renderWorkspace()" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 hover:border-saffron">◀</button>
+                    <select onchange="stopAllVideoTimers(); lvLessonIdx=Number(this.value); lvIdx=0; renderWorkspace()"
+                      class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600">
+                      ${Array.from({ length: Math.min(totalLessons, 250) }, (_, i) => {
+                        const s = i * chunkSz + 1;
+                        const e = Math.min(deckLen, (i + 1) * chunkSz);
+                        return `<option value="${i}" ${i === lvLessonIdx ? 'selected' : ''}>Lesson ${i + 1} (${s}–${e})</option>`;
+                      }).join('')}
+                      ${lvLessonIdx >= 250 ? `<option value="${lvLessonIdx}" selected>Lesson ${lvLessonIdx + 1} (${lvLessonIdx * chunkSz + 1}–${Math.min(deckLen, (lvLessonIdx + 1) * chunkSz)})</option>` : ''}
+                    </select>
+                    <button onclick="stopAllVideoTimers(); lvLessonIdx=(lvLessonIdx+1)%${totalLessons}; lvIdx=0; renderWorkspace()" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 hover:border-saffron">▶</button>
+                  </div>
                 ` : ''}
               </div>
               <div class="flex items-center gap-2">
@@ -3670,7 +3733,7 @@
 
             <div id="lvYTBox" class="hidden px-5 py-3 bg-amber-50/70 dark:bg-slate-900 border-b border-amber-200 dark:border-slate-700 flex flex-wrap gap-2">
               <input id="lvYTInput" type="text" value="${escapeAttr(ytId)}" placeholder="Paste YouTube URL or Video ID" class="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600" />
-              <button onclick="saveYT('${vidKey}', 'lvYTInput', 'lesson')" class="px-3.5 py-1.5 rounded-xl bg-saffron text-white text-xs font-bold">Save Embed</button>
+              <button onclick="saveYT('${escapeJS(vidKey)}', 'lvYTInput', 'lesson')" class="px-3.5 py-1.5 rounded-xl bg-saffron text-white text-xs font-bold">Save Embed</button>
             </div>
 
             ${lvUseYT && ytId ? `
@@ -3729,7 +3792,7 @@
               </div>
             </div>
 
-            <button onclick="markVideoComplete('${vidKey}')" class="w-full py-2.5 rounded-xl text-xs font-bold transition shadow-sm ${isCompleted ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+            <button onclick="markVideoComplete('${escapeJS(vidKey)}')" class="w-full py-2.5 rounded-xl text-xs font-bold transition shadow-sm ${isCompleted ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
               ${isCompleted ? '✓ Lesson Completed' : '✓ Mark Lesson Complete (+25 XP)'}
             </button>
           </div>
@@ -3817,7 +3880,7 @@
 
             <div id="gvYTBox" class="hidden px-5 py-3 bg-amber-50/70 dark:bg-slate-900 border-b border-amber-200 dark:border-slate-700 flex flex-wrap gap-2">
               <input id="gvYTInput" type="text" value="${escapeAttr(ytId)}" placeholder="Paste YouTube URL or Video ID" class="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-600" />
-              <button onclick="saveYT('${vidKey}', 'gvYTInput', 'grammar')" class="px-3.5 py-1.5 rounded-xl bg-saffron text-white text-xs font-bold">Save Embed</button>
+              <button onclick="saveYT('${escapeJS(vidKey)}', 'gvYTInput', 'grammar')" class="px-3.5 py-1.5 rounded-xl bg-saffron text-white text-xs font-bold">Save Embed</button>
             </div>
 
             ${gvUseYT && ytId ? `
@@ -3852,7 +3915,7 @@
           <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 space-y-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="font-serif text-xl text-slate-900 dark:text-white">Quick Comprehension Check</h4>
-              <button onclick="markVideoComplete('${vidKey}')" class="px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm ${isCompleted ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+              <button onclick="markVideoComplete('${escapeJS(vidKey)}')" class="px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm ${isCompleted ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
                 ${isCompleted ? '✓ Completed' : '✓ Mark Grammar Video Complete (+25 XP)'}
               </button>
             </div>
@@ -3871,7 +3934,7 @@
     // =========================================================================
     // TAB 5: O(1) RANDOMIZED 10-QUESTION MCQ QUIZ (3 MODES + AUDIO + KEYS)
     // =========================================================================
-    let quiz = { scope: 'level', mode: 'script-en', questions: [], idx: 0, score: 0, answered: false, finished: false };
+    let quiz = { scope: 'level', mode: 'script-en', initialized: false, questions: [], idx: 0, score: 0, answered: false, selectedOpt: null, finished: false };
 
     function sampleIndicesO1(n, count) {
       const k = Math.min(n, count);
@@ -3883,7 +3946,8 @@
     function startQuiz(scope = quiz.scope, mode = quiz.mode) {
       quiz.scope = scope;
       quiz.mode = mode;
-      quiz.idx = 0; quiz.score = 0; quiz.answered = false; quiz.finished = false;
+      quiz.initialized = true;
+      quiz.idx = 0; quiz.score = 0; quiz.answered = false; quiz.selectedOpt = null; quiz.finished = false;
       const deck = getActiveVocabDeck().items;
       const pool = scope === 'set' ? getCurrentStudySet(getFilteredVocab()).setItems : deck;
       if (pool.length === 0) { quiz.questions = []; renderWorkspace(); return; }
@@ -3916,7 +3980,22 @@
     }
 
     function renderQuizTab(container) {
-      if (quiz.questions.length === 0) { startQuiz(quiz.scope, quiz.mode); return; }
+      if (!quiz.initialized) { startQuiz(quiz.scope, quiz.mode); return; }
+
+      if (quiz.questions.length === 0) {
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 text-center space-y-3 shadow-sm">
+            <div class="text-4xl">📝</div>
+            <h3 class="font-serif text-2xl text-slate-900 dark:text-white">No cards in the current Study Set</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Your Vocabulary tab filters currently match 0 cards. Switch to the full level quiz or reset your vocabulary filters.</p>
+            <div class="flex justify-center gap-2 pt-2">
+              <button onclick="startQuiz('level', '${quiz.mode}')" class="px-4 py-2 rounded-xl bg-royal text-white text-xs font-bold">Quiz Full ${state.level} Level</button>
+              <button onclick="resetVocabFilters(); startQuiz('set', '${quiz.mode}')" class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">Reset Filters</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
 
       if (quiz.finished) {
         const pct = Math.round((quiz.score / quiz.questions.length) * 100);
@@ -3935,6 +4014,7 @@
       const q = quiz.questions[quiz.idx];
       const isReverse = quiz.mode === 'en-script';
       const isAudio = quiz.mode === 'audio-en';
+      const isCorrectSelected = quiz.answered && quiz.selectedOpt !== null && q.options[quiz.selectedOpt] === q.correct;
 
       container.innerHTML = `
         <div class="max-w-2xl mx-auto space-y-5">
@@ -3970,19 +4050,35 @@
               `}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${q.options.map((opt, i) => `
-                <button onclick="answerQuiz(${i})" id="qOpt-${i}" ${quiz.answered ? 'disabled' : ''}
-                  class="p-4 rounded-2xl border border-editorialBorder dark:border-slate-700 bg-ivory/60 dark:bg-slate-900/60 hover:border-saffron text-left font-bold ${isReverse ? `script-${state.langId} text-lg` : 'text-sm'} transition flex items-center gap-2.5">
-                  <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-[11px] flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
-                  <span>${escapeHTML(opt)}</span>
-                </button>
-              `).join('')}
+              ${q.options.map((opt, i) => {
+                let optCls = 'border-editorialBorder dark:border-slate-700 bg-ivory/60 dark:bg-slate-900/60 hover:border-saffron';
+                if (quiz.answered) {
+                  if (opt === q.correct) {
+                    optCls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200';
+                  } else if (i === quiz.selectedOpt) {
+                    optCls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200';
+                  } else {
+                    optCls = 'border-editorialBorder dark:border-slate-700 bg-ivory/40 dark:bg-slate-900/40 opacity-60';
+                  }
+                }
+                return `
+                  <button onclick="answerQuiz(${i})" id="qOpt-${i}" ${quiz.answered ? 'disabled' : ''}
+                    class="p-4 rounded-2xl border text-left font-bold ${isReverse ? `script-${state.langId} text-lg` : 'text-sm'} transition flex items-center gap-2.5 ${optCls}">
+                    <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-[11px] flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
+                    <span>${escapeHTML(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
             </div>
-            <div id="quizFb" class="hidden p-4 rounded-2xl text-xs font-semibold"></div>
-            <div id="quizNext" class="hidden flex items-center justify-between">
-              <span class="text-[11px] text-slate-400 hidden sm:inline">Press Enter for next question</span>
-              <button onclick="nextQuiz()" class="ml-auto px-5 py-2.5 rounded-xl bg-royal text-white text-xs font-bold">${quiz.idx + 1 === quiz.questions.length ? 'Finish →' : 'Next →'}</button>
-            </div>
+            ${quiz.answered ? `
+              <div id="quizFb" class="p-4 rounded-2xl text-xs font-semibold ${isCorrectSelected ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'}">
+                ${isCorrectSelected ? '✓ Correct (+15 XP)' : '✕ Correct Answer: ' + escapeHTML(q.correct)}<br><span class="font-normal opacity-90">${escapeHTML(q.explain)}</span>
+              </div>
+              <div id="quizNext" class="flex items-center justify-between">
+                <span class="text-[11px] text-slate-400 hidden sm:inline">Press Enter for next question</span>
+                <button onclick="nextQuiz()" class="ml-auto px-5 py-2.5 rounded-xl bg-royal text-white text-xs font-bold">${quiz.idx + 1 === quiz.questions.length ? 'Finish →' : 'Next →'}</button>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -3991,32 +4087,16 @@
     function answerQuiz(optIdx) {
       if (quiz.answered) return;
       quiz.answered = true;
+      quiz.selectedOpt = optIdx;
       const q = quiz.questions[quiz.idx];
       const ok = q.options[optIdx] === q.correct;
       if (ok) { quiz.score++; state.xp += 15; state.todayCount += 1; saveMeta(); renderMetrics(); }
-
-      // Highlight selected and also reveal the correct option if missed
-      q.options.forEach((opt, i) => {
-        const b = document.getElementById(`qOpt-${i}`);
-        if (!b) return;
-        b.disabled = true;
-        if (opt === q.correct) {
-          b.className += ' !bg-emerald-50 dark:!bg-emerald-950/50 !border-emerald-500 text-emerald-800 dark:text-emerald-200';
-        } else if (i === optIdx && !ok) {
-          b.className += ' !bg-rose-50 dark:!bg-rose-950/50 !border-rose-500 text-rose-800 dark:text-rose-200';
-        }
-      });
-
-      const fb = document.getElementById('quizFb');
-      fb.classList.remove('hidden');
-      fb.className = ok ? 'p-4 rounded-2xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'p-4 rounded-2xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200';
-      fb.innerHTML = `${ok ? '✓ Correct (+15 XP)' : '✕ Correct Answer: ' + escapeHTML(q.correct)}<br><span class="font-normal opacity-90">${escapeHTML(q.explain)}</span>`;
-      document.getElementById('quizNext').classList.remove('hidden');
+      renderWorkspace();
     }
 
     function nextQuiz() {
       if (quiz.idx + 1 >= quiz.questions.length) quiz.finished = true;
-      else { quiz.idx++; quiz.answered = false; }
+      else { quiz.idx++; quiz.answered = false; quiz.selectedOpt = null; }
       renderWorkspace();
       if (!quiz.finished && quiz.mode === 'audio-en' && quiz.questions[quiz.idx]) {
         setTimeout(() => speakText(quiz.questions[quiz.idx].word), 180);
@@ -4033,7 +4113,7 @@
       scriptState.combConsonant = '';
       scriptState.combMatra = '';
       scriptState.combMatraLabel = '';
-      classicsState = { workIdx: 0, tokenIdx: 0, quizAnswered: false, showModern: false };
+      classicsState = { workIdx: 0, tokenIdx: 0, quizAnswered: false, selectedOpt: null, showModern: false };
       resetPerDeckState(); saveMeta(); switchAndRender();
     }
     function selectLevel(lvl) {
@@ -4046,12 +4126,12 @@
       state.vocabFlipped = false; state.shuffledIds = null; state.grammarIdx = 0;
       lvLessonIdx = 0; lvIdx = 0; gvRuleIdx = 0; gvIdx = 0; lvUseYT = false; gvUseYT = false;
       gvQuizOptionsCache = { key: '', options: [] };
-      quiz.questions = [];
+      quiz.initialized = false; quiz.questions = []; quiz.selectedOpt = null;
     }
     function setTab(t) {
       stopAllVideoTimers();
       state.activeTab = t; state.vocabFlipped = false;
-      if (t === 'quiz') quiz.questions = [];
+      if (t === 'quiz') { quiz.initialized = false; quiz.questions = []; quiz.selectedOpt = null; }
       renderActiveBanner(); renderTabs(); renderWorkspace();
     }
     function toggleCardDirection() {
@@ -4136,8 +4216,8 @@
           lvIdx++;
           renderWorkspace();
           if (lvAutoNarrate) {
-            const groups = buildLessonGroups();
-            const sl = groups[lvLessonIdx] && groups[lvLessonIdx].slides[lvIdx];
+            const slides = getLessonSlidesForIndex(lvLessonIdx);
+            const sl = slides[lvIdx];
             if (sl) speakText(sl.native, state.langId, lvSpeed);
           }
         } else {
@@ -4153,8 +4233,8 @@
       if (lvPlaying) {
         if (lvIdx >= len - 1) lvIdx = 0;
         if (lvAutoNarrate) {
-          const groups = buildLessonGroups();
-          const sl = groups[lvLessonIdx] && groups[lvLessonIdx].slides[lvIdx];
+          const slides = getLessonSlidesForIndex(lvLessonIdx);
+          const sl = slides[lvIdx];
           if (sl) speakText(sl.native, state.langId, lvSpeed);
         }
         startLVInterval(len);
@@ -4200,12 +4280,24 @@
 
     function saveYT(vidKey, inputId, type) {
       const val = document.getElementById(inputId).value.trim();
-      const m = val.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
-      const ytId = m ? m[1] : val;
+      if (!val) {
+        delete state.youtubeLinks[vidKey];
+        saveMeta();
+        if (type === 'lesson') lvUseYT = false; else gvUseYT = false;
+        showToast('YouTube embed cleared.', '🎬');
+        renderWorkspace();
+        return;
+      }
+      const m = val.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/) || val.match(/^([A-Za-z0-9_-]{11})$/);
+      if (!m) {
+        showToast('Please paste a valid YouTube URL or 11-character video ID.', '⚠️');
+        return;
+      }
+      const ytId = m[1];
       state.youtubeLinks[vidKey] = ytId;
       saveMeta();
-      if (type === 'lesson') lvUseYT = Boolean(ytId); else gvUseYT = Boolean(ytId);
-      showToast(ytId ? 'YouTube video attached!' : 'YouTube embed cleared.', '🎬');
+      if (type === 'lesson') lvUseYT = true; else gvUseYT = true;
+      showToast('YouTube video attached!', '🎬');
       renderWorkspace();
     }
 
@@ -4229,6 +4321,24 @@
       reader.onload = (ev) => {
         try {
           const json = JSON.parse(ev.target.result);
+          if (json && Array.isArray(json.rules) && json.rules.length) {
+            const gKey = `${state.langId}-${state.level}-grammar`;
+            DECK_CACHE.set(gKey, {
+              source: 'local',
+              items: json.rules.map((it, i) => normalizeGrammarItem(it, state.langId, state.level, i))
+            });
+            state.grammarIdx = 0;
+            closeDataModal(); renderAll();
+            showToast(`Loaded ${json.rules.length} grammar rules from ${file.name}!`, '🧪');
+            return;
+          }
+          if (json && Array.isArray(json.works) && json.works.length) {
+            DECK_CACHE.set(`${state.langId}-classics`, { source: 'local', items: json.works });
+            classicsState = { workIdx: 0, tokenIdx: 0, quizAnswered: false, selectedOpt: null, showModern: false };
+            closeDataModal(); renderAll();
+            showToast(`Loaded ${json.works.length} classical poet works from ${file.name}!`, '📜');
+            return;
+          }
           const arr = Array.isArray(json) ? json : (Array.isArray(json.words) ? json.words : null);
           if (!arr || !arr.length) throw new Error('No words array found');
           const vKey = `${state.langId}-${state.level}-vocab`;
@@ -4293,6 +4403,15 @@
 
     function copySampleSchema() {
       const text = document.getElementById('sampleSchemaPre').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Schema copied to clipboard!', '📋'))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
       const ta = document.createElement('textarea');
       ta.value = text; document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); showToast('Schema copied to clipboard!', '📋'); } catch {}
@@ -4366,8 +4485,11 @@
         if (e.code === 'Space') { e.preventDefault(); flipVocab(); }
         else if (e.key === 'ArrowRight') navVocab(1);
         else if (e.key === 'ArrowLeft') navVocab(-1);
-        else if (k === 'a') speakText((state.vocabFlipped && card.example) ? card.example : card.word);
+        else if (k === 'a') speakText(state.vocabFlipped && card.example ? card.example : card.word);
         else if (['1','2','3','4'].includes(e.key)) rateSRS(card.id, Number(e.key));
+      } else if (state.activeTab === 'grammar') {
+        if (e.key === 'ArrowRight') navGrammar(1);
+        else if (e.key === 'ArrowLeft') navGrammar(-1);
       } else if (state.activeTab === 'quiz' && !quiz.finished && quiz.questions.length) {
         if (!quiz.answered && ['1','2','3','4'].includes(e.key)) {
           const idx = Number(e.key) - 1;
