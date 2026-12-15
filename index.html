@@ -112,6 +112,26 @@
 
       <!-- Command Controls -->
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Subtle Top Language Switcher -->
+        <div id="langSwitcherWrap" class="relative">
+          <button id="btnLangSwitcher" type="button" onclick="toggleLangMenu(event)" aria-haspopup="true" aria-expanded="false" title="Switch Language"
+            class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-ivory/90 dark:bg-slate-800/90 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron/70 dark:hover:border-amber-400/70 transition flex items-center gap-1.5">
+            <span id="topLangGlyph" class="script-hi text-xs font-bold text-royal dark:text-amber-400 leading-none"></span>
+            <span id="topLangName" class="font-bold text-slate-800 dark:text-slate-100">Hindi</span>
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" id="langMenuChevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+
+          <div id="langMenu" class="hidden absolute right-0 mt-2 w-[21rem] sm:w-[25rem] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-2xl p-3.5 z-50 space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Select Language</span>
+              <span class="text-[10px] text-slate-400">8 Active ? 5 Soon</span>
+            </div>
+            <div id="languageHub" class="space-y-3 max-h-[70vh] overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+
+        <div class="hidden sm:block h-5 w-px bg-editorialBorder dark:bg-slate-700 mx-0.5"></div>
+
         <!-- Transliteration Toggle -->
         <button id="btnTranslit" onclick="toggleTranslit()" title="Toggle Transliteration (T)"
           class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
@@ -135,7 +155,7 @@
         <!-- Cloud Account / Magic Link Sign In -->
         <button id="btnAuth" onclick="openAuthModal()" title="Sign In for Cross-Device Cloud Sync"
           class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-royal hover:bg-indigo-800 text-white transition flex items-center gap-1.5 shadow-sm">
-          <span id="authBtnIcon">??</span>
+          <span id="authBtnIcon" class="inline-flex items-center"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg></span>
           <span id="authBtnLabel">Sign In</span>
         </button>
 
@@ -193,17 +213,6 @@
       </div>
     </section>
 
-    <!-- 8 INDIAN LANGUAGES HUB -->
-    <section aria-label="Language Selector">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <h1 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">Choose Your Language</h1>
-        <span id="voiceBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-600 dark:text-slate-300">
-          🔊 Checking voices...
-        </span>
-      </div>
-      <div id="languageHub" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5"></div>
-    </section>
-
     <!-- ACTIVE LANGUAGE + CEFR LEVEL + 6 MODE TABS -->
     <section class="bg-white dark:bg-slate-800/95 rounded-3xl border border-editorialBorder dark:border-slate-700 shadow-sm p-4 sm:p-6 space-y-5">
       <!-- Banner -->
@@ -215,6 +224,7 @@
               <h2 id="activeLangName" class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white leading-none">Hindi</h2>
               <span id="activeLangNative" class="text-lg font-bold text-saffron dark:text-amber-400">हिन्दी</span>
               <span id="activeLangFamily" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">Indo-Aryan</span>
+              <span id="voiceBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-500 dark:text-slate-300">Checking voices...</span>
             </div>
             <p id="activeCefrDesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
           </div>
@@ -347,7 +357,7 @@
           <h3 class="font-serif text-2xl text-slate-900 dark:text-white leading-none">Cloud Sync & Account</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Passwordless Magic Link login via Supabase.</p>
         </div>
-        <button onclick="closeAuthModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">?</button>
+        <button onclick="closeAuthModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">✕</button>
       </div>
 
       <div class="p-6 space-y-4">
@@ -359,9 +369,7 @@
             <input id="authEmailInput" type="email" required placeholder="you@example.com"
               class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-saffron/40" />
             <button id="btnSendMagicLink" type="submit"
-              class="w-full py-2.5 px-4 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">
-              ?? Send Magic Link
-            </button>
+              class="w-full py-2.5 px-4 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">Send Magic Link</button>
           </form>
           <div id="authStatusMsg" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
         </div>
@@ -374,9 +382,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <button onclick="pullAndMergeCloudProgress(true)"
-              class="py-2.5 px-4 rounded-xl bg-saffron hover:bg-amber-700 text-white text-xs font-bold transition shadow-sm">
-              ?? Sync Now
-            </button>
+              class="py-2.5 px-4 rounded-xl bg-saffron hover:bg-amber-700 text-white text-xs font-bold transition shadow-sm">Sync Now</button>
             <button onclick="signOutCloud()"
               class="py-2.5 px-4 rounded-xl bg-ivory dark:bg-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-editorialBorder dark:border-slate-600 text-rose-600 dark:text-rose-300 text-xs font-bold transition">
               Sign Out
@@ -3227,28 +3233,100 @@
       document.getElementById('metricMastered').textContent = mastered;
     }
 
+    const COMING_SOON_LANGUAGES = [
+      { id: 'ur', name: 'Urdu', native: 'اردو', family: 'Indo-Aryan' },
+      { id: 'ar', name: 'Arabic', native: 'العربية', family: 'Semitic' },
+      { id: 'de', name: 'German', native: 'Deutsch', family: 'Germanic' },
+      { id: 'es', name: 'Spanish', native: 'Español', family: 'Romance' },
+      { id: 'fr', name: 'French', native: 'Français', family: 'Romance' }
+    ];
+
+    function toggleLangMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('langMenu');
+      const btn = document.getElementById('btnLangSwitcher');
+      const chev = document.getElementById('langMenuChevron');
+      if (!menu) return;
+      const opening = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !opening);
+      if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (chev) chev.classList.toggle('rotate-180', opening);
+    }
+
+    function closeLangMenu() {
+      const menu = document.getElementById('langMenu');
+      const btn = document.getElementById('btnLangSwitcher');
+      const chev = document.getElementById('langMenuChevron');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (chev) chev.classList.remove('rotate-180');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('langSwitcherWrap');
+      if (wrap && !wrap.contains(e.target)) closeLangMenu();
+    });
+
+    function notifyComingSoon(name) {
+      showToast(`${name} is coming soon!`, 'i');
+    }
+
     function renderLanguageHub() {
+      const activeLang = LANGUAGES.find(l => l.id === state.langId) || LANGUAGES[0];
+      const topGlyph = document.getElementById('topLangGlyph');
+      const topName = document.getElementById('topLangName');
+      if (topGlyph) {
+        topGlyph.textContent = activeLang.glyph;
+        topGlyph.className = `script-${activeLang.id} text-xs font-bold text-royal dark:text-amber-400 leading-none`;
+      }
+      if (topName) topName.textContent = activeLang.name;
+
       const hub = document.getElementById('languageHub');
-      hub.innerHTML = LANGUAGES.map(l => {
-        const active = l.id === state.langId;
-        const mCount = countMasteredPrefix(`${l.id}-`);
-        return `
-          <button onclick="selectLanguage('${l.id}')"
-            class="text-left p-3 rounded-2xl border transition-all flex flex-col justify-between gap-1.5
-            ${active
-              ? 'bg-royal text-white border-royal shadow-md -translate-y-0.5'
-              : 'bg-white dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
-            <div class="flex items-center justify-between w-full">
-              <span class="script-${l.id} text-base font-bold ${active ? 'text-amber-300' : 'text-royal dark:text-amber-400'}">${l.native}</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-white/15 text-white' : 'bg-ivory dark:bg-slate-700 text-slate-500 dark:text-slate-300'}">${mCount}★</span>
-            </div>
-            <div>
-              <div class="font-bold text-xs leading-tight">${l.name}</div>
-              <div class="text-[10px] ${active ? 'text-indigo-200' : 'text-slate-400'}">${l.family}</div>
-            </div>
-          </button>
-        `;
-      }).join('');
+      if (!hub) return;
+
+      const activeHTML = `
+        <div class="grid grid-cols-2 gap-1.5">
+          ${LANGUAGES.map(l => {
+            const active = l.id === state.langId;
+            const mCount = countMasteredPrefix(`${l.id}-`);
+            return `
+              <button type="button" onclick="selectLanguage('${l.id}')"
+                class="text-left px-2.5 py-2 rounded-xl border transition flex items-center justify-between gap-2
+                ${active
+                  ? 'bg-royal text-white border-royal shadow-sm'
+                  : 'bg-ivory/70 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 border-editorialBorder dark:border-slate-700 hover:border-saffron hover:bg-white dark:hover:bg-slate-700/60'}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="script-${l.id} text-xs font-bold truncate ${active ? 'text-amber-300' : 'text-royal dark:text-amber-400'}">${l.native}</span>
+                  </div>
+                  <div class="text-xs font-bold truncate leading-tight mt-0.5">${l.name}</div>
+                </div>
+                <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-white/15 text-white' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 border border-editorialBorder/70 dark:border-slate-700'}">${mCount}★</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const comingSoonHTML = `
+        <div class="pt-2.5 border-t border-editorialBorder dark:border-slate-700 space-y-2">
+          <div class="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Coming Soon</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${COMING_SOON_LANGUAGES.map(l => `
+              <button type="button" onclick="notifyComingSoon('${l.name}')"
+                class="text-left px-2.5 py-2 rounded-xl border border-dashed border-editorialBorder dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 opacity-75 hover:opacity-100 transition flex items-center justify-between gap-1.5">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">${l.native}</div>
+                  <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate leading-tight">${l.name}</div>
+                </div>
+                <span class="shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">Soon</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      hub.innerHTML = activeHTML + comingSoonHTML;
     }
 
     function renderActiveBanner() {
@@ -4177,6 +4255,7 @@
     // 10. INTERACTION HANDLERS, DEBOUNCED SEARCH & DECKS MODAL
     // =========================================================================
     function selectLanguage(id) {
+      closeLangMenu();
       stopAllVideoTimers();
       state.langId = id;
       scriptState.activeGlyph = '';
@@ -4537,6 +4616,7 @@
     // Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        closeLangMenu();
         closeDataModal();
         closeAuthModal();
         return;
@@ -4611,7 +4691,7 @@
         const email = authState.user.email || 'Account';
         const shortName = email.split('@')[0].slice(0, 12);
         if (btn) btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm';
-        if (icon) icon.textContent = '?';
+        if (icon) icon.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
         if (lbl) lbl.textContent = shortName;
         if (outView) outView.classList.add('hidden');
         if (inView) inView.classList.remove('hidden');
@@ -4623,7 +4703,7 @@
         }
       } else {
         if (btn) btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-royal hover:bg-indigo-800 text-white transition flex items-center gap-1.5 shadow-sm';
-        if (icon) icon.textContent = '??';
+        if (icon) icon.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>';
         if (lbl) lbl.textContent = 'Sign In';
         if (outView) outView.classList.remove('hidden');
         if (inView) inView.classList.add('hidden');
@@ -4721,10 +4801,10 @@
         if (error) throw error;
         authState.lastSyncedAt = new Date();
         renderAuthUI();
-        if (showFeedback) showToast('Progress synced to cloud!', '??');
+        if (showFeedback) showToast('Progress synced to cloud!', '!');
       } catch (err) {
         console.error('Cloud sync push error:', err);
-        if (showFeedback) showToast('Cloud sync failed ? check console.', '??');
+        if (showFeedback) showToast('Cloud sync failed ? check console.', '!');
       }
     }
 
@@ -4750,7 +4830,7 @@
         await pushCloudProgress(showFeedback);
       } catch (err) {
         console.error('Cloud sync pull error:', err);
-        if (showFeedback) showToast('Could not load cloud progress.', '??');
+        if (showFeedback) showToast('Could not load cloud progress.', '!');
       } finally {
         authState.pullInFlight = false;
       }
@@ -4793,7 +4873,7 @@
           msg.textContent = err && err.message ? err.message : 'Could not send Magic Link. Please try again.';
         }
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '?? Send Magic Link'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Magic Link'; }
       }
     }
 
@@ -4806,9 +4886,9 @@
         authState.lastSyncedAt = null;
         renderAuthUI();
         closeAuthModal();
-        showToast('Signed out. Local progress remains on this device.', '??');
+        showToast('Signed out. Local progress remains on this device.', '!');
       } catch {
-        showToast('Sign-out failed. Please retry.', '??');
+        showToast('Sign-out failed. Please retry.', '!');
       }
     }
 
@@ -4836,7 +4916,7 @@
           }
           if (event === 'SIGNED_IN') {
             closeAuthModal();
-            showToast(`Signed in as ${authState.user.email}`, '??');
+            showToast(`Signed in as ${authState.user.email}`, '!');
           }
         }
       });
