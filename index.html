@@ -2720,26 +2720,34 @@
       const vKey = `${lang}-${level}-vocab`;
       const gKey = `${lang}-${level}-grammar`;
 
-      // Load Vocabulary
+      // Load Vocabulary (instant fast-path if full deck is embedded inside index.html)
       if (!DECK_CACHE.has(vKey)) {
-        try {
-          const res = await fetch(`./data/${lang}/${level.toLowerCase()}.json`, { cache: 'no-cache' });
-          if (!res.ok) throw new Error('404');
-          const json = await res.json();
-          const arr = Array.isArray(json) ? json : (Array.isArray(json.words) ? json.words : []);
-          if (arr.length === 0) throw new Error('Empty');
+        const embedded = (STARTER_VOCAB[lang] && STARTER_VOCAB[lang][level]) ? STARTER_VOCAB[lang][level] : [];
+        if (embedded.length >= 50) {
           DECK_CACHE.set(vKey, {
             source: 'external',
-            meta: json.meta || {},
-            items: arr.map((item, i) => normalizeVocabItem(item, lang, level, i))
+            meta: { embedded: true },
+            items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
           });
-        } catch {
-          const starter = (STARTER_VOCAB[lang] && STARTER_VOCAB[lang][level]) ? STARTER_VOCAB[lang][level] : [];
-          DECK_CACHE.set(vKey, {
-            source: 'starter',
-            meta: {},
-            items: starter.map((item, i) => normalizeVocabItem(item, lang, level, i))
-          });
+        } else {
+          try {
+            const res = await fetch(`./data/${lang}/${level.toLowerCase()}.json`, { cache: 'no-cache' });
+            if (!res.ok) throw new Error('404');
+            const json = await res.json();
+            const arr = Array.isArray(json) ? json : (Array.isArray(json.words) ? json.words : []);
+            if (arr.length === 0) throw new Error('Empty');
+            DECK_CACHE.set(vKey, {
+              source: 'external',
+              meta: json.meta || {},
+              items: arr.map((item, i) => normalizeVocabItem(item, lang, level, i))
+            });
+          } catch {
+            DECK_CACHE.set(vKey, {
+              source: 'starter',
+              meta: {},
+              items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
+            });
+          }
         }
       }
 
