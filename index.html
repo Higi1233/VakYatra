@@ -375,15 +375,13 @@
       <!-- CEFR A1-C2 Selector (Always 1 clean row on mobile & desktop) -->
       <div id="cefrStrip" class="grid grid-cols-6 gap-1 sm:gap-2"></div>
 
-      <!-- 7 Study Mode Tabs -->
+      <!-- 5 Study Mode Tabs (Vocab, Quiz, Script, Grammar, Classics) -->
       <div class="flex overflow-x-auto no-scrollbar snap-x gap-1 sm:gap-1.5 p-1 sm:p-1.5 bg-ivory dark:bg-slate-900/80 rounded-2xl border border-editorialBorder dark:border-slate-700" role="tablist">
-        <button onclick="setTab('vocab')" id="tab-vocab" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Vocabulary</button>
-        <button onclick="setTab('grammar')" id="tab-grammar" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Grammar</button>
-        <button onclick="setTab('lessonVideo')" id="tab-lessonVideo" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Lessons</button>
-        <button onclick="setTab('grammarVideo')" id="tab-grammarVideo" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Visuals</button>
-        <button onclick="setTab('quiz')" id="tab-quiz" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Quiz</button>
-        <button onclick="setTab('script')" id="tab-script" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Script</button>
-        <button onclick="setTab('classics')" id="tab-classics" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Classics <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">C2</span></button>
+        <button type="button" onclick="setTab('vocab')" id="tab-vocab" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Vocabulary</button>
+        <button type="button" onclick="setTab('quiz')" id="tab-quiz" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Quiz</button>
+        <button type="button" onclick="setTab('script')" id="tab-script" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Script</button>
+        <button type="button" onclick="setTab('grammar')" id="tab-grammar" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Grammar</button>
+        <button type="button" onclick="setTab('classics')" id="tab-classics" class="mode-tab snap-start shrink-0 sm:flex-1 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">Classics <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">C2</span></button>
       </div>
     </section>
 
@@ -546,6 +544,20 @@
         Send
       </button>
     </form>
+  </div>
+
+  <!-- ==================== MODAL: ERROR LOG ==================== -->
+  <div id="errorLogModal" onclick="if(event.target===this) closeErrorLogModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
+        <div>
+          <h3 class="font-serif text-2xl text-slate-900 dark:text-white leading-none">Retention Error Log</h3>
+          <p id="errorLogSub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Missed words scheduled for Day +1 and Day +3 verification.</p>
+        </div>
+        <button type="button" onclick="closeErrorLogModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">✕</button>
+      </div>
+      <div id="errorLogBody" class="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
   </div>
 
   <!-- ==================== TOAST ==================== -->
@@ -3092,7 +3104,9 @@
           if (m.theme === 'dark' || m.theme === 'light') state.theme = m.theme;
           if (m.cardDirection === 'en-script' || m.cardDirection === 'script-en') state.cardDirection = m.cardDirection;
           if (typeof m.xp === 'number') state.xp = m.xp;
-          if (typeof m.streak === 'number') state.streak = m.streak;
+          if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered);
+          if (typeof m.streak === 'number') if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered);
+ state.streak = m.streak;
           if (typeof m.todayCount === 'number') state.todayCount = m.todayCount;
           if (typeof m.lastStudyDate === 'string') state.lastStudyDate = m.lastStudyDate;
           if (m.youtubeLinks && typeof m.youtubeLinks === 'object') state.youtubeLinks = m.youtubeLinks;
@@ -3142,7 +3156,7 @@
           theme: state.theme,
           cardDirection: state.cardDirection,
           xp: state.xp,
-          streak: state.streak,
+          streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered,
           todayCount: state.todayCount,
           lastStudyDate: state.lastStudyDate,
           youtubeLinks: state.youtubeLinks,
@@ -4673,7 +4687,7 @@
     }
 
     function exportProgressJSON() {
-      const payload = { version: 2, exportedAt: new Date().toISOString(), srs: srsStore, meta: { xp: state.xp, streak: state.streak, youtubeLinks: state.youtubeLinks, completedVideos: state.completedVideos, completedClassics: state.completedClassics } };
+      const payload = { version: 2, exportedAt: new Date().toISOString(), srs: srsStore, meta: { xp: state.xp, streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered, youtubeLinks: state.youtubeLinks, completedVideos: state.completedVideos, completedClassics: state.completedClassics } };
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4692,6 +4706,7 @@
           if (data.srs && typeof data.srs === 'object') { srsStore = data.srs; saveSRS(); }
           if (data.meta && typeof data.meta === 'object') {
             if (typeof data.meta.xp === 'number') state.xp = data.meta.xp;
+            if (meta && meta.langStats && typeof mergeLangStats === 'function') mergeLangStats(meta.langStats); if (meta.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(meta.retentionState); if (meta.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(meta.grammarMastered);
             if (typeof data.meta.streak === 'number') state.streak = data.meta.streak;
             if (data.meta.youtubeLinks && typeof data.meta.youtubeLinks === 'object') state.youtubeLinks = data.meta.youtubeLinks;
             if (data.meta.completedVideos && typeof data.meta.completedVideos === 'object') state.completedVideos = data.meta.completedVideos;
@@ -4782,6 +4797,7 @@
       if (e.key === 'Escape') {
         if (typeof closeMobileMenu === 'function') closeMobileMenu();
         if (typeof closeChatDrawer === 'function') closeChatDrawer();
+        if (typeof closeErrorLogModal === 'function') closeErrorLogModal();
         closeLangMenu();
         closeDataModal();
         closeAuthModal();
@@ -4902,7 +4918,7 @@
         srs: srsStore,
         meta: {
           xp: state.xp,
-          streak: state.streak,
+          streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered,
           todayCount: state.todayCount,
           lastStudyDate: state.lastStudyDate,
           youtubeLinks: state.youtubeLinks,
@@ -4926,6 +4942,7 @@
       if (cloud.meta && typeof cloud.meta === 'object') {
         const cm = cloud.meta;
         if (typeof cm.xp === 'number') state.xp = Math.max(state.xp || 0, cm.xp);
+        if (cm && cm.langStats && typeof mergeLangStats === 'function') mergeLangStats(cm.langStats); if (cm.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(cm.retentionState); if (cm.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(cm.grammarMastered);
         if (typeof cm.streak === 'number') state.streak = Math.max(state.streak || 1, cm.streak);
         if (typeof cm.lastStudyDate === 'string' && cm.lastStudyDate) {
           if (!state.lastStudyDate || cm.lastStudyDate > state.lastStudyDate) {
@@ -5106,6 +5123,171 @@
     // Boot
     window.onload = () => {
       loadPersistence();
+
+    // =========================================================================
+    // VAKYATRA_PHASE1_LANG_ISOLATION
+    // =========================================================================
+    (() => {
+      const LANG_STATS_KEY = 'vakyatra_lang_stats_v1';
+      let _syncGuardUntil = 0;
+
+      function getLocalDateKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function detectDominantLang() {
+        const counts = {};
+        Object.keys(srsStore || {}).forEach(k => {
+          const lid = k.split('-')[0];
+          if (lid) counts[lid] = (counts[lid] || 0) + 1;
+        });
+        let best = null, bestN = 0;
+        for (const [lid, n] of Object.entries(counts)) {
+          if (n > bestN) { best = lid; bestN = n; }
+        }
+        return best || state.langId || 'hi';
+      }
+
+      function readSavedLangStats() {
+        try {
+          const raw = localStorage.getItem(LANG_STATS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch {}
+        return {};
+      }
+
+      function writeSavedLangStats() {
+        try {
+          localStorage.setItem(LANG_STATS_KEY, JSON.stringify(state.langStats || {}));
+        } catch {}
+      }
+
+      function ensureLangStat(langId) {
+        const lid = langId || state.langId || 'hi';
+        const today = getLocalDateKey();
+        if (!state.langStats || typeof state.langStats !== 'object') state.langStats = {};
+        if (!state.langStats[lid] || typeof state.langStats[lid] !== 'object') {
+          state.langStats[lid] = { xp: 0, todayCount: 0, todayDate: today };
+        }
+        const st = state.langStats[lid];
+        if (st.todayDate !== today) {
+          st.todayDate = today;
+          st.todayCount = 0;
+        }
+        return st;
+      }
+
+      // Capture legacy global values BEFORE attaching per-language accessors
+      const legacyXP = Number(state.xp) || 0;
+      const legacyToday = Number(state.todayCount) || 0;
+
+      state.langStats = readSavedLangStats();
+
+      // One-time seamless migration: credit existing global XP & daily count to the studied language (e.g., Hindi)
+      if (Object.keys(state.langStats).length === 0 && (legacyXP > 0 || legacyToday > 0)) {
+        const ownerLang = detectDominantLang();
+        state.langStats[ownerLang] = {
+          xp: legacyXP,
+          todayCount: legacyToday,
+          todayDate: getLocalDateKey(),
+        };
+        writeSavedLangStats();
+      }
+
+      // Attach per-language getters/setters on state.xp & state.todayCount (state.streak stays global!)
+      Object.defineProperty(state, 'xp', {
+        enumerable: true,
+        configurable: true,
+        get() { return ensureLangStat(state.langId).xp; },
+        set(val) {
+          const st = ensureLangStat(state.langId);
+          const n = Math.max(0, Number(val) || 0);
+          if (Date.now() < _syncGuardUntil && n < st.xp) return;
+          st.xp = n;
+          writeSavedLangStats();
+        }
+      });
+
+      Object.defineProperty(state, 'todayCount', {
+        enumerable: true,
+        configurable: true,
+        get() { return ensureLangStat(state.langId).todayCount; },
+        set(val) {
+          const st = ensureLangStat(state.langId);
+          const n = Math.max(0, Number(val) || 0);
+          if (Date.now() < _syncGuardUntil && n < st.todayCount) return;
+          st.todayCount = n;
+          st.todayDate = getLocalDateKey();
+          writeSavedLangStats();
+        }
+      });
+
+      window.mergeLangStats = function(incoming) {
+        if (!incoming || typeof incoming !== 'object') return;
+        const today = getLocalDateKey();
+        _syncGuardUntil = Date.now() + 80;
+        for (const [lid, rec] of Object.entries(incoming)) {
+          if (!rec || typeof rec !== 'object') continue;
+          const cur = ensureLangStat(lid);
+          cur.xp = Math.max(cur.xp || 0, Number(rec.xp) || 0);
+          if (rec.todayDate === today) {
+            cur.todayCount = Math.max(cur.todayCount || 0, Number(rec.todayCount) || 0);
+            cur.todayDate = today;
+          }
+        }
+        writeSavedLangStats();
+        if (typeof renderMetrics === 'function') renderMetrics();
+      };
+
+      // Strictly language-exclusive Due & Mastered counts (consistent with A1-C2 stars)
+      window.countSRSStats = function(langId = state.langId) {
+        const prefix = `${langId || state.langId}-`;
+        let due = 0;
+        for (const id of Object.keys(srsStore || {})) {
+          if (!id.startsWith(prefix)) continue;
+          if (getCardStatus(id) === 'DUE') due++;
+        }
+        const mastered = countMasteredPrefix(prefix);
+        return { due, mastered };
+      };
+
+      // Keep local langStats in sync on every saveMeta
+      if (typeof saveMeta === 'function') {
+        const _origSaveMeta = saveMeta;
+        window.saveMeta = function(...args) {
+          writeSavedLangStats();
+          return _origSaveMeta.apply(this, args);
+        };
+      }
+
+      // Immediately refresh metrics when switching languages (zero stale flash)
+      if (typeof selectLanguage === 'function') {
+        const _origSelectLanguage = selectLanguage;
+        window.selectLanguage = function(langId, ...rest) {
+          const out = _origSelectLanguage.call(this, langId, ...rest);
+          renderMetrics();
+          return out;
+        };
+      }
+
+      // Redirect removed video tabs cleanly to Grammar
+      const REMOVED_TABS = new Set(['lessonVideo', 'grammarVideo']);
+      if (REMOVED_TABS.has(state.activeTab)) {
+        state.activeTab = 'grammar';
+      }
+      if (typeof setTab === 'function') {
+        const _origSetTab = setTab;
+        window.setTab = function(tab, ...rest) {
+          const cleanTab = REMOVED_TABS.has(tab) ? 'grammar' : tab;
+          return _origSetTab.call(this, cleanTab, ...rest);
+        };
+      }
+    })();
+
   
     // =========================================================================
     // VAKYATRA_PRODUCTION_UPGRADE_V1
@@ -6863,7 +7045,1186 @@
     })();
 
     initVoices();
-      switchAndRender();
+      
+    // =========================================================================
+    // VAKYATRA_PHASE2_RETENTION_GATE
+    // =========================================================================
+    (() => {
+      const RETENTION_KEY = 'vakyatra_retention_v1';
+      const CHECKPOINT_CARDS = 25;
+      const CHECKPOINT_QUESTIONS = 30;
+
+      function getLocalDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() + offsetDays);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDaysToDateStr(baseStr, days) {
+        const parts = String(baseStr || getLocalDateStr()).split('-').map(Number);
+        const d = (parts.length === 3 && !parts.some(isNaN))
+          ? new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0)
+          : new Date();
+        d.setDate(d.getDate() + days);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function loadRetentionState() {
+        try {
+          const raw = localStorage.getItem(RETENTION_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              return {
+                checkpoints: (p.checkpoints && typeof p.checkpoints === 'object') ? p.checkpoints : {},
+                errorLog: (p.errorLog && typeof p.errorLog === 'object') ? p.errorLog : {}
+              };
+            }
+          }
+        } catch {}
+        return { checkpoints: {}, errorLog: {} };
+      }
+
+      state.retentionState = loadRetentionState();
+
+      function saveRetentionState(triggerCloud = true) {
+        try {
+          localStorage.setItem(RETENTION_KEY, JSON.stringify(state.retentionState));
+        } catch {}
+        if (triggerCloud && typeof saveMeta === 'function') {
+          saveMeta();
+        }
+      }
+
+      function getCheckpointBucket(langId = state.langId, level = state.level) {
+        const key = `${langId}-${level}`;
+        if (!state.retentionState.checkpoints[key]) {
+          state.retentionState.checkpoints[key] = { studiedIds: [], completedCount: 0, lastAt: null };
+        }
+        const b = state.retentionState.checkpoints[key];
+        if (!Array.isArray(b.studiedIds)) b.studiedIds = [];
+        return b;
+      }
+
+      function getCheckpointTarget() {
+        const deck = typeof getActiveVocabDeck === 'function' ? getActiveVocabDeck() : { items: [] };
+        const total = (deck && deck.items) ? deck.items.length : CHECKPOINT_CARDS;
+        return Math.max(5, Math.min(CHECKPOINT_CARDS, total));
+      }
+
+      function getLangErrorEntries(langId = state.langId) {
+        const log = state.retentionState.errorLog || {};
+        return Object.values(log).filter(e => e && e.lang === langId);
+      }
+
+      function getDueErrorEntries(langId = state.langId) {
+        const today = getLocalDateStr(0);
+        return getLangErrorEntries(langId)
+          .filter(e => !e.resolved && e.nextDueDate && e.nextDueDate <= today)
+          .sort((a, b) => (b.misses || 1) - (a.misses || 1));
+      }
+
+      function getActiveErrorEntries(langId = state.langId) {
+        return getLangErrorEntries(langId)
+          .filter(e => !e.resolved)
+          .sort((a, b) => (a.nextDueDate || '').localeCompare(b.nextDueDate || ''));
+      }
+
+      function recordErrorLogItem(item, modeUsed = 'script-en') {
+        if (!item || !item.id || !item.word) return;
+        const today = getLocalDateStr(0);
+        const tomorrow = getLocalDateStr(1);
+        const existing = state.retentionState.errorLog[item.id];
+        state.retentionState.errorLog[item.id] = {
+          id: item.id,
+          lang: item.lang || item.id.split('-')[0] || state.langId,
+          level: item.level || item.id.split('-')[1] || state.level,
+          word: item.word,
+          roman: item.roman || '',
+          meaning: item.meaning || '',
+          example: item.example || '',
+          exampleMeaning: item.exampleMeaning || '',
+          misses: (existing ? (existing.misses || 0) : 0) + 1,
+          streak: 0,
+          resolved: false,
+          lastMissDate: today,
+          nextDueDate: tomorrow,
+          lastMode: modeUsed || 'script-en'
+        };
+        saveRetentionState(true);
+      }
+
+      function markErrorEntryPassed(cardId, isScheduledDue) {
+        const rec = state.retentionState.errorLog[cardId];
+        if (!rec || rec.resolved) return null;
+        // Same-day extra practice reinforces memory without bypassing tomorrow's scheduled retest
+        if (!isScheduledDue) return 'practiced';
+        const today = getLocalDateStr(0);
+        rec.streak = (rec.streak || 0) + 1;
+        if (rec.streak >= 2) {
+          rec.resolved = true;
+          rec.nextDueDate = '';
+          saveRetentionState(true);
+          return 'graduated';
+        } else {
+          rec.nextDueDate = addDaysToDateStr(today, 3);
+          saveRetentionState(true);
+          return 'scheduled_d3';
+        }
+      }
+
+      window.mergeRetentionState = function(incoming) {
+        if (!incoming || typeof incoming !== 'object') return;
+        if (incoming.checkpoints && typeof incoming.checkpoints === 'object') {
+          for (const [k, v] of Object.entries(incoming.checkpoints)) {
+            if (!v || typeof v !== 'object') continue;
+            const cur = state.retentionState.checkpoints[k] || { studiedIds: [], completedCount: 0, lastAt: null };
+            const incCount = Number(v.completedCount) || 0;
+            const curCount = Number(cur.completedCount) || 0;
+            if (incCount > curCount) {
+              state.retentionState.checkpoints[k] = {
+                studiedIds: Array.isArray(v.studiedIds) ? [...new Set(v.studiedIds)] : [],
+                completedCount: incCount,
+                lastAt: v.lastAt || cur.lastAt
+              };
+            } else if (incCount === curCount) {
+              const mergedIds = [...new Set([...(cur.studiedIds || []), ...(Array.isArray(v.studiedIds) ? v.studiedIds : [])])];
+              state.retentionState.checkpoints[k] = {
+                studiedIds: mergedIds.slice(0, CHECKPOINT_CARDS),
+                completedCount: curCount,
+                lastAt: v.lastAt || cur.lastAt
+              };
+            }
+          }
+        }
+        if (incoming.errorLog && typeof incoming.errorLog === 'object') {
+          for (const [id, v] of Object.entries(incoming.errorLog)) {
+            if (!v || !v.word) continue;
+            const cur = state.retentionState.errorLog[id];
+            if (!cur) {
+              state.retentionState.errorLog[id] = { ...v };
+            } else {
+              const incMiss = Number(v.misses) || 0;
+              const curMiss = Number(cur.misses) || 0;
+              const incDate = String(v.lastMissDate || '');
+              const curDate = String(cur.lastMissDate || '');
+              if (incMiss > curMiss || incDate > curDate) {
+                state.retentionState.errorLog[id] = { ...cur, ...v };
+              } else if (v.resolved && !cur.resolved && (v.streak || 0) >= 2) {
+                state.retentionState.errorLog[id] = { ...cur, ...v };
+              }
+            }
+          }
+        }
+        saveRetentionState(false);
+      };
+
+      function getGateStatus() {
+        const dueErrors = getDueErrorEntries(state.langId);
+        if (dueErrors.length > 0) {
+          return { gated: true, reason: 'error-retest', dueErrors };
+        }
+        const bucket = getCheckpointBucket(state.langId, state.level);
+        const target = getCheckpointTarget();
+        if (bucket.studiedIds.length >= target) {
+          return { gated: true, reason: 'checkpoint', studiedCount: bucket.studiedIds.length, target };
+        }
+        return { gated: false, reason: null, studiedCount: bucket.studiedIds.length, target, dueErrors: [] };
+      }
+
+      // -----------------------------------------------------------------------
+      // RETENTION QUIZ RUNNER (30-Question Checkpoint & Next-Day Error Retest)
+      // -----------------------------------------------------------------------
+      const rSession = {
+        active: false,
+        kind: 'checkpoint',   // 'checkpoint' | 'error-retest' | 'error-practice'
+        langId: '',
+        level: '',
+        questions: [],
+        mistakeQueue: [],
+        reviewingMistakes: false,
+        idx: 0,
+        initialTotal: 0,
+        correctFirstPass: 0,
+        missedIdsThisRun: new Set(),
+        graduatedCount: 0,
+        scheduledD3Count: 0,
+        xpEarned: 0,
+        combo: 0,
+        bestCombo: 0,
+        answered: false,
+        selectedOpt: null,
+        finished: false,
+        startedAt: 0
+      };
+
+      function makeRetentionQuestion(item, pool, mode) {
+        const hasCloze = mode === 'cloze' && item.example && item.example.includes(item.word);
+        const finalType = hasCloze ? 'cloze' : (mode === 'cloze' ? 'en-script' : mode);
+        const isReverse = finalType === 'en-script' || finalType === 'cloze';
+        const correctVal = isReverse ? item.word : item.meaning;
+
+        const dist = [];
+        const used = new Set([correctVal]);
+        let guard = 0;
+        while (dist.length < 3 && dist.length < pool.length - 1 && guard < 80) {
+          guard++;
+          const cand = pool[Math.floor(Math.random() * pool.length)];
+          const val = isReverse ? cand.word : cand.meaning;
+          if (val && !used.has(val)) { used.add(val); dist.push(val); }
+        }
+        return {
+          type: finalType,
+          id: item.id,
+          lang: item.lang || state.langId,
+          level: item.level || state.level,
+          word: item.word,
+          roman: item.roman || '',
+          meaning: item.meaning || '',
+          example: item.example || '',
+          exampleMeaning: item.exampleMeaning || '',
+          clozeText: hasCloze ? item.example.replace(item.word, '______') : '',
+          correct: correctVal,
+          options: shuffleArray([correctVal, ...dist]),
+          explain: `${item.word} (${item.roman || ''}) = ${item.meaning}`,
+          isScheduledDue: Boolean(item._isScheduledDue)
+        };
+      }
+
+      window.startRetentionCheckpoint = function() {
+        const deck = getActiveVocabDeck().items || [];
+        if (!deck.length) { showToast('No words loaded for this level.', '⚠️'); return; }
+        const bucket = getCheckpointBucket(state.langId, state.level);
+        const byId = new Map(deck.map(it => [it.id, it]));
+
+        let coreItems = bucket.studiedIds.map(id => byId.get(id)).filter(Boolean);
+        // Backfill from current study set / deck if user triggered early or deck refreshed
+        if (coreItems.length < Math.min(CHECKPOINT_CARDS, deck.length)) {
+          const seen = new Set(coreItems.map(c => c.id));
+          const fallback = getCurrentStudySet(getFilteredVocab()).setItems || deck;
+          for (const it of [...fallback, ...deck]) {
+            if (!seen.has(it.id)) {
+              seen.add(it.id);
+              coreItems.push(it);
+              if (coreItems.length >= Math.min(CHECKPOINT_CARDS, deck.length)) break;
+            }
+          }
+        }
+
+        const primaryModes = ['script-en', 'en-script', 'audio-en', 'cloze'];
+        const qs = [];
+        coreItems.forEach((it, i) => {
+          const mode = primaryModes[i % primaryModes.length];
+          qs.push(makeRetentionQuestion(it, deck, mode));
+        });
+
+        // Fill up to 30 questions with opposite-angle reinforcement on hardest/lowest-ease words
+        const targetTotal = Math.min(CHECKPOINT_QUESTIONS, Math.max(qs.length, deck.length * 2));
+        const rankedHard = [...coreItems].sort((a, b) => {
+          const eA = (srsStore[a.id] ? srsStore[a.id][0] : 250) - ((state.retentionState.errorLog[a.id]?.misses || 0) * 40);
+          const eB = (srsStore[b.id] ? srsStore[b.id][0] : 250) - ((state.retentionState.errorLog[b.id]?.misses || 0) * 40);
+          return eA - eB;
+        });
+
+        let extraIdx = 0;
+        while (qs.length < targetTotal && rankedHard.length > 0) {
+          const pick = rankedHard[extraIdx % rankedHard.length];
+          const altMode = extraIdx % 2 === 0 ? 'en-script' : 'audio-en';
+          qs.push(makeRetentionQuestion(pick, deck, altMode));
+          extraIdx++;
+        }
+
+        rSession.active = true;
+        rSession.kind = 'checkpoint';
+        rSession.langId = state.langId;
+        rSession.level = state.level;
+        rSession.questions = shuffleArray(qs);
+        rSession.mistakeQueue = [];
+        rSession.reviewingMistakes = false;
+        rSession.idx = 0;
+        rSession.initialTotal = rSession.questions.length;
+        rSession.correctFirstPass = 0;
+        rSession.missedIdsThisRun = new Set();
+        rSession.graduatedCount = 0;
+        rSession.scheduledD3Count = 0;
+        rSession.xpEarned = 0;
+        rSession.combo = 0;
+        rSession.bestCombo = 0;
+        rSession.answered = false;
+        rSession.selectedOpt = null;
+        rSession.finished = false;
+        rSession.startedAt = Date.now();
+
+        closeErrorLogModal();
+        setTab('quiz');
+        const firstQ = rSession.questions[0];
+        if (firstQ && firstQ.type === 'audio-en') setTimeout(() => speakText(firstQ.word), 200);
+      };
+
+      window.startErrorRetest = function(practiceAll = false) {
+        const entries = practiceAll ? getActiveErrorEntries(state.langId) : getDueErrorEntries(state.langId);
+        if (!entries.length) {
+          showToast('No missed words due right now!', '✅');
+          return;
+        }
+        const deck = getActiveVocabDeck().items || [];
+        const today = getLocalDateStr(0);
+        const pool = [...deck, ...entries];
+        const qs = entries.map(e => {
+          const isDue = !e.resolved && e.nextDueDate && e.nextDueDate <= today;
+          // Target the exact weak angle they missed, defaulting to Active Recall for tougher reinforcement
+          const angle = e.lastMode || 'en-script';
+          return makeRetentionQuestion({ ...e, _isScheduledDue: isDue }, pool, angle);
+        });
+
+        rSession.active = true;
+        rSession.kind = practiceAll ? 'error-practice' : 'error-retest';
+        rSession.langId = state.langId;
+        rSession.level = state.level;
+        rSession.questions = shuffleArray(qs);
+        rSession.mistakeQueue = [];
+        rSession.reviewingMistakes = false;
+        rSession.idx = 0;
+        rSession.initialTotal = rSession.questions.length;
+        rSession.correctFirstPass = 0;
+        rSession.missedIdsThisRun = new Set();
+        rSession.graduatedCount = 0;
+        rSession.scheduledD3Count = 0;
+        rSession.xpEarned = 0;
+        rSession.combo = 0;
+        rSession.bestCombo = 0;
+        rSession.answered = false;
+        rSession.selectedOpt = null;
+        rSession.finished = false;
+        rSession.startedAt = Date.now();
+
+        closeErrorLogModal();
+        setTab('quiz');
+        const firstQ = rSession.questions[0];
+        if (firstQ && firstQ.type === 'audio-en') setTimeout(() => speakText(firstQ.word), 200);
+      };
+
+      window.exitRetentionQuiz = function() {
+        rSession.active = false;
+        setTab('vocab');
+      };
+
+      window.answerRetentionQ = function(optIdx) {
+        if (!rSession.active || rSession.answered) return;
+        const q = rSession.questions[rSession.idx];
+        if (!q) return;
+        rSession.answered = true;
+        rSession.selectedOpt = optIdx;
+        const ok = q.options[optIdx] === q.correct;
+
+        if (ok) {
+          if (!rSession.reviewingMistakes) rSession.correctFirstPass++;
+          rSession.combo++;
+          rSession.bestCombo = Math.max(rSession.bestCombo, rSession.combo);
+          const gain = rSession.reviewingMistakes ? 5 : (12 + (rSession.combo >= 3 ? 4 : 0));
+          rSession.xpEarned += gain;
+          state.xp += gain;
+          state.todayCount += 1;
+          saveMeta();
+          renderMetrics();
+          if (typeof playSfx === 'function') playSfx('correct');
+          if (q.word) setTimeout(() => speakText(q.word), 110);
+
+          // Graduate / advance Error Log items only on a clean first-pass recall
+          if (!rSession.reviewingMistakes && (rSession.kind === 'error-retest' || rSession.kind === 'error-practice')) {
+            const outcome = markErrorEntryPassed(q.id, q.isScheduledDue);
+            if (outcome === 'graduated') rSession.graduatedCount++;
+            else if (outcome === 'scheduled_d3') rSession.scheduledD3Count++;
+          }
+        } else {
+          rSession.combo = 0;
+          rSession.missedIdsThisRun.add(q.id);
+          recordErrorLogItem(q, q.type);
+          if (typeof playSfx === 'function') playSfx('wrong');
+          if (!rSession.mistakeQueue.some(m => m.id === q.id)) {
+            rSession.mistakeQueue.push({ ...q, options: shuffleArray([...q.options]) });
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      window.nextRetentionQ = function() {
+        if (!rSession.active) return;
+        if (rSession.idx + 1 >= rSession.questions.length) {
+          if (rSession.mistakeQueue.length > 0) {
+            rSession.reviewingMistakes = true;
+            rSession.questions = rSession.mistakeQueue;
+            rSession.mistakeQueue = [];
+            rSession.idx = 0;
+            rSession.answered = false;
+            rSession.selectedOpt = null;
+            showToast('Locking in your missed words!', '🔁');
+          } else {
+            rSession.finished = true;
+            if (rSession.kind === 'checkpoint') {
+              const bucket = getCheckpointBucket(rSession.langId, rSession.level);
+              bucket.studiedIds = [];
+              bucket.completedCount = (bucket.completedCount || 0) + 1;
+              bucket.lastAt = new Date().toISOString();
+              saveRetentionState(false);
+              rSession.xpEarned += 50;
+              state.xp += 50;
+              saveMeta();
+              renderMetrics();
+            } else {
+              rSession.xpEarned += 20;
+              state.xp += 20;
+              saveMeta();
+              renderMetrics();
+            }
+            if (typeof playSfx === 'function') playSfx('victory');
+          }
+        } else {
+          rSession.idx++;
+          rSession.answered = false;
+          rSession.selectedOpt = null;
+        }
+        renderWorkspace(true);
+        const curQ = rSession.questions[rSession.idx];
+        if (!rSession.finished && curQ && curQ.type === 'audio-en') {
+          setTimeout(() => speakText(curQ.word), 180);
+        }
+      };
+
+      function renderRetentionQuizScreen(container) {
+        const langObj = LANGUAGES.find(l => l.id === rSession.langId) || { name: rSession.langId.toUpperCase() };
+        const isCheckpoint = rSession.kind === 'checkpoint';
+        const titleLabel = isCheckpoint
+          ? `${langObj.name} ${rSession.level} · 30-Question Checkpoint`
+          : (rSession.kind === 'error-retest' ? `${langObj.name} · Next-Day Error Retest` : `${langObj.name} · Error Log Practice`);
+
+        if (rSession.finished) {
+          const elapsedSec = Math.max(1, Math.round((Date.now() - rSession.startedAt) / 1000));
+          const mins = Math.floor(elapsedSec / 60);
+          const secs = String(elapsedSec % 60).padStart(2, '0');
+          const acc = Math.round((rSession.correctFirstPass / Math.max(1, rSession.initialTotal)) * 100);
+          const missedCount = rSession.missedIdsThisRun.size;
+          container.innerHTML = `
+            <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-7 sm:p-9 text-center space-y-5 shadow-xl duo-pop">
+              <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-emerald-50 dark:bg-emerald-900/30 border-2 border-emerald-300 dark:border-emerald-700 text-5xl">🛡️</div>
+              <div class="space-y-1">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${escapeHTML(titleLabel)}</div>
+                <h3 class="font-serif text-3xl text-slate-900 dark:text-white">${isCheckpoint ? 'Next 25 Cards Unlocked!' : 'Error Retest Complete!'}</h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+                  ${missedCount > 0
+                    ? `${missedCount} missed word${missedCount > 1 ? 's were' : ' was'} saved to your Error Log and will be retested tomorrow.`
+                    : 'Zero errors logged — your memory trace is rock solid.'}
+                </p>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-900/25 border border-emerald-200 dark:border-emerald-800">
+                  <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Accuracy</div>
+                  <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">${acc}%</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800">
+                  <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">XP Earned</div>
+                  <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400">+${rSession.xpEarned}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-sky-50 dark:bg-sky-900/25 border border-sky-200 dark:border-sky-800">
+                  <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">Time</div>
+                  <div class="text-xl font-extrabold text-sky-600 dark:text-sky-400">${mins}:${secs}</div>
+                </div>
+              </div>
+              ${(rSession.graduatedCount > 0 || rSession.scheduledD3Count > 0) ? `
+                <div class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl px-4 py-2.5 border border-indigo-200 dark:border-indigo-800">
+                  ${rSession.graduatedCount > 0 ? `🎓 ${rSession.graduatedCount} graduated out of Error Log · ` : ''}
+                  ${rSession.scheduledD3Count > 0 ? `📅 ${rSession.scheduledD3Count} promoted to Day +3 final check` : ''}
+                </div>
+              ` : ''}
+              <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                <button type="button" onclick="exitRetentionQuiz()" class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">Back to Vocabulary →</button>
+                <button type="button" onclick="openErrorLogModal()" class="duo-btn px-4 py-3 rounded-2xl bg-ivory dark:bg-slate-700 border-editorialBorder dark:border-slate-600 text-xs font-bold">View Error Log</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const q = rSession.questions[rSession.idx];
+        const isCorrect = rSession.answered && q.options[rSession.selectedOpt] === q.correct;
+        const isReverse = q.type === 'en-script' || q.type === 'cloze';
+        const isAudio = q.type === 'audio-en';
+        const isCloze = q.type === 'cloze';
+        const pct = Math.min(100, Math.round(((rSession.idx + (rSession.answered ? 1 : 0)) / Math.max(1, rSession.questions.length)) * 100));
+        const badge = isAudio ? '🔊 Listening Recall' : isCloze ? '✍️ Sentence Cloze' : isReverse ? '🧠 Active Recall' : '📖 Meaning Check';
+        const missRec = state.retentionState.errorLog[q.id];
+
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <!-- Header HUD -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-editorialBorder dark:border-slate-700 px-4 py-3 shadow-sm space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                <span class="text-royal dark:text-amber-400 truncate">${escapeHTML(titleLabel)}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${rSession.combo >= 3 ? `<span class="text-saffron dark:text-amber-400">🔥 ${rSession.combo}x</span>` : ''}
+                  <span class="text-slate-500">${rSession.reviewingMistakes ? '🔁 Mistake Pass' : `${rSession.idx + 1} / ${rSession.questions.length}`}</span>
+                  <button type="button" onclick="exitRetentionQuiz()" class="px-2 py-0.5 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-[10px] font-bold text-slate-500 hover:text-rose-500">Pause</button>
+                </div>
+              </div>
+              <div class="w-full h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${rSession.reviewingMistakes ? 'bg-amber-500' : 'bg-gradient-to-r from-royal to-emerald-500'}" style="width: ${Math.max(5, pct)}%"></div>
+              </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-6 shadow-lg">
+              <div class="text-center space-y-3">
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${badge}</span>
+                  ${missRec && missRec.misses >= 3 ? `<span class="text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300">Stubborn Leech · ${missRec.misses} misses</span>` : ''}
+                </div>
+                ${isAudio ? `
+                  <div class="flex items-center justify-center gap-3 pt-1">
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${rSession.langId}', 1.0)"
+                      class="duo-btn px-7 py-5 rounded-3xl bg-sky-500 hover:bg-sky-400 border-sky-700 text-white font-extrabold text-lg shadow-md flex items-center gap-2">
+                      <span>🔊</span><span>Play Audio</span>
+                    </button>
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${rSession.langId}', 0.65)"
+                      class="duo-btn px-4 py-5 rounded-3xl bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-base">🐢</button>
+                  </div>
+                ` : isCloze ? `
+                  <div class="bg-ivory dark:bg-slate-900 rounded-2xl p-4 border border-editorialBorder dark:border-slate-700 space-y-1.5">
+                    <div class="script-${rSession.langId} text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(q.clozeText)}</div>
+                    ${q.exampleMeaning ? `<div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">"${escapeHTML(q.exampleMeaning)}"</div>` : ''}
+                  </div>
+                ` : isReverse ? `
+                  <div class="font-serif text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">${escapeHTML(q.meaning)}</div>
+                ` : `
+                  <div class="script-${rSession.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(q.word)}</div>
+                  ${state.showTranslit ? `<div class="text-sm sm:text-base font-semibold text-saffron dark:text-amber-400">${escapeHTML(q.roman)}</div>` : ''}
+                  <div class="flex justify-center gap-2">
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${rSession.langId}', 1.0)" class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">🔊 Listen</button>
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${rSession.langId}', 0.65)" class="px-2.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">🐢 Slow</button>
+                  </div>
+                `}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${q.options.map((opt, i) => {
+                  let cls = 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:bg-ivory dark:hover:bg-slate-800 hover:border-sky-400 text-slate-900 dark:text-white';
+                  if (rSession.answered) {
+                    if (opt === q.correct) cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 duo-pop';
+                    else if (i === rSession.selectedOpt) cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 duo-shake';
+                    else cls = 'bg-ivory/40 dark:bg-slate-900/40 border-editorialBorder dark:border-slate-700 opacity-50';
+                  }
+                  return `
+                    <button type="button" onclick="answerRetentionQ(${i})" id="rOpt-${i}" ${rSession.answered ? 'disabled' : ''}
+                      class="duo-btn p-4 rounded-2xl border text-left font-bold ${isReverse ? `script-${rSession.langId} text-xl` : 'text-sm'} flex items-center gap-3 ${cls}">
+                      <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
+                      <span class="leading-snug">${escapeHTML(opt)}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Feedback Bar -->
+            ${rSession.answered ? `
+              <div class="duo-slide-up rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg ${isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700' : 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-700'}">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="font-extrabold text-sm sm:text-base ${isCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                    ${isCorrect ? '✅ Locked In!' : '❌ Logged for Tomorrow’s Retest'}
+                  </div>
+                  <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(q.explain)}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${!isCorrect ? `<button type="button" onclick="askVakGuruAbout('Give me a memorable mnemonic trick to remember the ${escapeJS(langObj.name)} word ${escapeJS(q.word)} (${escapeJS(q.roman)}) = \\'${escapeJS(q.meaning)}\\'.')" class="px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600">Mnemonic</button>` : ''}
+                  <button type="button" onclick="nextRetentionQ()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white ${isCorrect ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-rose-600 hover:bg-rose-500 border-rose-800'}">
+                    ${rSession.idx + 1 === rSession.questions.length ? (rSession.mistakeQueue.length > 0 ? 'Review Misses →' : 'Finish →') : 'Continue →'}
+                  </button>
+                </div>
+              </div>` : ''}
+          </div>`;
+      }
+
+      // -----------------------------------------------------------------------
+      // ERROR LOG MODAL
+      // -----------------------------------------------------------------------
+      window.openErrorLogModal = function() {
+        const m = document.getElementById('errorLogModal');
+        const sub = document.getElementById('errorLogSub');
+        const body = document.getElementById('errorLogBody');
+        if (!m || !body) return;
+
+        const langObj = LANGUAGES.find(l => l.id === state.langId) || { name: state.langId.toUpperCase() };
+        const due = getDueErrorEntries(state.langId);
+        const active = getActiveErrorEntries(state.langId);
+        const upcoming = active.filter(e => !due.some(d => d.id === e.id));
+        const resolvedCount = getLangErrorEntries(state.langId).filter(e => e.resolved).length;
+
+        if (sub) sub.textContent = `${langObj.name} · ${due.length} due today · ${upcoming.length} upcoming · ${resolvedCount} graduated`;
+
+        const renderRow = (e, isDue) => `
+          <div class="p-3 rounded-2xl border ${isDue ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800' : 'bg-ivory/70 dark:bg-slate-900/60 border-editorialBorder dark:border-slate-700'} flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="script-${e.lang} text-lg font-bold text-slate-900 dark:text-white">${escapeHTML(e.word)}</span>
+                ${e.roman ? `<span class="text-xs font-semibold text-saffron dark:text-amber-400">${escapeHTML(e.roman)}</span>` : ''}
+                ${e.misses >= 3 ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">Leech · ${e.misses}x</span>` : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${e.misses} miss${e.misses > 1 ? 'es' : ''}</span>`}
+              </div>
+              <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHTML(e.meaning)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">
+                ${isDue ? 'Due today' : `Scheduled: ${escapeHTML(e.nextDueDate)}`} · Stage ${e.streak || 0}/2
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="speakText('${escapeJS(e.word)}', '${e.lang}')" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs">🔊</button>
+              <button type="button" onclick="closeErrorLogModal(); askVakGuruAbout('Give me a fast mnemonic for the ${escapeJS(langObj.name)} word ${escapeJS(e.word)} (${escapeJS(e.roman)}) meaning \\'${escapeJS(e.meaning)}\\'.')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-[11px] font-bold">Tip</button>
+            </div>
+          </div>`;
+
+        body.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+            ${due.length > 0
+              ? `<button type="button" onclick="startErrorRetest(false)" class="duo-btn px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 border-rose-800 text-white text-xs font-extrabold">Test ${due.length} Due Today →</button>`
+              : `<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">✅ No errors due today</span>`}
+            ${active.length > 0
+              ? `<button type="button" onclick="startErrorRetest(true)" class="px-3.5 py-2 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron">Practice All (${active.length})</button>`
+              : ''}
+          </div>
+          ${due.length > 0 ? `<div class="space-y-2"><div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Due Today (Required)</div>${due.map(e => renderRow(e, true)).join('')}</div>` : ''}
+          ${upcoming.length > 0 ? `<div class="space-y-2 pt-1"><div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Scheduled Tomorrow / Day +3</div>${upcoming.map(e => renderRow(e, false)).join('')}</div>` : ''}
+          ${active.length === 0 ? `<div class="text-center py-8 space-y-1"><div class="text-3xl">🎯</div><div class="text-sm font-bold text-slate-700 dark:text-slate-200">Clean slate in ${escapeHTML(langObj.name)}!</div><div class="text-xs text-slate-400">Any word you miss in a Quiz or 30-Question Checkpoint will appear here for next-day retesting.</div></div>` : ''}
+        `;
+
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
+      };
+
+      window.closeErrorLogModal = function() {
+        const m = document.getElementById('errorLogModal');
+        if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
+      };
+
+      // Include errorLogModal in modal guard
+      if (typeof isAnyModalOpen === 'function') {
+        const _origIsAnyModalOpen = isAnyModalOpen;
+        window.isAnyModalOpen = function() {
+          const em = document.getElementById('errorLogModal');
+          return _origIsAnyModalOpen() || Boolean(em && !em.classList.contains('hidden'));
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // HOOK INTO VOCABULARY, SRS, QUIZ & NAVIGATION
+      // -----------------------------------------------------------------------
+      function buildRetentionStripHTML() {
+        const bucket = getCheckpointBucket(state.langId, state.level);
+        const target = getCheckpointTarget();
+        const studied = Math.min(target, bucket.studiedIds.length);
+        const pct = Math.round((studied / Math.max(1, target)) * 100);
+        const dueCount = getDueErrorEntries(state.langId).length;
+        const activeErrCount = getActiveErrorEntries(state.langId).length;
+
+        return `
+          <div class="max-w-2xl mx-auto mb-3.5 bg-white dark:bg-slate-800/95 rounded-2xl border ${dueCount > 0 ? 'border-rose-300 dark:border-rose-700' : (studied >= target ? 'border-amber-400 dark:border-amber-600' : 'border-editorialBorder dark:border-slate-700')} px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex-1 min-w-[180px] space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-bold">
+                <span class="text-slate-600 dark:text-slate-300">Retention Checkpoint (${state.level})</span>
+                <span class="${studied >= target ? 'text-saffron dark:text-amber-400' : 'text-royal dark:text-indigo-300'}">${studied} / ${target} cards</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${studied >= target ? 'bg-saffron' : 'bg-royal'}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${studied >= 10 && dueCount === 0 ? `
+                <button type="button" onclick="startRetentionCheckpoint()" class="px-2.5 py-1.5 rounded-xl ${studied >= target ? 'bg-saffron text-white' : 'bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300'} text-[11px] font-extrabold transition">
+                  ${studied >= target ? 'Start 30Q Quiz →' : '30Q Quiz'}
+                </button>
+              ` : ''}
+              <button type="button" onclick="openErrorLogModal()" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition flex items-center gap-1 ${dueCount > 0 ? 'bg-rose-600 border-rose-700 text-white' : 'bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron'}">
+                <span>${dueCount > 0 ? `⚠️ ${dueCount} Due` : `Error Log (${activeErrCount})`}</span>
+              </button>
+            </div>
+          </div>`;
+      }
+
+      // Wrap buildVocabResultsHTML to enforce Anti-Procrastination Gate on Flashcards
+      const _prevBuildVocabResultsHTML = window.buildVocabResultsHTML;
+      window.buildVocabResultsHTML = function(filtered, setItems, totalSets) {
+        const strip = buildRetentionStripHTML();
+        const gate = getGateStatus();
+
+        if (state.vocabView === 'flashcard' && gate.gated) {
+          const langObj = LANGUAGES.find(l => l.id === state.langId) || { name: state.langId.toUpperCase() };
+          if (gate.reason === 'error-retest') {
+            return strip + `
+              <div class="max-w-xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 border-rose-300 dark:border-rose-700 p-6 sm:p-8 text-center space-y-4 shadow-lg duo-pop">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-900/40 text-3xl">🧠</div>
+                <div class="space-y-1">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Next-Day Retention Check</div>
+                  <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">Clear ${gate.dueErrors.length} Missed ${escapeHTML(langObj.name)} Word${gate.dueErrors.length > 1 ? 's' : ''} First</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300 max-w-md mx-auto">Before learning new flashcards today, retest the words you missed previously so they lock into long-term memory.</p>
+                </div>
+                <div class="flex flex-wrap justify-center gap-1.5 py-1">
+                  ${gate.dueErrors.slice(0, 6).map(e => `<span class="script-${e.lang} px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-sm font-bold text-rose-800 dark:text-rose-200">${escapeHTML(e.word)}</span>`).join('')}
+                  ${gate.dueErrors.length > 6 ? `<span class="px-2.5 py-1 rounded-xl bg-ivory dark:bg-slate-900 text-xs font-bold text-slate-500">+${gate.dueErrors.length - 6} more</span>` : ''}
+                </div>
+                <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                  <button type="button" onclick="startErrorRetest(false)" class="duo-btn px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 border-rose-800 text-white text-sm font-extrabold">Start Error Retest (${gate.dueErrors.length}) →</button>
+                  <button type="button" onclick="openErrorLogModal()" class="px-4 py-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold">Inspect List</button>
+                </div>
+              </div>`;
+          } else {
+            return strip + `
+              <div class="max-w-xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 border-amber-400 dark:border-amber-600 p-6 sm:p-8 text-center space-y-4 shadow-lg duo-pop">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-900/40 text-3xl">🛡️</div>
+                <div class="space-y-1">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-saffron dark:text-amber-400">Anti-Procrastination Gate</div>
+                  <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">${gate.studiedCount} Cards Studied — Checkpoint Time!</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300 max-w-md mx-auto">Complete a 30-question multi-angle quiz on your last ${gate.studiedCount} ${escapeHTML(langObj.name)} ${state.level} cards to unlock the next batch. Any misses are logged for tomorrow.</p>
+                </div>
+                <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                  <button type="button" onclick="startRetentionCheckpoint()" class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">Start 30-Question Checkpoint →</button>
+                  <button type="button" onclick="setVocabView('list')" class="px-4 py-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold">Review Word List</button>
+                </div>
+              </div>`;
+          }
+        }
+        return strip + _prevBuildVocabResultsHTML(filtered, setItems, totalSets);
+      };
+
+      // Wrap rateSRS to count unique studied cards & enforce gate against keyboard bypass
+      const _prevRateSRS = window.rateSRS;
+      window.rateSRS = function(cardId, quality) {
+        if (state.activeTab === 'vocab' && state.vocabView === 'flashcard') {
+          const gate = getGateStatus();
+          if (gate.gated) {
+            showToast(gate.reason === 'error-retest' ? 'Clear today’s Error Retest first!' : 'Complete the 30Q Checkpoint to unlock more cards!', '🛡️');
+            renderVocabResultsOnly();
+            return;
+          }
+        }
+        _prevRateSRS(cardId, quality);
+        if (state.activeTab === 'vocab' && cardId) {
+          const bucket = getCheckpointBucket(state.langId, state.level);
+          if (!bucket.studiedIds.includes(cardId)) {
+            bucket.studiedIds.push(cardId);
+            saveRetentionState(false);
+            const target = getCheckpointTarget();
+            if (bucket.studiedIds.length >= target) {
+              showToast(`${target} cards reached! Time for your 30Q Checkpoint.`, '🛡️');
+            }
+          }
+          renderVocabResultsOnly();
+        }
+      };
+
+      // Wrap renderQuizTab to display Retention Runner when active, or show top quick-launch banner
+      const _prevRenderQuizTab = window.renderQuizTab;
+      window.renderQuizTab = function(container) {
+        if (rSession.active) {
+          renderRetentionQuizScreen(container);
+          return;
+        }
+        _prevRenderQuizTab(container);
+        const gate = getGateStatus();
+        const dueCount = getDueErrorEntries(state.langId).length;
+        const bucket = getCheckpointBucket(state.langId, state.level);
+        if ((dueCount > 0 || bucket.studiedIds.length >= 10) && container.firstElementChild) {
+          const banner = document.createElement('div');
+          banner.className = `max-w-2xl mx-auto mb-4 rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2.5 shadow-sm ${dueCount > 0 ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700' : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'}`;
+          banner.innerHTML = dueCount > 0
+            ? `<div class="text-xs font-bold text-rose-800 dark:text-rose-200">⚠️ You have ${dueCount} missed word${dueCount > 1 ? 's' : ''} scheduled for today’s Error Retest.</div>
+               <button type="button" onclick="startErrorRetest(false)" class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Start Error Retest →</button>`
+            : `<div class="text-xs font-bold text-amber-900 dark:text-amber-200">🛡️ Retention Checkpoint: ${bucket.studiedIds.length} / ${getCheckpointTarget()} cards studied in ${state.level}.</div>
+               <button type="button" onclick="startRetentionCheckpoint()" class="px-3.5 py-1.5 rounded-xl bg-royal text-white text-xs font-extrabold">Run 30Q Checkpoint →</button>`;
+          container.insertBefore(banner, container.firstElementChild);
+        }
+      };
+
+      // Also log mistakes made in normal Duolingo Quiz rounds into the persistent Error Log
+      if (typeof window.answerQuiz === 'function') {
+        const _prevAnswerQuiz = window.answerQuiz;
+        window.answerQuiz = function(optIdx) {
+          const wasAns = Boolean(quiz && quiz.answered);
+          const q = (quiz && quiz.questions) ? quiz.questions[quiz.idx] : null;
+          _prevAnswerQuiz(optIdx);
+          if (!wasAns && q && q.type !== 'match' && q.id && q.options[optIdx] !== q.correct) {
+            recordErrorLogItem(q, q.type);
+          }
+        };
+      }
+
+      // Pause active retention quiz if user switches language/level
+      if (typeof window.selectLanguage === 'function') {
+        const _p2SelLang = window.selectLanguage;
+        window.selectLanguage = function(...args) {
+          rSession.active = false;
+          return _p2SelLang.apply(this, args);
+        };
+      }
+      if (typeof window.selectLevel === 'function') {
+        const _p2SelLvl = window.selectLevel;
+        window.selectLevel = function(...args) {
+          rSession.active = false;
+          return _p2SelLvl.apply(this, args);
+        };
+      }
+
+      // Capture-phase keyboard shortcuts (1-4 & Enter/Space) for Retention Quiz
+      window.addEventListener('keydown', (e) => {
+        if (!rSession.active || state.activeTab !== 'quiz') return;
+        if (typeof isAnyModalOpen === 'function' && isAnyModalOpen()) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (!rSession.answered && ['1', '2', '3', '4'].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const q = rSession.questions[rSession.idx];
+          if (q && q.options && idx < q.options.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            answerRetentionQ(idx);
+          }
+        } else if (rSession.answered && !rSession.finished && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          e.stopPropagation();
+          nextRetentionQ();
+        }
+      }, true);
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PHASE3B_GRAMMAR_LADDER
+    // =========================================================================
+    (() => {
+      const GRAMMAR_KEY = 'vakyatra_grammar_mastery_v1';
+      const RICH_GRAMMAR_CACHE = new Map();
+      const GRAMMAR_INFLIGHT = new Map();
+      const drillSessionState = {}; // { [ruleId]: { selected: number, solved: boolean, wrong: boolean } }
+      let grammarFilter = 'all';    // 'all' | 'todo'
+
+      function loadGrammarMastered() {
+        try {
+          const raw = localStorage.getItem(GRAMMAR_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') return p;
+          }
+        } catch {}
+        return {};
+      }
+
+      state.grammarMastered = loadGrammarMastered();
+
+      function saveGrammarMastered(triggerCloud = true) {
+        try {
+          localStorage.setItem(GRAMMAR_KEY, JSON.stringify(state.grammarMastered || {}));
+        } catch {}
+        if (triggerCloud && typeof saveMeta === 'function') {
+          saveMeta();
+        }
+      }
+
+      window.mergeGrammarMastered = function(incoming) {
+        if (!incoming || typeof incoming !== 'object') return;
+        if (!state.grammarMastered || typeof state.grammarMastered !== 'object') state.grammarMastered = {};
+        for (const [id, val] of Object.entries(incoming)) {
+          if (val) state.grammarMastered[id] = true;
+        }
+        saveGrammarMastered(false);
+        if (state.activeTab === 'grammar') renderWorkspace(true);
+      };
+
+      function normalizeRichRule(r, lang, level, idx) {
+        const ex0 = (Array.isArray(r.examples) && r.examples[0]) ? r.examples[0] : {};
+        return {
+          id: r.id || `${lang}-${level}-g${idx + 1}`,
+          title: r.title || `Concept ${idx + 1}`,
+          formula: r.formula || r.pattern || '',
+          explanation: r.explanation || r.summary || '',
+          example: r.example || ex0.native || '',
+          exampleRoman: r.exampleRoman || ex0.roman || '',
+          exampleMeaning: r.exampleMeaning || ex0.english || '',
+          tip: r.tip || r.note || '',
+          drill: (r.drill && Array.isArray(r.drill.options) && r.drill.options.length >= 2) ? r.drill : null
+        };
+      }
+
+      async function fetchRichGrammarDeck(lang, level) {
+        const key = `${lang}-${level}`;
+        if (RICH_GRAMMAR_CACHE.has(key)) return RICH_GRAMMAR_CACHE.get(key);
+        if (GRAMMAR_INFLIGHT.has(key)) return GRAMMAR_INFLIGHT.get(key);
+
+        const promise = (async () => {
+          try {
+            const res = await fetch(`./data/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'default' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const json = await res.json();
+            const arr = Array.isArray(json) ? json : (Array.isArray(json.rules) ? json.rules : []);
+            if (!arr.length) throw new Error('Empty grammar deck');
+            const rules = arr.map((item, i) => normalizeRichRule(item, lang, level, i));
+            RICH_GRAMMAR_CACHE.set(key, rules);
+            return rules;
+          } catch {
+            // Fallback to embedded starter grammar if offline
+            const starter = (typeof STARTER_GRAMMAR !== 'undefined' && STARTER_GRAMMAR[lang] && STARTER_GRAMMAR[lang][level])
+              ? STARTER_GRAMMAR[lang][level]
+              : [];
+            return starter.map((item, i) => normalizeRichRule(item, lang, level, i));
+          } finally {
+            GRAMMAR_INFLIGHT.delete(key);
+          }
+        })();
+
+        GRAMMAR_INFLIGHT.set(key, promise);
+        return promise;
+      }
+
+      function countMasteredForLevel(lang, level) {
+        const prefix = `${lang}-${level}-g`;
+        let n = 0;
+        for (const [k, v] of Object.entries(state.grammarMastered || {})) {
+          if (v && k.startsWith(prefix)) n++;
+        }
+        return n;
+      }
+
+      window.setGrammarFilter = function(mode) {
+        grammarFilter = mode;
+        renderWorkspace(true);
+      };
+
+      window.toggleGrammarMastered = function(ruleId) {
+        if (!ruleId) return;
+        const next = !state.grammarMastered[ruleId];
+        if (next) {
+          state.grammarMastered[ruleId] = true;
+          state.xp += 10;
+          state.todayCount += 1;
+          showToast('Concept marked mastered · +10 XP', '✅');
+        } else {
+          delete state.grammarMastered[ruleId];
+          showToast('Marked for review', '📌');
+        }
+        saveGrammarMastered(true);
+        renderMetrics();
+        renderWorkspace(true);
+      };
+
+      window.answerGrammarDrill = function(ruleId, optIdx, correctIdx) {
+        const alreadySolved = Boolean(drillSessionState[ruleId] && drillSessionState[ruleId].solved);
+        if (alreadySolved) return;
+        const ok = optIdx === correctIdx;
+        if (ok) {
+          drillSessionState[ruleId] = { selected: optIdx, solved: true, wrong: false };
+          if (typeof playSfx === 'function') playSfx('correct');
+          const firstTime = !state.grammarMastered[ruleId];
+          state.grammarMastered[ruleId] = true;
+          const xpGain = firstTime ? 15 : 5;
+          state.xp += xpGain;
+          state.todayCount += 1;
+          saveGrammarMastered(true);
+          renderMetrics();
+          showToast(firstTime ? `Concept Mastered! +${xpGain} XP` : `Correct! +${xpGain} XP`, '🎓');
+        } else {
+          drillSessionState[ruleId] = { selected: optIdx, solved: false, wrong: true };
+          if (typeof playSfx === 'function') playSfx('wrong');
+        }
+        renderWorkspace(true);
+      };
+
+      window.renderGrammarTab = function(container) {
+        const lang = state.langId;
+        const level = state.level;
+        const key = `${lang}-${level}`;
+        const langObj = LANGUAGES.find(l => l.id === lang) || { name: lang.toUpperCase() };
+
+        if (!RICH_GRAMMAR_CACHE.has(key)) {
+          container.innerHTML = `
+            <div class="max-w-3xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 sm:p-10 text-center space-y-3 shadow-sm">
+              <div class="w-8 h-8 mx-auto rounded-full border-2 border-royal border-t-transparent animate-spin"></div>
+              <div class="text-xs font-semibold text-slate-400">Loading ${escapeHTML(langObj.name)} ${escapeHTML(level)} Grammar Curriculum...</div>
+            </div>`;
+          fetchRichGrammarDeck(lang, level).then(rules => {
+            if (!RICH_GRAMMAR_CACHE.has(key)) RICH_GRAMMAR_CACHE.set(key, rules);
+            if (state.activeTab === 'grammar' && state.langId === lang && state.level === level) {
+              renderWorkspace(true);
+            }
+          });
+          return;
+        }
+
+        const rules = RICH_GRAMMAR_CACHE.get(key) || [];
+        const totalInLevel = rules.length;
+        const masteredInLevel = rules.filter(r => Boolean(state.grammarMastered[r.id])).length;
+        const levelPct = totalInLevel ? Math.round((masteredInLevel / totalInLevel) * 100) : 0;
+
+        const levelOrder = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+        const curLvlIdx = levelOrder.indexOf(level);
+        const nextLevel = (curLvlIdx >= 0 && curLvlIdx < levelOrder.length - 1) ? levelOrder[curLvlIdx + 1] : null;
+        const totalLangMastered = levelOrder.reduce((acc, lv) => acc + countMasteredForLevel(lang, lv), 0);
+
+        const visibleRules = grammarFilter === 'todo'
+          ? rules.filter(r => !state.grammarMastered[r.id])
+          : rules;
+
+        const ladderHTML = `
+          <div class="bg-white dark:bg-slate-800/95 rounded-3xl border border-editorialBorder dark:border-slate-700 p-4 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-amber-400">Progressive Grammar Overload · Zero Videos</div>
+                <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight">${escapeHTML(langObj.name)} ${escapeHTML(level)} Concept Ladder</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Master each rule in sequence and pass the inline drill to lock in ${escapeHTML(langObj.name)} syntax.</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${masteredInLevel} / ${totalInLevel} in ${escapeHTML(level)}</div>
+                <div class="text-[11px] font-semibold text-slate-400">${totalLangMastered} / 24 total in ${escapeHTML(langObj.name)}</div>
+              </div>
+            </div>
+
+            <!-- Level Progress Bar -->
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-royal via-indigo-500 to-emerald-500" style="width: ${levelPct}%"></div>
+            </div>
+
+            <!-- 6-Tier CEFR Grammar Ladder & Filter -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+              <div class="grid grid-cols-6 gap-1.5 flex-1 min-w-[240px]">
+                ${levelOrder.map(lv => {
+                  const cnt = countMasteredForLevel(lang, lv);
+                  const active = lv === level;
+                  const done = cnt >= 4;
+                  return `
+                    <button type="button" onclick="selectLevel('${lv}')"
+                      class="px-2 py-1.5 rounded-xl border text-center transition ${active ? 'bg-royal border-royal text-white shadow-sm' : done ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-saffron'}">
+                      <div class="text-xs font-extrabold leading-none">${lv}</div>
+                      <div class="text-[10px] font-bold mt-0.5 ${active ? 'text-amber-300' : 'opacity-75'}">${cnt}/4</div>
+                    </button>`;
+                }).join('')}
+              </div>
+
+              <div class="inline-flex p-1 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 shrink-0">
+                <button type="button" onclick="setGrammarFilter('all')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${grammarFilter === 'all' ? 'bg-slate-900 dark:bg-saffron text-white' : 'text-slate-500'}">All (${totalInLevel})</button>
+                <button type="button" onclick="setGrammarFilter('todo')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${grammarFilter === 'todo' ? 'bg-slate-900 dark:bg-saffron text-white' : 'text-slate-500'}">To Master (${totalInLevel - masteredInLevel})</button>
+              </div>
+            </div>
+          </div>`;
+
+        const cardsHTML = visibleRules.length === 0 ? `
+          <div class="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 rounded-3xl p-8 text-center space-y-3">
+            <div class="text-4xl">🏆</div>
+            <h4 class="font-serif text-2xl text-slate-900 dark:text-white">All ${escapeHTML(langObj.name)} ${escapeHTML(level)} Grammar Mastered!</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Ready to step up the difficulty ladder?</p>
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
+              ${nextLevel
+                ? `<button type="button" onclick="selectLevel('${nextLevel}')" class="duo-btn px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-xs sm:text-sm font-extrabold">Advance to ${nextLevel} Grammar →</button>`
+                : `<button type="button" onclick="setTab('classics')" class="duo-btn px-5 py-2.5 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-xs sm:text-sm font-extrabold">Open C2 Classical Poets →</button>`}
+              <button type="button" onclick="setGrammarFilter('all')" class="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold">Review All ${escapeHTML(level)} Rules</button>
+            </div>
+          </div>` : visibleRules.map((r) => {
+          const origIdx = rules.indexOf(r);
+          const isMastered = Boolean(state.grammarMastered[r.id]);
+          const ds = drillSessionState[r.id] || {};
+
+          return `
+            <article class="bg-white dark:bg-slate-800/95 rounded-3xl border ${isMastered ? 'border-emerald-300 dark:border-emerald-700/80' : 'border-editorialBorder dark:border-slate-700'} shadow-sm overflow-hidden">
+              <!-- Card Header -->
+              <div class="px-4 sm:px-6 py-4 border-b border-editorialBorder/70 dark:border-slate-700/80 bg-ivory/60 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-xl ${isMastered ? 'bg-emerald-600 text-white' : 'bg-royal text-amber-300'} font-extrabold text-xs flex items-center justify-center shrink-0">
+                    ${isMastered ? '✓' : String(origIdx + 1).padStart(2, '0')}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300">${escapeHTML(level)} · Rule ${origIdx + 1}</span>
+                      ${isMastered ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">Mastered</span>` : ''}
+                    </div>
+                    <h4 class="font-serif text-lg sm:text-xl text-slate-900 dark:text-white leading-snug mt-0.5">${escapeHTML(r.title)}</h4>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="askVakGuruAbout('Teach me more about ${escapeJS(langObj.name)} ${escapeJS(level)} grammar: ${escapeJS(r.title)} (${escapeJS(r.formula)}). Give 3 extra progressive examples with transliteration and explain edge cases.')"
+                    class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold hover:bg-amber-100 transition">
+                    Ask Guru
+                  </button>
+                  <button type="button" onclick="toggleGrammarMastered('${escapeJS(r.id)}')"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isMastered ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-editorialBorder dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-emerald-500'}">
+                    ${isMastered ? '✓ Mastered' : 'Mark Mastered'}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card Body -->
+              <div class="p-4 sm:p-6 space-y-4">
+                ${r.formula ? `
+                  <div class="px-3.5 py-2.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/70">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-indigo-300 mb-0.5">Structure / Formula</div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-indigo-100 leading-relaxed">${escapeHTML(r.formula)}</div>
+                  </div>` : ''}
+
+                <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHTML(r.explanation)}</p>
+
+                ${r.example ? `
+                  <div class="rounded-2xl bg-slate-900 dark:bg-slate-950 text-white p-4 space-y-2 border border-slate-800">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">In Action</span>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="speakText('${escapeJS(r.example)}', '${lang}', 1.0)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">🔊 Listen</button>
+                        <button type="button" onclick="speakText('${escapeJS(r.example)}', '${lang}', 0.65)" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">🐢 Slow</button>
+                      </div>
+                    </div>
+                    <div class="script-${lang} text-lg sm:text-xl font-bold text-amber-200 leading-relaxed">${escapeHTML(r.example)}</div>
+                    ${state.showTranslit && r.exampleRoman ? `<div class="text-xs text-slate-300 font-medium">${escapeHTML(r.exampleRoman)}</div>` : ''}
+                    ${r.exampleMeaning ? `<div class="text-xs sm:text-sm text-white/95">"${escapeHTML(r.exampleMeaning)}"</div>` : ''}
+                  </div>` : ''}
+
+                ${r.tip ? `
+                  <div class="px-3.5 py-2.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                    <span class="font-extrabold">Watch Out:</span> ${escapeHTML(r.tip)}
+                  </div>` : ''}
+
+                ${r.drill ? `
+                  <div class="pt-2 border-t border-editorialBorder/70 dark:border-slate-700/70 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-extrabold uppercase tracking-wider text-royal dark:text-indigo-300">Quick Concept Drill</span>
+                      ${ds.solved ? `<span class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400">✓ Passed!</span>` : ds.wrong ? `<span class="text-[11px] font-extrabold text-rose-600 dark:text-rose-400">Try again</span>` : ''}
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">${escapeHTML(r.drill.prompt)}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      ${r.drill.options.map((opt, oIdx) => {
+                        let cls = 'bg-ivory/80 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-royal text-slate-800 dark:text-slate-100';
+                        if (ds.solved && oIdx === r.drill.answer) {
+                          cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 duo-pop';
+                        } else if (ds.wrong && ds.selected === oIdx) {
+                          cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 duo-shake';
+                        } else if (ds.solved) {
+                          cls = 'bg-ivory/40 dark:bg-slate-900/40 border-editorialBorder dark:border-slate-700 opacity-50';
+                        }
+                        return `
+                          <button type="button" onclick="answerGrammarDrill('${escapeJS(r.id)}', ${oIdx}, ${r.drill.answer})" ${ds.solved ? 'disabled' : ''}
+                            class="duo-btn px-3 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-bold transition ${cls}">
+                            ${escapeHTML(opt)}
+                          </button>`;
+                      }).join('')}
+                    </div>
+                  </div>` : ''}
+              </div>
+            </article>`;
+        }).join('');
+
+        const footerNavHTML = (nextLevel && masteredInLevel === totalInLevel && totalInLevel > 0 && visibleRules.length > 0) ? `
+          <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold uppercase text-emerald-700 dark:text-emerald-400">${escapeHTML(level)} Grammar Complete!</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white">Step up to ${escapeHTML(langObj.name)} ${nextLevel} to keep the progressive overload going.</div>
+            </div>
+            <button type="button" onclick="selectLevel('${nextLevel}')" class="duo-btn px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-xs sm:text-sm font-extrabold">Next: ${nextLevel} Grammar →</button>
+          </div>` : '';
+
+        container.innerHTML = `<div class="max-w-3xl mx-auto space-y-4">${ladderHTML}${cardsHTML}${footerNavHTML}</div>`;
+      };
+    })();
+
+switchAndRender();
     };
   </script>
 </body>
