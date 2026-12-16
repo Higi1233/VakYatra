@@ -203,11 +203,11 @@
         <div class="hidden md:flex items-center gap-1.5">
           <div class="h-5 w-px bg-editorialBorder dark:bg-slate-700 mx-0.5"></div>
 
-          <button id="btnTranslit" type="button" onclick="toggleTranslit()" title="Toggle Transliteration (T)"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
-            <span>Aa</span>
-            <span class="hidden lg:inline">Translit</span>
-          </button>
+          <div id="displayModeBarDesktop" class="inline-flex p-0.5 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700" role="group" aria-label="Display Mode (Shortcut: T)" title="Switch Script / Transliteration (Shortcut: T)">
+            <button type="button" data-dm="both" onclick="setDisplayMode('both')" class="dm-btn px-2 py-1 rounded-lg text-[11px] font-bold transition">Both</button>
+            <button type="button" data-dm="script" onclick="setDisplayMode('script')" class="dm-btn px-2 py-1 rounded-lg text-[11px] font-bold transition">Script</button>
+            <button type="button" data-dm="translit" onclick="setDisplayMode('translit')" class="dm-btn px-2 py-1 rounded-lg text-[11px] font-bold transition">Translit</button>
+          </div>
 
           <button id="btnAudioSpeed" type="button" onclick="toggleGlobalAudioSpeed()" title="Toggle Audio Speed"
             class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron transition">
@@ -245,7 +245,7 @@
 
             <button type="button" onclick="toggleTranslit()"
               class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition">
-              <span>Aa Transliteration</span>
+              <span>Aa Display Mode</span>
               <span id="mTranslitState" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">ON</span>
             </button>
 
@@ -273,6 +273,18 @@
       </div>
     </div>
   </header>
+
+  <!-- Mobile Top Display Mode Bar (Always 1 tap away, zero horizontal overflow) -->
+  <div id="displayModeBarMobile" class="md:hidden bg-white/95 dark:bg-slate-900/95 border-b border-editorialBorder/80 dark:border-slate-800 px-3 py-1.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Display</span>
+      <div class="inline-flex p-0.5 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700" role="group" aria-label="Script display mode">
+        <button type="button" data-dm="both" onclick="setDisplayMode('both')" class="dm-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Both</button>
+        <button type="button" data-dm="script" onclick="setDisplayMode('script')" class="dm-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Script</button>
+        <button type="button" data-dm="translit" onclick="setDisplayMode('translit')" class="dm-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Translit</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6 space-y-3.5 sm:space-y-5">
@@ -3104,8 +3116,8 @@
           if (m.theme === 'dark' || m.theme === 'light') state.theme = m.theme;
           if (m.cardDirection === 'en-script' || m.cardDirection === 'script-en') state.cardDirection = m.cardDirection;
           if (typeof m.xp === 'number') state.xp = m.xp;
-          if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered);
-          if (typeof m.streak === 'number') if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered);
+          if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered); if (m.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(m.displayMode);
+          if (typeof m.streak === 'number') if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered); if (m.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(m.displayMode);
  state.streak = m.streak;
           if (typeof m.todayCount === 'number') state.todayCount = m.todayCount;
           if (typeof m.lastStudyDate === 'string') state.lastStudyDate = m.lastStudyDate;
@@ -3156,7 +3168,7 @@
           theme: state.theme,
           cardDirection: state.cardDirection,
           xp: state.xp,
-          streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered,
+          streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered, displayMode: state.displayMode,
           todayCount: state.todayCount,
           lastStudyDate: state.lastStudyDate,
           youtubeLinks: state.youtubeLinks,
@@ -3765,8 +3777,7 @@
                   <div class="space-y-4 my-5">
                     ${isReverse ? `
                       <div class="space-y-1">
-                        <div class="script-${state.langId} text-3xl sm:text-4xl font-bold text-white">${escapeHTML(card.word)}</div>
-                        ${state.showTranslit ? `<div class="text-base text-amber-300 font-medium">${escapeHTML(card.roman)}</div>` : ''}
+                        ${renderWordDisplayHTML(card.word, card.roman, state.langId, 'card-back')}
                       </div>
                     ` : `
                       <div class="font-serif text-3xl text-white">${escapeHTML(card.meaning)}</div>
@@ -4389,7 +4400,7 @@
             </div>
             ${quiz.answered ? `
               <div id="quizFb" class="p-4 rounded-2xl text-xs font-semibold ${isCorrectSelected ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'}">
-                ${isCorrectSelected ? '✓ Correct (+15 XP)' : '✕ Correct Answer: ' + escapeHTML(q.correct)}<br><span class="font-normal opacity-90">${escapeHTML(q.explain)}</span>
+                ${isCorrectSelected ? '✓ Correct (+15 XP)' : '✕ Correct Answer: ' + escapeHTML(q.correct)}<br><span class="font-normal opacity-90">${escapeHTML(formatDisplayExplain(q))}</span>
               </div>
               <div id="quizNext" class="flex items-center justify-between">
                 <span class="text-[11px] text-slate-400 hidden sm:inline">Press Enter for next question</span>
@@ -4687,7 +4698,7 @@
     }
 
     function exportProgressJSON() {
-      const payload = { version: 2, exportedAt: new Date().toISOString(), srs: srsStore, meta: { xp: state.xp, streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered, youtubeLinks: state.youtubeLinks, completedVideos: state.completedVideos, completedClassics: state.completedClassics } };
+      const payload = { version: 2, exportedAt: new Date().toISOString(), srs: srsStore, meta: { xp: state.xp, streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered, displayMode: state.displayMode, youtubeLinks: state.youtubeLinks, completedVideos: state.completedVideos, completedClassics: state.completedClassics } };
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4706,7 +4717,7 @@
           if (data.srs && typeof data.srs === 'object') { srsStore = data.srs; saveSRS(); }
           if (data.meta && typeof data.meta === 'object') {
             if (typeof data.meta.xp === 'number') state.xp = data.meta.xp;
-            if (meta && meta.langStats && typeof mergeLangStats === 'function') mergeLangStats(meta.langStats); if (meta.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(meta.retentionState); if (meta.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(meta.grammarMastered);
+            if (meta && meta.langStats && typeof mergeLangStats === 'function') mergeLangStats(meta.langStats); if (meta.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(meta.retentionState); if (meta.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(meta.grammarMastered); if (meta.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(meta.displayMode);
             if (typeof data.meta.streak === 'number') state.streak = data.meta.streak;
             if (data.meta.youtubeLinks && typeof data.meta.youtubeLinks === 'object') state.youtubeLinks = data.meta.youtubeLinks;
             if (data.meta.completedVideos && typeof data.meta.completedVideos === 'object') state.completedVideos = data.meta.completedVideos;
@@ -4918,7 +4929,7 @@
         srs: srsStore,
         meta: {
           xp: state.xp,
-          streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered,
+          streak: state.streak, langStats: state.langStats, retentionState: state.retentionState, grammarMastered: state.grammarMastered, displayMode: state.displayMode,
           todayCount: state.todayCount,
           lastStudyDate: state.lastStudyDate,
           youtubeLinks: state.youtubeLinks,
@@ -4942,7 +4953,7 @@
       if (cloud.meta && typeof cloud.meta === 'object') {
         const cm = cloud.meta;
         if (typeof cm.xp === 'number') state.xp = Math.max(state.xp || 0, cm.xp);
-        if (cm && cm.langStats && typeof mergeLangStats === 'function') mergeLangStats(cm.langStats); if (cm.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(cm.retentionState); if (cm.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(cm.grammarMastered);
+        if (cm && cm.langStats && typeof mergeLangStats === 'function') mergeLangStats(cm.langStats); if (cm.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(cm.retentionState); if (cm.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(cm.grammarMastered); if (cm.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(cm.displayMode);
         if (typeof cm.streak === 'number') state.streak = Math.max(state.streak || 1, cm.streak);
         if (typeof cm.lastStudyDate === 'string' && cm.lastStudyDate) {
           if (!state.lastStudyDate || cm.lastStudyDate > state.lastStudyDate) {
@@ -5738,10 +5749,7 @@
                       <div class="font-serif text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-snug">${escapeHTML(card.meaning)}</div>
                       <div class="text-xs text-slate-400">Recall the ${escapeHTML(LANGUAGES.find(l => l.id === state.langId).name)} word</div>
                     ` : `
-                      <div class="script-${state.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight break-words">${escapeHTML(card.word)}</div>
-                      ${state.showTranslit
-                        ? `<div class="text-base sm:text-lg font-medium text-saffron dark:text-amber-400">${escapeHTML(card.roman)}</div>`
-                        : `<div class="text-xs text-slate-400 italic">Transliteration hidden</div>`}
+                      ${renderWordDisplayHTML(card.word, card.roman, state.langId, 'card-front')}
                     `}
                   </div>
 
@@ -5769,8 +5777,7 @@
                     `}
                     ${card.example ? `
                       <div class="bg-white/10 rounded-2xl p-3.5 sm:p-4 space-y-1 border border-white/10">
-                        <div class="script-${state.langId} text-base sm:text-xl font-bold text-amber-200">${escapeHTML(card.example)}</div>
-                        ${state.showTranslit && card.exampleRoman ? `<div class="text-xs text-slate-300">${escapeHTML(card.exampleRoman)}</div>` : ''}
+                        ${renderExampleDisplayHTML(card.example, card.exampleRoman, card.word, card.roman, state.langId, 'card-example')}
                         ${card.exampleMeaning ? `<div class="text-xs sm:text-sm text-white pt-0.5">"${escapeHTML(card.exampleMeaning)}"</div>` : ''}
                       </div>
                     ` : ''}
@@ -5836,12 +5843,11 @@
                           <div class="flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full shrink-0 ${statusDotClass(st)}" title="${st}"></span>
                             <div class="min-w-0">
-                              <div class="script-${state.langId} text-base leading-snug">${escapeHTML(it.word)}</div>
-                              ${state.showTranslit ? `<div class="sm:hidden text-[11px] font-medium text-saffron dark:text-amber-400">${escapeHTML(it.roman)}</div>` : ''}
+                              ${renderWordDisplayHTML(it.word, it.roman, state.langId, 'list-primary')}
                             </div>
                           </div>
                         </td>
-                        <td class="py-2.5 px-3 sm:px-4 hidden sm:table-cell text-xs font-medium text-saffron dark:text-amber-400">${state.showTranslit ? escapeHTML(it.roman) : '\u2022\u2022\u2022'}</td>
+                        <td class="py-2.5 px-3 sm:px-4 hidden sm:table-cell text-xs font-medium text-saffron dark:text-amber-400">${getDisplayMode() === 'script' ? '\u2014' : escapeHTML(it.roman || '\u2014')}</td>
                         <td class="py-2.5 px-3 sm:px-4 text-xs sm:text-sm text-slate-700 dark:text-slate-200 max-w-[180px] sm:max-w-none break-words">${escapeHTML(it.meaning)}</td>
                         <td class="py-2.5 px-4 hidden md:table-cell text-xs text-slate-500">${escapeHTML(it.topic)}</td>
                         <td class="py-2.5 px-3 sm:px-4 text-right whitespace-nowrap space-x-1">
@@ -6340,12 +6346,24 @@
             if (card.example) {
               const rawEsc = escapeHTML(card.example);
               const hi = highlightWordInExample(card.example, card.word);
-              html = html.replace(rawEsc, hi);
+              // Strictly replace rendered text inside <div>...</div>, NEVER inside onclick="..." attributes
+              const exTarget = '>' + rawEsc + '</div>';
+              if (html.includes(exTarget)) {
+                html = html.replace(exTarget, '>' + hi + '</div>');
+              }
             }
-            const askBtn = `<button type="button" onclick="event.stopPropagation(); askVakGuruAbout('Explain the ${escapeJS(LANGUAGES.find(l=>l.id===state.langId).name)} word ${escapeJS(card.word)} (${escapeJS(card.roman)}) meaning \\'${escapeJS(card.meaning)}\\', its pronunciation, and 2 natural everyday sentences.')" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-bold">Ask Guru</button>`;
+            const langNameSafe = (LANGUAGES.find(l => l.id === state.langId)?.name || state.langId).replace(/"/g, '"');
+            const guruPrompt = `Explain the ${langNameSafe} word ${card.word} (${card.roman || ''}) meaning '${card.meaning || ''}', its pronunciation, and 2 natural everyday sentences.`;
+            const safeGuruArg = escapeJS(guruPrompt).replace(/"/g, '"');
+            const askBtn = `<button type="button" onclick="event.stopPropagation(); askVakGuruAbout('${safeGuruArg}')" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition">✨ Guru</button>`;
+            // Tidy back-card buttons so they stay single-line and never wrap awkwardly on phones
             html = html.replace(
-              `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">`,
-              askBtn + `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">`
+              /(<button[^>]*onclick="event\.stopPropagation\(\); speakText\([^"]*?\)"[^>]*class=")([^"]*)(">\s*🔊\s*Word)/,
+              (_, pre, cls, tail) => `${askBtn}${pre}whitespace-nowrap inline-flex items-center gap-1 ${cls}${tail}`
+            );
+            html = html.replace(
+              /(<button[^>]*onclick="event\.stopPropagation\(\); speakText\([^"]*?\)"[^>]*class=")([^"]*)(">\s*🔊\s*Sentence(?:\s*\(A\))?)/,
+              (_, pre, cls) => `${pre}whitespace-nowrap inline-flex items-center gap-1 ${cls}">🔊 Sentence`
             );
           }
         }
@@ -6398,8 +6416,12 @@
           roman: item.roman,
           meaning: item.meaning,
           example: item.example,
+          exampleRoman: item.exampleRoman || '',
           exampleMeaning: item.exampleMeaning,
           clozeText: isCloze ? item.example.replace(item.word, '______') : '',
+          clozeRoman: (isCloze && item.exampleRoman && item.roman && item.exampleRoman.toLowerCase().includes(item.roman.toLowerCase()))
+            ? item.exampleRoman.replace(new RegExp(item.roman.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '______')
+            : '',
           correct: correctVal,
           options: shuffleArray([correctVal, ...dist]),
           explain: `${item.word} (${item.roman}) = ${item.meaning}`
@@ -6779,8 +6801,7 @@
                     return `
                       <button type="button" onclick="selectMatchTile('left', '${escapeJS(it.id)}')" ${solved ? 'disabled' : ''}
                         class="duo-btn w-full p-3 sm:p-3.5 rounded-2xl border text-center transition ${cls}">
-                        <div class="script-${state.langId} text-lg sm:text-xl font-bold leading-snug">${escapeHTML(it.word)}</div>
-                        ${state.showTranslit ? `<div class="text-[11px] font-semibold text-saffron dark:text-amber-400">${escapeHTML(it.roman)}</div>` : ''}
+                        ${renderWordDisplayHTML(it.word, it.roman, state.langId, 'match-tile')}
                       </button>`;
                   }).join('')}
                 </div>
@@ -6826,14 +6847,13 @@
                   </div>
                 ` : isCloze ? `
                   <div class="bg-ivory dark:bg-slate-900 rounded-2xl p-4 border border-editorialBorder dark:border-slate-700 space-y-1.5">
-                    <div class="script-${state.langId} text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(q.clozeText)}</div>
+                    ${renderClozeDisplayHTML(q.clozeText, q.clozeRoman, state.langId)}
                     ${q.exampleMeaning ? `<div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">"${escapeHTML(q.exampleMeaning)}"</div>` : ''}
                   </div>
                 ` : isReverse ? `
                   <div class="font-serif text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">${escapeHTML(q.meaning)}</div>
                 ` : `
-                  <div class="script-${state.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(q.word)}</div>
-                  ${state.showTranslit ? `<div class="text-sm sm:text-base font-semibold text-saffron dark:text-amber-400">${escapeHTML(q.roman)}</div>` : ''}
+                  ${renderWordDisplayHTML(q.word, q.roman, state.langId, 'quiz-prompt')}
                   <div class="flex justify-center gap-2">
                     <button type="button" onclick="speakText('${escapeJS(q.word)}', '${state.langId}', 1.0)" class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold hover:border-saffron">🔊 Listen</button>
                     <button type="button" onclick="speakText('${escapeJS(q.word)}', '${state.langId}', 0.65)" class="px-2.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold hover:border-saffron">🐢 Slow</button>
@@ -6851,9 +6871,9 @@
                   }
                   return `
                     <button type="button" onclick="answerQuiz(${i})" id="qOpt-${i}" ${quiz.answered ? 'disabled' : ''}
-                      class="duo-btn p-4 rounded-2xl border text-left font-bold ${isReverse ? `script-${state.langId} text-xl` : 'text-sm'} flex items-center gap-3 ${cls}">
+                      class="duo-btn p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 ${cls}">
                       <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
-                      <span class="leading-snug">${escapeHTML(opt)}</span>
+                      <div class="min-w-0 flex-1">${renderQuizOptionHTML(opt, isReverse, state.langId)}</div>
                     </button>`;
                 }).join('')}
               </div>
@@ -6868,7 +6888,7 @@
                 <span>${isCorrect ? '✅ Awesome!' : '❌ Not quite!'}</span>
                 ${isCorrect && duo.combo >= 3 ? `<span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">+5 Combo XP</span>` : ''}
               </div>
-              <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(q.explain)}</div>
+              <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(formatDisplayExplain(q))}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               ${!isCorrect && q.word ? `<button type="button" onclick="askVakGuruAbout('Why does ${escapeJS(q.word)} (${escapeJS(q.roman)}) mean \\'${escapeJS(q.meaning)}\\'? Give a quick memory tip.')" class="px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600">Why?</button>` : ''}
@@ -7283,8 +7303,12 @@
           roman: item.roman || '',
           meaning: item.meaning || '',
           example: item.example || '',
+          exampleRoman: item.exampleRoman || '',
           exampleMeaning: item.exampleMeaning || '',
           clozeText: hasCloze ? item.example.replace(item.word, '______') : '',
+          clozeRoman: (hasCloze && item.exampleRoman && item.roman && item.exampleRoman.toLowerCase().includes(item.roman.toLowerCase()))
+            ? item.exampleRoman.replace(new RegExp(item.roman.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '______')
+            : '',
           correct: correctVal,
           options: shuffleArray([correctVal, ...dist]),
           explain: `${item.word} (${item.roman || ''}) = ${item.meaning}`,
@@ -7589,14 +7613,13 @@
                   </div>
                 ` : isCloze ? `
                   <div class="bg-ivory dark:bg-slate-900 rounded-2xl p-4 border border-editorialBorder dark:border-slate-700 space-y-1.5">
-                    <div class="script-${rSession.langId} text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(q.clozeText)}</div>
+                    ${renderClozeDisplayHTML(q.clozeText, q.clozeRoman, rSession.langId)}
                     ${q.exampleMeaning ? `<div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">"${escapeHTML(q.exampleMeaning)}"</div>` : ''}
                   </div>
                 ` : isReverse ? `
                   <div class="font-serif text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">${escapeHTML(q.meaning)}</div>
                 ` : `
-                  <div class="script-${rSession.langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(q.word)}</div>
-                  ${state.showTranslit ? `<div class="text-sm sm:text-base font-semibold text-saffron dark:text-amber-400">${escapeHTML(q.roman)}</div>` : ''}
+                  ${renderWordDisplayHTML(q.word, q.roman, rSession.langId, 'quiz-prompt')}
                   <div class="flex justify-center gap-2">
                     <button type="button" onclick="speakText('${escapeJS(q.word)}', '${rSession.langId}', 1.0)" class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">🔊 Listen</button>
                     <button type="button" onclick="speakText('${escapeJS(q.word)}', '${rSession.langId}', 0.65)" class="px-2.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">🐢 Slow</button>
@@ -7614,9 +7637,9 @@
                   }
                   return `
                     <button type="button" onclick="answerRetentionQ(${i})" id="rOpt-${i}" ${rSession.answered ? 'disabled' : ''}
-                      class="duo-btn p-4 rounded-2xl border text-left font-bold ${isReverse ? `script-${rSession.langId} text-xl` : 'text-sm'} flex items-center gap-3 ${cls}">
+                      class="duo-btn p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 ${cls}">
                       <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
-                      <span class="leading-snug">${escapeHTML(opt)}</span>
+                      <div class="min-w-0 flex-1">${renderQuizOptionHTML(opt, isReverse, rSession.langId)}</div>
                     </button>`;
                 }).join('')}
               </div>
@@ -7629,7 +7652,7 @@
                   <div class="font-extrabold text-sm sm:text-base ${isCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
                     ${isCorrect ? '✅ Locked In!' : '❌ Logged for Tomorrow’s Retest'}
                   </div>
-                  <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(q.explain)}</div>
+                  <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(formatDisplayExplain(q))}</div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   ${!isCorrect ? `<button type="button" onclick="askVakGuruAbout('Give me a memorable mnemonic trick to remember the ${escapeJS(langObj.name)} word ${escapeJS(q.word)} (${escapeJS(q.roman)}) = \\'${escapeJS(q.meaning)}\\'.')" class="px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600">Mnemonic</button>` : ''}
@@ -7779,7 +7802,7 @@
                 <div class="space-y-1">
                   <div class="text-xs font-extrabold uppercase tracking-wider text-saffron dark:text-amber-400">Anti-Procrastination Gate</div>
                   <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">${gate.studiedCount} Cards Studied — Checkpoint Time!</h3>
-                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300 max-w-md mx-auto">Complete a 30-question multi-angle quiz on your last ${gate.studiedCount} ${escapeHTML(langObj.name)} ${state.level} cards to unlock the next batch. Any misses are logged for tomorrow.</p>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300 max-w-md mx-auto">Pass the 30-question, 4-heart exam (25 MCQ · 3 Match boards · 2-Blank & 3-Blank GRE Completion) on your last ${gate.studiedCount} ${escapeHTML(langObj.name)} ${state.level} cards. Lose all 4 hearts and you must restudy this set.</p>
                 </div>
                 <div class="flex flex-wrap justify-center gap-2.5 pt-1">
                   <button type="button" onclick="startRetentionCheckpoint()" class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">Start 30-Question Checkpoint →</button>
@@ -8172,8 +8195,7 @@
                         <button type="button" onclick="speakText('${escapeJS(r.example)}', '${lang}', 0.65)" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">🐢 Slow</button>
                       </div>
                     </div>
-                    <div class="script-${lang} text-lg sm:text-xl font-bold text-amber-200 leading-relaxed">${escapeHTML(r.example)}</div>
-                    ${state.showTranslit && r.exampleRoman ? `<div class="text-xs text-slate-300 font-medium">${escapeHTML(r.exampleRoman)}</div>` : ''}
+                    ${renderExampleDisplayHTML(r.example, r.exampleRoman, '', '', lang, 'grammar-example')}
                     ${r.exampleMeaning ? `<div class="text-xs sm:text-sm text-white/95">"${escapeHTML(r.exampleMeaning)}"</div>` : ''}
                   </div>` : ''}
 
@@ -8222,6 +8244,1330 @@
 
         container.innerHTML = `<div class="max-w-3xl mx-auto space-y-4">${ladderHTML}${cardsHTML}${footerNavHTML}</div>`;
       };
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_HOTFIX_CARD_QUIZ_V1
+    // =========================================================================
+    (() => {
+      // Ensure double quotes inside words/examples can never break HTML onclick="..." attributes
+      if (typeof window.escapeJS === 'function') {
+        const _origEscJS = window.escapeJS;
+        window.escapeJS = function(s) {
+          return String(_origEscJS(s)).replace(/"/g, '"');
+        };
+      }
+
+      // Fast lookup for word -> transliteration across active deck & error log
+      window.getRomanForWord = function(word) {
+        if (!word) return '';
+        try {
+          const deck = typeof getActiveVocabDeck === 'function' ? getActiveVocabDeck() : null;
+          if (deck && Array.isArray(deck.items)) {
+            const hit = deck.items.find(it => it && it.word === word && it.roman);
+            if (hit) return hit.roman;
+          }
+          const errs = state && state.retentionState && state.retentionState.errorLog;
+          if (errs) {
+            for (const rec of Object.values(errs)) {
+              if (rec && rec.word === word && rec.roman) return rec.roman;
+            }
+          }
+        } catch {}
+        return '';
+      };
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PHASE4A_DISPLAY_MODE
+    // =========================================================================
+    (() => {
+      const DM_KEY = 'vakyatra_display_mode_v1';
+      const VALID_MODES = ['both', 'script', 'translit'];
+
+      function readSavedMode() {
+        try {
+          const saved = localStorage.getItem(DM_KEY);
+          if (VALID_MODES.includes(saved)) return saved;
+        } catch {}
+        return state.showTranslit === false ? 'script' : 'both';
+      }
+
+      state.displayMode = readSavedMode();
+      state.showTranslit = state.displayMode !== 'script';
+
+      window.getDisplayMode = function() {
+        return VALID_MODES.includes(state.displayMode) ? state.displayMode : 'both';
+      };
+
+      window.applySavedDisplayMode = function(mode) {
+        if (!VALID_MODES.includes(mode)) return;
+        state.displayMode = mode;
+        state.showTranslit = mode !== 'script';
+        try { localStorage.setItem(DM_KEY, mode); } catch {}
+        renderHeaderControls();
+      };
+
+      window.setDisplayMode = function(mode, silent = false) {
+        if (!VALID_MODES.includes(mode)) mode = 'both';
+        state.displayMode = mode;
+        state.showTranslit = mode !== 'script';
+        try { localStorage.setItem(DM_KEY, mode); } catch {}
+        if (typeof saveMeta === 'function') saveMeta();
+        renderHeaderControls();
+        renderWorkspace(true);
+        if (!silent) {
+          const labels = {
+            both: 'Display: Script + Translit',
+            script: 'Display: Script Only',
+            translit: 'Display: Translit Only'
+          };
+          showToast(labels[mode], 'Aa');
+        }
+      };
+
+      // Keyboard shortcut 'T' & mobile menu row cycle through all 3 modes
+      window.toggleTranslit = function() {
+        const cur = getDisplayMode();
+        const next = VALID_MODES[(VALID_MODES.indexOf(cur) + 1) % VALID_MODES.length];
+        setDisplayMode(next);
+      };
+
+      // Keep desktop segmented pill, mobile top bar & mobile drawer synced
+      const _prevRenderHeaderControls = window.renderHeaderControls;
+      window.renderHeaderControls = function() {
+        if (typeof _prevRenderHeaderControls === 'function') _prevRenderHeaderControls();
+        const mode = getDisplayMode();
+        document.querySelectorAll('.dm-btn').forEach(btn => {
+          const active = btn.getAttribute('data-dm') === mode;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = active
+            ? 'dm-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-royal text-white shadow-sm transition'
+            : 'dm-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        });
+        const mTr = document.getElementById('mTranslitState');
+        if (mTr) {
+          const shortLbl = { both: 'Both', script: 'Script', translit: 'Translit' }[mode];
+          mTr.textContent = shortLbl;
+          mTr.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900/50 text-royal dark:text-indigo-200';
+        }
+      };
+
+      function highlightRomanTerm(sentence, term) {
+        const safe = escapeHTML(sentence || '');
+        if (!term) return safe;
+        const cleanTerm = term.trim().split(/[;,]/)[0].trim();
+        if (cleanTerm.length < 2) return safe;
+        const esc = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`(${esc})`, 'i');
+        if (re.test(safe)) {
+          return safe.replace(re, '<mark class="bg-amber-400/25 text-amber-200 px-1 rounded underline decoration-amber-400/80 underline-offset-4">$1</mark>');
+        }
+        return safe;
+      }
+
+      window.renderWordDisplayHTML = function(word, roman, langId, variant) {
+        const mode = getDisplayMode();
+        const safeW = escapeHTML(word || '');
+        const safeR = escapeHTML(roman || '');
+        const hasR = Boolean(roman && roman.trim());
+
+        if (variant === 'card-front') {
+          if (mode === 'translit') {
+            return hasR
+              ? `<div class="font-sans text-3xl sm:text-5xl font-extrabold text-saffron dark:text-amber-400 leading-tight break-words">${safeR}</div>`
+              : `<div class="script-${langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight break-words">${safeW}</div>`;
+          }
+          if (mode === 'script') {
+            return `<div class="script-${langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight break-words">${safeW}</div>`;
+          }
+          return `<div class="script-${langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight break-words">${safeW}</div>`
+            + (hasR ? `<div class="text-base sm:text-lg font-medium text-saffron dark:text-amber-400">${safeR}</div>` : '');
+        }
+
+        if (variant === 'card-back') {
+          if (mode === 'translit') {
+            return hasR
+              ? `<div class="font-sans text-2xl sm:text-4xl font-extrabold text-amber-300 leading-tight break-words">${safeR}</div>`
+              : `<div class="script-${langId} text-3xl sm:text-4xl font-bold text-white">${safeW}</div>`;
+          }
+          if (mode === 'script') {
+            return `<div class="script-${langId} text-3xl sm:text-4xl font-bold text-white">${safeW}</div>`;
+          }
+          return `<div class="script-${langId} text-3xl sm:text-4xl font-bold text-white">${safeW}</div>`
+            + (hasR ? `<div class="text-base text-amber-300 font-medium">${safeR}</div>` : '');
+        }
+
+        if (variant === 'list-primary') {
+          if (mode === 'translit') {
+            return hasR
+              ? `<div class="font-sans text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">${safeR}</div>`
+              : `<div class="script-${langId} text-base leading-snug">${safeW}</div>`;
+          }
+          if (mode === 'script') {
+            return `<div class="script-${langId} text-base leading-snug">${safeW}</div>`;
+          }
+          return `<div class="script-${langId} text-base leading-snug">${safeW}</div>`
+            + (hasR ? `<div class="sm:hidden text-[11px] font-medium text-saffron dark:text-amber-400">${safeR}</div>` : '');
+        }
+
+        if (variant === 'match-tile') {
+          if (mode === 'translit') {
+            return hasR
+              ? `<div class="font-sans text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug">${safeR}</div>`
+              : `<div class="script-${langId} text-lg sm:text-xl font-bold leading-snug">${safeW}</div>`;
+          }
+          if (mode === 'script') {
+            return `<div class="script-${langId} text-lg sm:text-xl font-bold leading-snug">${safeW}</div>`;
+          }
+          return `<div class="script-${langId} text-lg sm:text-xl font-bold leading-snug">${safeW}</div>`
+            + (hasR ? `<div class="text-[11px] font-semibold text-saffron dark:text-amber-400">${safeR}</div>` : '');
+        }
+
+        // 'quiz-prompt'
+        if (mode === 'translit') {
+          return hasR
+            ? `<div class="font-sans text-3xl sm:text-5xl font-extrabold text-saffron dark:text-amber-400 leading-tight break-words">${safeR}</div>`
+            : `<div class="script-${langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${safeW}</div>`;
+        }
+        if (mode === 'script') {
+          return `<div class="script-${langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${safeW}</div>`;
+        }
+        return `<div class="script-${langId} text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white leading-tight">${safeW}</div>`
+          + (hasR ? `<div class="text-sm sm:text-base font-semibold text-saffron dark:text-amber-400">${safeR}</div>` : '');
+      };
+
+      window.renderExampleDisplayHTML = function(example, exampleRoman, word, roman, langId, variant) {
+        const mode = getDisplayMode();
+        const hasR = Boolean(exampleRoman && exampleRoman.trim());
+        const sizeCls = variant === 'grammar-example'
+          ? 'text-lg sm:text-xl font-bold text-amber-200 leading-relaxed'
+          : 'text-base sm:text-xl font-bold text-amber-200';
+
+        if (mode === 'translit' && hasR) {
+          return `<div class="font-sans ${sizeCls}">${highlightRomanTerm(exampleRoman, roman)}</div>`;
+        }
+        if (mode === 'script') {
+          return `<div class="script-${langId} ${sizeCls}">${escapeHTML(example || '')}</div>`;
+        }
+        return `<div class="script-${langId} ${sizeCls}">${escapeHTML(example || '')}</div>`
+          + (hasR ? `<div class="text-xs text-slate-300 font-medium">${escapeHTML(exampleRoman)}</div>` : '');
+      };
+
+      window.renderClozeDisplayHTML = function(clozeText, clozeRoman, langId) {
+        const mode = getDisplayMode();
+        const hasR = Boolean(clozeRoman && clozeRoman.trim());
+        if (mode === 'translit' && hasR) {
+          return `<div class="font-sans text-lg sm:text-2xl font-extrabold text-saffron dark:text-amber-400 leading-relaxed">${escapeHTML(clozeRoman)}</div>`;
+        }
+        if (mode === 'script') {
+          return `<div class="script-${langId} text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(clozeText || '')}</div>`;
+        }
+        return `<div class="script-${langId} text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(clozeText || '')}</div>`
+          + (hasR ? `<div class="text-xs sm:text-sm font-semibold text-saffron dark:text-amber-400">${escapeHTML(clozeRoman)}</div>` : '');
+      };
+
+      window.renderQuizOptionHTML = function(opt, isTargetLangOption, langId) {
+        if (!isTargetLangOption) {
+          return `<div class="text-sm leading-snug break-words">${escapeHTML(opt)}</div>`;
+        }
+        const mode = getDisplayMode();
+        const rom = (typeof getRomanForWord === 'function') ? getRomanForWord(opt) : '';
+        if (mode === 'translit' && rom) {
+          return `<div class="font-sans text-sm sm:text-base font-extrabold leading-snug break-words">${escapeHTML(rom)}</div>`;
+        }
+        if (mode === 'script') {
+          return `<div class="script-${langId} text-lg sm:text-xl leading-snug break-words">${escapeHTML(opt)}</div>`;
+        }
+        return `<div class="script-${langId} text-lg sm:text-xl leading-snug break-words">${escapeHTML(opt)}</div>`
+          + (rom ? `<div class="font-sans text-xs font-semibold text-saffron dark:text-amber-400 leading-tight mt-0.5">${escapeHTML(rom)}</div>` : '');
+      };
+
+      window.formatDisplayExplain = function(q) {
+        if (!q || !q.word) return (q && q.explain) ? q.explain : '';
+        const mode = getDisplayMode();
+        if (mode === 'translit' && q.roman) return `${q.roman} = ${q.meaning}`;
+        if (mode === 'script' || !q.roman) return `${q.word} = ${q.meaning}`;
+        return `${q.word} (${q.roman}) = ${q.meaning}`;
+      };
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PHASE4B_GRE_CHECKPOINT
+    // =========================================================================
+    (() => {
+      const RETENTION_KEY = 'vakyatra_retention_v1';
+      const CHECKPOINT_CARDS = 25;
+      const MAX_HEARTS = 4;
+      const ROMAN_NUM = ['(i)', '(ii)', '(iii)'];
+
+      function getLocalDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() + offsetDays);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function ensureRetentionStore() {
+        if (!state.retentionState || typeof state.retentionState !== 'object') {
+          state.retentionState = { checkpoints: {}, errorLog: {} };
+        }
+        if (!state.retentionState.checkpoints) state.retentionState.checkpoints = {};
+        if (!state.retentionState.errorLog) state.retentionState.errorLog = {};
+        return state.retentionState;
+      }
+
+      function persistRetention(syncCloud = true) {
+        try {
+          localStorage.setItem(RETENTION_KEY, JSON.stringify(ensureRetentionStore()));
+        } catch {}
+        if (syncCloud && typeof saveMeta === 'function') saveMeta();
+      }
+
+      function getBucket(langId, level) {
+        const store = ensureRetentionStore();
+        const key = `${langId}-${level}`;
+        if (!store.checkpoints[key]) {
+          store.checkpoints[key] = { studiedIds: [], completedCount: 0, lastAt: null };
+        }
+        if (!Array.isArray(store.checkpoints[key].studiedIds)) {
+          store.checkpoints[key].studiedIds = [];
+        }
+        return store.checkpoints[key];
+      }
+
+      function logWordError(item, modeUsed = 'script-en') {
+        if (!item || !item.id || !item.word) return;
+        const store = ensureRetentionStore();
+        const today = getLocalDateStr(0);
+        const tomorrow = getLocalDateStr(1);
+        const existing = store.errorLog[item.id];
+        store.errorLog[item.id] = {
+          id: item.id,
+          lang: item.lang || item.id.split('-')[0] || cp.langId || state.langId,
+          level: item.level || item.id.split('-')[1] || cp.level || state.level,
+          word: item.word,
+          roman: item.roman || '',
+          meaning: item.meaning || '',
+          example: item.example || '',
+          exampleRoman: item.exampleRoman || '',
+          exampleMeaning: item.exampleMeaning || '',
+          misses: (existing ? (existing.misses || 0) : 0) + 1,
+          streak: 0,
+          resolved: false,
+          lastMissDate: today,
+          nextDueDate: tomorrow,
+          lastMode: modeUsed || 'script-en'
+        };
+        persistRetention(true);
+      }
+
+      function triggerVictoryConfetti() {
+        let layer = document.getElementById('confettiLayer');
+        if (layer) layer.remove();
+        layer = document.createElement('div');
+        layer.id = 'confettiLayer';
+        const colors = ['#3730A3', '#D97706', '#10B981', '#0EA5E9', '#F43F5E', '#FACC15'];
+        for (let i = 0; i < 48; i++) {
+          const p = document.createElement('div');
+          p.className = 'confetti-piece';
+          p.style.left = (Math.random() * 100) + 'vw';
+          p.style.backgroundColor = colors[i % colors.length];
+          p.style.animationDelay = (Math.random() * 0.45) + 's';
+          p.style.animationDuration = (1.3 + Math.random() * 0.9) + 's';
+          layer.appendChild(p);
+        }
+        document.body.appendChild(layer);
+        setTimeout(() => layer.remove(), 2600);
+      }
+
+      function shortMeaning(m) {
+        const clean = String(m || '').split(';')[0].trim();
+        return clean.length > 48 ? clean.slice(0, 46).trim() + '…' : clean;
+      }
+
+      function pickDistractorItems(targetItem, pool, count) {
+        const usedWords = new Set([targetItem.word]);
+        const samePos = shuffleArray(pool.filter(c => c && c.word && !usedWords.has(c.word) && targetItem.pos && c.pos === targetItem.pos));
+        const others = shuffleArray(pool.filter(c => c && c.word && !usedWords.has(c.word)));
+        const out = [];
+        for (const cand of [...samePos, ...others]) {
+          if (!usedWords.has(cand.word)) {
+            usedWords.add(cand.word);
+            out.push(cand);
+            if (out.length >= count) break;
+          }
+        }
+        return out;
+      }
+
+      function formatOptionWord(word, roman, langId, inline = false) {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const hasR = Boolean(roman && roman.trim());
+        const safeW = escapeHTML(word || '');
+        const safeR = escapeHTML(roman || '');
+        if (inline) {
+          if (mode === 'translit' && hasR) return `<span class="font-sans font-extrabold">${safeR}</span>`;
+          if (mode === 'script' || !hasR) return `<span class="script-${langId} font-bold">${safeW}</span>`;
+          return `<span class="script-${langId} font-bold">${safeW}</span> <span class="font-sans text-[11px] opacity-85">(${safeR})</span>`;
+        }
+        if (mode === 'translit' && hasR) {
+          return `<div class="font-sans text-sm font-extrabold leading-snug break-words">${safeR}</div>`;
+        }
+        if (mode === 'script' || !hasR) {
+          return `<div class="script-${langId} text-base sm:text-lg font-bold leading-snug break-words">${safeW}</div>`;
+        }
+        return `<div class="script-${langId} text-base sm:text-lg font-bold leading-snug break-words">${safeW}</div>`
+          + `<div class="font-sans text-[11px] font-semibold text-saffron dark:text-amber-400 leading-tight mt-0.5">${safeR}</div>`;
+      }
+
+      function buildMCQ(item, deck, mode, langId, level) {
+        const hasCloze = mode === 'cloze' && item.example && item.example.includes(item.word);
+        const finalType = hasCloze ? 'cloze' : (mode === 'cloze' ? 'en-script' : mode);
+        const isReverse = finalType === 'en-script' || finalType === 'cloze';
+        const correctVal = isReverse ? item.word : item.meaning;
+
+        const dist = [];
+        const used = new Set([correctVal]);
+        let guard = 0;
+        while (dist.length < 3 && dist.length < deck.length - 1 && guard < 80) {
+          guard++;
+          const cand = deck[Math.floor(Math.random() * deck.length)];
+          const val = isReverse ? cand.word : cand.meaning;
+          if (val && !used.has(val)) { used.add(val); dist.push(val); }
+        }
+        return {
+          kind: 'mcq',
+          type: finalType,
+          id: item.id,
+          lang: langId,
+          level,
+          word: item.word,
+          roman: item.roman || '',
+          meaning: item.meaning || '',
+          example: item.example || '',
+          exampleRoman: item.exampleRoman || '',
+          exampleMeaning: item.exampleMeaning || '',
+          clozeText: hasCloze ? item.example.replace(item.word, '______') : '',
+          clozeRoman: (hasCloze && item.exampleRoman && item.roman && item.exampleRoman.toLowerCase().includes(item.roman.toLowerCase()))
+            ? item.exampleRoman.replace(new RegExp(item.roman.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '______')
+            : '',
+          correct: correctVal,
+          options: shuffleArray([correctVal, ...dist]),
+          explain: `${item.word} (${item.roman || ''}) = ${item.meaning}`
+        };
+      }
+
+      function buildMatch5(items5, boardNum) {
+        const pairs = items5.map(it => ({
+          id: it.id,
+          word: it.word,
+          roman: it.roman || '',
+          meaning: shortMeaning(it.meaning),
+          fullMeaning: it.meaning || '',
+          example: it.example || '',
+          exampleRoman: it.exampleRoman || '',
+          exampleMeaning: it.exampleMeaning || ''
+        }));
+        return {
+          kind: 'match5',
+          type: 'match',
+          boardNum,
+          pairs,
+          leftOrder: shuffleArray(pairs.map(p => p.id)),
+          rightOrder: shuffleArray(pairs.map(p => p.id)),
+          explain: `Match Board ${boardNum} of 3 complete — all 5 pairs locked in!`
+        };
+      }
+
+      function splitAroundTerm(sentence, term) {
+        if (!sentence || !term) return null;
+        const idx = sentence.indexOf(term);
+        if (idx !== -1) {
+          return { before: sentence.slice(0, idx), after: sentence.slice(idx + term.length) };
+        }
+        const lowIdx = sentence.toLowerCase().indexOf(term.toLowerCase());
+        if (lowIdx !== -1) {
+          return { before: sentence.slice(0, lowIdx), after: sentence.slice(lowIdx + term.length) };
+        }
+        return null;
+      }
+
+      function buildGRETextCompletion(targetItems, pool, numBlanks, langName, langId) {
+        const blanks = targetItems.slice(0, numBlanks).map((it, idx) => {
+          const distItems = pickDistractorItems(it, pool, 2);
+          const optObjs = shuffleArray([
+            { word: it.word, roman: it.roman || '', isCorrect: true },
+            ...distItems.map(d => ({ word: d.word, roman: d.roman || '', isCorrect: false }))
+          ]);
+          const scriptSplit = (it.example && it.example.includes(it.word)) ? splitAroundTerm(it.example, it.word) : null;
+          const romanSplit = (scriptSplit && it.exampleRoman && it.roman) ? splitAroundTerm(it.exampleRoman, it.roman) : null;
+
+          return {
+            blankIdx: idx,
+            label: ROMAN_NUM[idx],
+            id: it.id,
+            word: it.word,
+            roman: it.roman || '',
+            meaning: it.meaning || '',
+            shortM: shortMeaning(it.meaning),
+            pos: it.pos || 'Word',
+            topic: it.topic || 'General',
+            example: it.example || '',
+            exampleRoman: it.exampleRoman || '',
+            exampleMeaning: it.exampleMeaning || '',
+            scriptSplit,
+            romanSplit,
+            options: optObjs,
+            correctWord: it.word
+          };
+        });
+
+        const frames2 = [
+          'In the first context, to express',
+          'whereas in the contrasting clause, conveying'
+        ];
+        const frames3 = [
+          'First, when the speaker needs to express',
+          'Next, to shift meaning toward',
+          'Finally, to complete the thought with'
+        ];
+
+        return {
+          kind: 'gre_tc',
+          type: `gre-${numBlanks}blank`,
+          numBlanks,
+          langName,
+          langId,
+          blanks,
+          frames: numBlanks === 3 ? frames3 : frames2,
+          explain: blanks.map(b => `${b.label} ${b.word}${b.roman ? ' (' + b.roman + ')' : ''} = ${b.shortM}`).join(' · ')
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CHECKPOINT SESSION STATE (4 HEARTS, 30 QUESTIONS)
+      // -----------------------------------------------------------------------
+      const cp = {
+        active: false,
+        langId: '',
+        level: '',
+        questions: [],
+        idx: 0,
+        hearts: MAX_HEARTS,
+        maxHearts: MAX_HEARTS,
+        failed: false,
+        finished: false,
+        answered: false,
+        selectedOpt: null,
+        // Match-5 substate
+        matchLeftSel: null,
+        matchRightSel: null,
+        matchSolvedIds: new Set(),
+        matchWrongPair: null,
+        // GRE TC substate
+        greSelections: [],
+        greResults: [],
+        // Stats
+        mcqCorrect: 0,
+        matchPassed: 0,
+        gre2Correct: false,
+        gre3Correct: false,
+        missedIds: new Set(),
+        combo: 0,
+        bestCombo: 0,
+        xpEarned: 0,
+        startedAt: 0
+      };
+
+      function resetSubStateForQuestion() {
+        cp.answered = false;
+        cp.selectedOpt = null;
+        cp.matchLeftSel = null;
+        cp.matchRightSel = null;
+        cp.matchSolvedIds = new Set();
+        cp.matchWrongPair = null;
+        const q = cp.questions[cp.idx];
+        if (q && q.kind === 'gre_tc') {
+          cp.greSelections = new Array(q.numBlanks).fill(null);
+          cp.greResults = [];
+        } else {
+          cp.greSelections = [];
+          cp.greResults = [];
+        }
+      }
+
+      function handleZeroHeartsFailure() {
+        cp.failed = true;
+        cp.answered = true;
+        // Reset the 25-card bucket so the user MUST restudy this set before retrying
+        const bucket = getBucket(cp.langId, cp.level);
+        bucket.studiedIds = [];
+        persistRetention(true);
+        if (typeof playSfx === 'function') playSfx('wrong');
+      }
+
+      window.startRetentionCheckpoint = function() {
+        const deck = (typeof getActiveVocabDeck === 'function' ? getActiveVocabDeck().items : []) || [];
+        if (deck.length < 5) {
+          showToast('Need at least 5 words in this level to start a checkpoint.', '⚠️');
+          return;
+        }
+        const langId = state.langId;
+        const level = state.level;
+        const langName = (LANGUAGES.find(l => l.id === langId)?.name) || langId.toUpperCase();
+        const bucket = getBucket(langId, level);
+        const byId = new Map(deck.map(it => [it.id, it]));
+
+        // Gather the 25 studied cards (backfill from active set / deck if triggered early)
+        let core25 = bucket.studiedIds.map(id => byId.get(id)).filter(Boolean);
+        if (core25.length < Math.min(CHECKPOINT_CARDS, deck.length)) {
+          const seen = new Set(core25.map(c => c.id));
+          const curSet = (typeof getCurrentStudySet === 'function' && typeof getFilteredVocab === 'function')
+            ? (getCurrentStudySet(getFilteredVocab()).setItems || [])
+            : [];
+          for (const it of [...curSet, ...deck]) {
+            if (!seen.has(it.id)) {
+              seen.add(it.id);
+              core25.push(it);
+              if (core25.length >= Math.min(CHECKPOINT_CARDS, deck.length)) break;
+            }
+          }
+        }
+        core25 = core25.slice(0, CHECKPOINT_CARDS);
+
+        // 1) Q1 - Q25: 25 Mixed MCQs
+        const mcqModes = ['script-en', 'en-script', 'audio-en', 'cloze'];
+        const mcqCards = shuffleArray([...core25]);
+        const qs = [];
+        for (let i = 0; i < 25; i++) {
+          const card = mcqCards[i % mcqCards.length];
+          qs.push(buildMCQ(card, deck, mcqModes[i % mcqModes.length], langId, level));
+        }
+
+        // 2) Q26 - Q28: 3 Match-the-Following Boards of 5 cards each (15 cards with unique meanings)
+        const matchCandidates = shuffleArray([...core25]);
+        const uniqueMeaningPool = [];
+        const seenM = new Set();
+        for (const it of [...matchCandidates, ...deck]) {
+          const sm = shortMeaning(it.meaning).toLowerCase();
+          if (sm && !seenM.has(sm)) {
+            seenM.add(sm);
+            uniqueMeaningPool.push(it);
+          }
+          if (uniqueMeaningPool.length >= 15) break;
+        }
+        for (let b = 0; b < 3; b++) {
+          const slice5 = uniqueMeaningPool.slice(b * 5, b * 5 + 5);
+          if (slice5.length === 5) {
+            qs.push(buildMatch5(slice5, b + 1));
+          } else {
+            qs.push(buildMatch5(uniqueMeaningPool.slice(0, Math.min(5, uniqueMeaningPool.length)), b + 1));
+          }
+        }
+
+        // 3) Q29 (2-Blank GRE TC) & Q30 (3-Blank GRE TC)
+        // Prioritize cards with verified examples and lower ease / harder recall from the 25-card set
+        const grePool = [...core25].sort((a, b) => {
+          const exScore = (b.example && b.example.includes(b.word) ? 1 : 0) - (a.example && a.example.includes(a.word) ? 1 : 0);
+          if (exScore !== 0) return exScore;
+          const eA = (srsStore[a.id] ? srsStore[a.id][0] : 250);
+          const eB = (srsStore[b.id] ? srsStore[b.id][0] : 250);
+          return eA - eB;
+        });
+        const gre2Items = grePool.slice(0, 2);
+        const gre3Items = grePool.slice(2, 5).length === 3 ? grePool.slice(2, 5) : shuffleArray([...core25]).slice(0, 3);
+        const distractorPool = [...core25, ...deck.slice(0, 120)];
+
+        qs.push(buildGRETextCompletion(gre2Items, distractorPool, 2, langName, langId));
+        qs.push(buildGRETextCompletion(gre3Items, distractorPool, 3, langName, langId));
+
+        cp.active = true;
+        cp.langId = langId;
+        cp.level = level;
+        cp.questions = qs;
+        cp.idx = 0;
+        cp.hearts = MAX_HEARTS;
+        cp.failed = false;
+        cp.finished = false;
+        cp.mcqCorrect = 0;
+        cp.matchPassed = 0;
+        cp.gre2Correct = false;
+        cp.gre3Correct = false;
+        cp.missedIds = new Set();
+        cp.combo = 0;
+        cp.bestCombo = 0;
+        cp.xpEarned = 0;
+        cp.startedAt = Date.now();
+        resetSubStateForQuestion();
+
+        if (typeof closeErrorLogModal === 'function') closeErrorLogModal();
+        setTab('quiz');
+        if (qs[0] && qs[0].type === 'audio-en') {
+          setTimeout(() => speakText(qs[0].word, cp.langId), 200);
+        }
+      };
+
+      // Helper for testing/debugging (lets you jump straight to Q26/Q29/Q30 from console if desired)
+      window._cpJump = function(qNumber1Based) {
+        if (!cp.active) startRetentionCheckpoint();
+        const target = Math.max(0, Math.min(cp.questions.length - 1, (Number(qNumber1Based) || 1) - 1));
+        cp.idx = target;
+        cp.failed = false;
+        cp.finished = false;
+        resetSubStateForQuestion();
+        renderWorkspace(true);
+      };
+
+      window.restudyFailedCheckpointSet = function() {
+        cp.active = false;
+        state.vocabView = 'flashcard';
+        state.cardIndexInSet = 0;
+        state.vocabFlipped = false;
+        setTab('vocab');
+        showToast('Set reset — review these 25 cards, then retry the 30Q exam!', '📖');
+      };
+
+      window.answerCheckpointMCQ = function(optIdx) {
+        if (!cp.active || cp.answered || cp.failed || cp.finished) return;
+        const q = cp.questions[cp.idx];
+        if (!q || q.kind !== 'mcq') return;
+        cp.answered = true;
+        cp.selectedOpt = optIdx;
+        const ok = q.options[optIdx] === q.correct;
+
+        if (ok) {
+          cp.mcqCorrect++;
+          cp.combo++;
+          cp.bestCombo = Math.max(cp.bestCombo, cp.combo);
+          const gain = 12 + (cp.combo >= 3 ? 4 : 0);
+          cp.xpEarned += gain;
+          state.xp += gain;
+          state.todayCount += 1;
+          saveMeta();
+          renderMetrics();
+          if (typeof playSfx === 'function') playSfx('correct');
+          if (q.word) setTimeout(() => speakText(q.word, cp.langId), 110);
+        } else {
+          cp.combo = 0;
+          cp.hearts = Math.max(0, cp.hearts - 1);
+          cp.missedIds.add(q.id);
+          logWordError(q, q.type);
+          if (cp.hearts <= 0) {
+            handleZeroHeartsFailure();
+          } else if (typeof playSfx === 'function') {
+            playSfx('wrong');
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      window.selectCheckpointMatch = function(side, pairId) {
+        if (!cp.active || cp.answered || cp.failed || cp.finished) return;
+        const q = cp.questions[cp.idx];
+        if (!q || q.kind !== 'match5' || cp.matchSolvedIds.has(pairId)) return;
+
+        cp.matchWrongPair = null;
+        if (side === 'left') {
+          cp.matchLeftSel = pairId;
+          const it = q.pairs.find(p => p.id === pairId);
+          if (it) speakText(it.word, cp.langId);
+        } else {
+          cp.matchRightSel = pairId;
+        }
+
+        if (cp.matchLeftSel && cp.matchRightSel) {
+          if (cp.matchLeftSel === cp.matchRightSel) {
+            cp.matchSolvedIds.add(cp.matchLeftSel);
+            cp.matchLeftSel = null;
+            cp.matchRightSel = null;
+            if (typeof playSfx === 'function') playSfx('match');
+
+            if (cp.matchSolvedIds.size === q.pairs.length) {
+              cp.answered = true;
+              cp.matchPassed++;
+              cp.combo++;
+              cp.bestCombo = Math.max(cp.bestCombo, cp.combo);
+              const gain = 25;
+              cp.xpEarned += gain;
+              state.xp += gain;
+              state.todayCount += 1;
+              saveMeta();
+              renderMetrics();
+              if (typeof playSfx === 'function') playSfx('correct');
+            }
+          } else {
+            const leftItem = q.pairs.find(p => p.id === cp.matchLeftSel);
+            cp.matchWrongPair = [cp.matchLeftSel, cp.matchRightSel];
+            cp.combo = 0;
+            cp.hearts = Math.max(0, cp.hearts - 1);
+            if (leftItem) {
+              cp.missedIds.add(leftItem.id);
+              logWordError({ ...leftItem, meaning: leftItem.fullMeaning || leftItem.meaning, lang: cp.langId, level: cp.level }, 'script-en');
+            }
+            if (cp.hearts <= 0) {
+              handleZeroHeartsFailure();
+              renderWorkspace(true);
+              return;
+            }
+            if (typeof playSfx === 'function') playSfx('wrong');
+            renderWorkspace(true);
+            setTimeout(() => {
+              if (!cp.active || cp.failed) return;
+              cp.matchLeftSel = null;
+              cp.matchRightSel = null;
+              cp.matchWrongPair = null;
+              renderWorkspace(true);
+            }, 520);
+            return;
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      window.selectGREChoice = function(blankIdx, optIdx) {
+        if (!cp.active || cp.answered || cp.failed || cp.finished) return;
+        const q = cp.questions[cp.idx];
+        if (!q || q.kind !== 'gre_tc') return;
+        cp.greSelections[blankIdx] = optIdx;
+        renderWorkspace(true);
+      };
+
+      window.submitGRECompletion = function() {
+        if (!cp.active || cp.answered || cp.failed || cp.finished) return;
+        const q = cp.questions[cp.idx];
+        if (!q || q.kind !== 'gre_tc') return;
+        if (cp.greSelections.some(v => v === null || v === undefined)) {
+          showToast(`Select an answer for all ${q.numBlanks} blanks first.`, '✍️');
+          return;
+        }
+
+        cp.answered = true;
+        const results = q.blanks.map((b, idx) => {
+          const chosen = b.options[cp.greSelections[idx]];
+          return Boolean(chosen && chosen.isCorrect);
+        });
+        cp.greResults = results;
+        const allCorrect = results.every(Boolean);
+
+        if (allCorrect) {
+          if (q.numBlanks === 2) cp.gre2Correct = true;
+          if (q.numBlanks === 3) cp.gre3Correct = true;
+          cp.combo++;
+          cp.bestCombo = Math.max(cp.bestCombo, cp.combo);
+          const gain = q.numBlanks === 3 ? 35 : 25;
+          cp.xpEarned += gain;
+          state.xp += gain;
+          state.todayCount += 1;
+          saveMeta();
+          renderMetrics();
+          if (typeof playSfx === 'function') playSfx('correct');
+        } else {
+          cp.combo = 0;
+          cp.hearts = Math.max(0, cp.hearts - 1);
+          q.blanks.forEach((b, idx) => {
+            if (!results[idx]) {
+              cp.missedIds.add(b.id);
+              logWordError({ ...b, lang: cp.langId, level: cp.level }, 'en-script');
+            }
+          });
+          if (cp.hearts <= 0) {
+            handleZeroHeartsFailure();
+          } else if (typeof playSfx === 'function') {
+            playSfx('wrong');
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      window.nextCheckpointQuestion = function() {
+        if (!cp.active || cp.failed) return;
+        if (cp.idx + 1 >= cp.questions.length) {
+          cp.finished = true;
+          const bucket = getBucket(cp.langId, cp.level);
+          bucket.studiedIds = [];
+          bucket.completedCount = (bucket.completedCount || 0) + 1;
+          bucket.lastAt = new Date().toISOString();
+          persistRetention(false);
+
+          const bonus = 75 + (cp.hearts === MAX_HEARTS ? 25 : 0);
+          cp.xpEarned += bonus;
+          state.xp += bonus;
+          saveMeta();
+          renderMetrics();
+          if (typeof playSfx === 'function') playSfx('victory');
+          triggerVictoryConfetti();
+        } else {
+          cp.idx++;
+          resetSubStateForQuestion();
+          const nxt = cp.questions[cp.idx];
+          if (nxt && nxt.kind === 'mcq' && nxt.type === 'audio-en') {
+            setTimeout(() => speakText(nxt.word, cp.langId), 180);
+          }
+        }
+        renderWorkspace(true);
+      };
+
+      // Render live GRE inline blank badge inside a passage sentence
+      function renderInlineGREBlank(b, bIdx) {
+        const chosenIdx = cp.greSelections[bIdx];
+        const chosenObj = (chosenIdx !== null && chosenIdx !== undefined) ? b.options[chosenIdx] : null;
+
+        if (cp.answered) {
+          const ok = Boolean(cp.greResults[bIdx]);
+          if (ok) {
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 mx-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-400 text-emerald-900 dark:text-emerald-100 text-sm align-baseline">
+              <span class="text-[10px] font-extrabold opacity-75">${b.label}</span> ${formatOptionWord(b.word, b.roman, cp.langId, true)}
+            </span>`;
+          }
+          return `<span class="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 mx-0.5 rounded-lg bg-rose-100 dark:bg-rose-900/50 border border-rose-400 text-rose-800 dark:text-rose-200 text-sm align-baseline">
+            <span class="text-[10px] font-extrabold">${b.label}</span>
+            ${chosenObj ? `<span class="line-through opacity-75">${formatOptionWord(chosenObj.word, chosenObj.roman, cp.langId, true)}</span> <span>→</span>` : ''}
+            <span class="text-emerald-700 dark:text-emerald-300">${formatOptionWord(b.word, b.roman, cp.langId, true)}</span>
+          </span>`;
+        }
+
+        if (chosenObj) {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 mx-0.5 rounded-lg bg-royal/15 dark:bg-indigo-500/30 border border-royal dark:border-indigo-400 text-royal dark:text-indigo-100 text-sm align-baseline">
+            <span class="text-[10px] font-extrabold">${b.label}</span> ${formatOptionWord(chosenObj.word, chosenObj.roman, cp.langId, true)}
+          </span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 mx-0.5 rounded-lg bg-white dark:bg-slate-800 border-b-2 border-dashed border-royal dark:border-amber-400 text-royal dark:text-amber-300 text-xs font-extrabold tracking-wide align-baseline">${b.label} ________</span>`;
+      }
+
+      function renderGREPassageSegment(b, bIdx, framePrefix) {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const blankPill = renderInlineGREBlank(b, bIdx);
+
+        if (b.scriptSplit) {
+          let sentenceHTML = '';
+          if (mode === 'translit' && b.romanSplit) {
+            sentenceHTML = `<div class="font-sans text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(b.romanSplit.before)}${blankPill}${escapeHTML(b.romanSplit.after)}</div>`;
+          } else if (mode === 'script') {
+            sentenceHTML = `<div class="script-${cp.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(b.scriptSplit.before)}${blankPill}${escapeHTML(b.scriptSplit.after)}</div>`;
+          } else {
+            sentenceHTML = `<div class="script-${cp.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(b.scriptSplit.before)}${blankPill}${escapeHTML(b.scriptSplit.after)}</div>`
+              + (b.romanSplit ? `<div class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 mt-0.5">${escapeHTML(b.romanSplit.before)}<span class="font-extrabold underline">${b.label}</span>${escapeHTML(b.romanSplit.after)}</div>` : '');
+          }
+          return `
+            <div class="space-y-1">
+              ${sentenceHTML}
+              ${b.exampleMeaning ? `<div class="text-xs text-slate-500 dark:text-slate-400 italic">"${escapeHTML(b.exampleMeaning)}"</div>` : ''}
+            </div>`;
+        }
+
+        // GRE-style analytical contextual clue when no native example sentence is attached
+        return `
+          <div class="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed">
+            ${escapeHTML(framePrefix)} <strong class="text-slate-950 dark:text-white">"${escapeHTML(b.shortM)}"</strong>
+            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b.pos)}${b.topic ? ' · ' + escapeHTML(b.topic) : ''})</span>,
+            the precise ${escapeHTML(cp.questions[cp.idx].langName)} choice is ${blankPill}.
+          </div>`;
+      }
+
+      function renderCheckpointScreen(container) {
+        const langObj = LANGUAGES.find(l => l.id === cp.langId) || { name: cp.langId.toUpperCase() };
+
+        // 1. ZERO HEARTS FAILURE SCREEN (Mandatory Set Restudy)
+        if (cp.failed) {
+          container.innerHTML = `
+            <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 border-rose-300 dark:border-rose-700 p-7 sm:p-9 text-center space-y-5 shadow-xl duo-pop">
+              <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-200 dark:border-rose-800 text-5xl">💔</div>
+              <div class="space-y-1.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">0 / 4 Hearts Remaining · Q${cp.idx + 1} of 30</div>
+                <h3 class="font-serif text-3xl text-slate-900 dark:text-white">Study This Set Again</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  All 4 hearts are gone. Your <strong>${escapeHTML(langObj.name)} ${escapeHTML(cp.level)}</strong> 25-card checkpoint counter has been reset so you can reinforce these words before retrying the 30-question exam.
+                </p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                ${cp.missedIds.size} missed word${cp.missedIds.size === 1 ? '' : 's'} saved to your Error Log for next-day retesting.
+              </div>
+              <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                <button type="button" onclick="restudyFailedCheckpointSet()" class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">Restudy This Set →</button>
+                <button type="button" onclick="openErrorLogModal()" class="duo-btn px-4 py-3 rounded-2xl bg-ivory dark:bg-slate-700 border-editorialBorder dark:border-slate-600 text-xs font-bold">Inspect Missed Words</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        // 2. PASSED ALL 30 QUESTIONS VICTORY SCREEN
+        if (cp.finished) {
+          const elapsedSec = Math.max(1, Math.round((Date.now() - cp.startedAt) / 1000));
+          const mins = Math.floor(elapsedSec / 60);
+          const secs = String(elapsedSec % 60).padStart(2, '0');
+          container.innerHTML = `
+            <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 border-emerald-300 dark:border-emerald-700 p-7 sm:p-9 text-center space-y-5 shadow-xl duo-pop">
+              <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-emerald-50 dark:bg-emerald-900/30 border-2 border-emerald-300 dark:border-emerald-700 text-5xl">🏆</div>
+              <div class="space-y-1">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">30-Question Checkpoint Passed!</div>
+                <h3 class="font-serif text-3xl text-slate-900 dark:text-white">Next 25 Cards Unlocked</h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+                  Finished with ${'❤️'.repeat(cp.hearts)} (${cp.hearts}/4 hearts) in ${mins}:${secs} · +${cp.xpEarned} XP
+                </p>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                <div class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">MCQ</div>
+                  <div class="text-base font-extrabold text-royal dark:text-indigo-300">${cp.mcqCorrect}/25</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Match 5x3</div>
+                  <div class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">${cp.matchPassed}/3</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">2-Blank GRE</div>
+                  <div class="text-base font-extrabold ${cp.gre2Correct ? 'text-emerald-600' : 'text-rose-500'}">${cp.gre2Correct ? 'PASS' : 'MISS'}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">3-Blank GRE</div>
+                  <div class="text-base font-extrabold ${cp.gre3Correct ? 'text-emerald-600' : 'text-rose-500'}">${cp.gre3Correct ? 'PASS' : 'MISS'}</div>
+                </div>
+              </div>
+              ${cp.missedIds.size > 0 ? `
+                <div class="text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 rounded-2xl px-4 py-2.5 border border-amber-200 dark:border-amber-800">
+                  📅 ${cp.missedIds.size} missed word${cp.missedIds.size > 1 ? 's were' : ' was'} added to your Error Log for tomorrow’s retest.
+                </div>` : ''}
+              <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                <button type="button" onclick="exitRetentionQuiz()" class="duo-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-sm font-extrabold">Continue Studying →</button>
+                <button type="button" onclick="openErrorLogModal()" class="duo-btn px-4 py-3 rounded-2xl bg-ivory dark:bg-slate-700 border-editorialBorder dark:border-slate-600 text-xs font-bold">Error Log</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        // 3. ACTIVE QUESTION SCREEN (Q1-Q25 MCQ | Q26-Q28 Match 5 | Q29 2-Blank GRE | Q30 3-Blank GRE)
+        const q = cp.questions[cp.idx];
+        const total = cp.questions.length;
+        const pct = Math.min(100, Math.round(((cp.idx + (cp.answered ? 1 : 0)) / total) * 100));
+        const stageLabel = cp.idx < 25
+          ? `Part 1 · MCQ (${cp.idx + 1}/25)`
+          : cp.idx < 28
+            ? `Part 2 · 5-Card Match (${cp.idx - 24}/3)`
+            : cp.idx === 28
+              ? 'Part 3 · GRE 2-Blank TC'
+              : 'Part 4 · GRE 3-Blank Final';
+
+        const heartsBar = `<div class="flex items-center gap-0.5 text-sm shrink-0" title="${cp.hearts} of 4 hearts left (0 hearts resets set)">${'❤️'.repeat(cp.hearts)}${'<span class="opacity-25">🖤</span>'.repeat(cp.maxHearts - cp.hearts)}</div>`;
+
+        const hudHTML = `
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-editorialBorder dark:border-slate-700 px-4 py-3 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-royal dark:text-amber-400 truncate">${escapeHTML(langObj.name)} ${escapeHTML(cp.level)} · ${stageLabel}</span>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                ${heartsBar}
+                <span class="text-slate-500">Q${cp.idx + 1}/${total}</span>
+                <button type="button" onclick="exitRetentionQuiz()" class="px-2 py-0.5 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-[10px] font-bold text-slate-500 hover:text-rose-500">Exit</button>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-royal via-indigo-500 to-emerald-500" style="width: ${Math.max(4, pct)}%"></div>
+            </div>
+          </div>`;
+
+        let bodyHTML = '';
+        let feedbackHTML = '';
+
+        // --- PART 1: Q1-Q25 MCQ ---
+        if (q.kind === 'mcq') {
+          const isReverse = q.type === 'en-script' || q.type === 'cloze';
+          const isAudio = q.type === 'audio-en';
+          const isCloze = q.type === 'cloze';
+          const isCorrect = cp.answered && q.options[cp.selectedOpt] === q.correct;
+          const badge = isAudio ? '🔊 Listening Recall' : isCloze ? '✍️ Sentence Cloze' : isReverse ? '🧠 Active Recall' : '📖 Meaning Check';
+
+          bodyHTML = `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-6 shadow-lg">
+              <div class="text-center space-y-3">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${badge}</span>
+                ${isAudio ? `
+                  <div class="flex items-center justify-center gap-3 pt-1">
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${cp.langId}', 1.0)" class="duo-btn px-7 py-5 rounded-3xl bg-sky-500 hover:bg-sky-400 border-sky-700 text-white font-extrabold text-lg shadow-md flex items-center gap-2"><span>🔊</span><span>Play Audio</span></button>
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${cp.langId}', 0.65)" class="duo-btn px-4 py-5 rounded-3xl bg-ivory dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-base">🐢</button>
+                  </div>
+                ` : isCloze ? `
+                  <div class="bg-ivory dark:bg-slate-900 rounded-2xl p-4 border border-editorialBorder dark:border-slate-700 space-y-1.5">
+                    ${renderClozeDisplayHTML(q.clozeText, q.clozeRoman, cp.langId)}
+                    ${q.exampleMeaning ? `<div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">"${escapeHTML(q.exampleMeaning)}"</div>` : ''}
+                  </div>
+                ` : isReverse ? `
+                  <div class="font-serif text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">${escapeHTML(q.meaning)}</div>
+                ` : `
+                  ${renderWordDisplayHTML(q.word, q.roman, cp.langId, 'quiz-prompt')}
+                  <div class="flex justify-center gap-2">
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${cp.langId}', 1.0)" class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">🔊 Listen</button>
+                    <button type="button" onclick="speakText('${escapeJS(q.word)}', '${cp.langId}', 0.65)" class="px-2.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs font-bold">🐢 Slow</button>
+                  </div>
+                `}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${q.options.map((opt, i) => {
+                  let cls = 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:bg-ivory dark:hover:bg-slate-800 hover:border-sky-400 text-slate-900 dark:text-white';
+                  if (cp.answered) {
+                    if (opt === q.correct) cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 duo-pop';
+                    else if (i === cp.selectedOpt) cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 duo-shake';
+                    else cls = 'bg-ivory/40 dark:bg-slate-900/40 border-editorialBorder dark:border-slate-700 opacity-50';
+                  }
+                  return `
+                    <button type="button" onclick="answerCheckpointMCQ(${i})" ${cp.answered ? 'disabled' : ''}
+                      class="duo-btn p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 ${cls}">
+                      <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
+                      <div class="min-w-0 flex-1">${renderQuizOptionHTML(opt, isReverse, cp.langId)}</div>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>`;
+
+          if (cp.answered) {
+            feedbackHTML = `
+              <div class="duo-slide-up rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg ${isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700' : 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-700'}">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="font-extrabold text-sm sm:text-base ${isCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                    ${isCorrect ? '✅ Correct!' : `❌ -1 Heart (${cp.hearts} left) · Logged for Tomorrow`}
+                  </div>
+                  <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(formatDisplayExplain(q))}</div>
+                </div>
+                <button type="button" onclick="nextCheckpointQuestion()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white shrink-0 ${isCorrect ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-rose-600 hover:bg-rose-500 border-rose-800'}">
+                  Continue →
+                </button>
+              </div>`;
+          }
+        }
+
+        // --- PART 2: Q26-Q28 MATCH THE FOLLOWING (5 PAIRS) ---
+        else if (q.kind === 'match5') {
+          const leftItems = q.leftOrder.map(id => q.pairs.find(p => p.id === id));
+          const rightItems = q.rightOrder.map(id => q.pairs.find(p => p.id === id));
+          bodyHTML = `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-5 shadow-lg">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-indigo-300">Match the Following · Board ${q.boardNum} of 3</span>
+                  <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white">Match all 5 cards to their meanings</h3>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-xs font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">${cp.matchSolvedIds.size} / ${q.pairs.length}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+                <div class="space-y-2">
+                  ${leftItems.map(it => {
+                    const solved = cp.matchSolvedIds.has(it.id);
+                    const wrong = cp.matchWrongPair && cp.matchWrongPair[0] === it.id;
+                    const sel = cp.matchLeftSel === it.id;
+                    const cls = solved
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700/50 opacity-45'
+                      : wrong ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-700 duo-shake'
+                      : sel ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-500 text-sky-900 dark:text-sky-100 ring-2 ring-sky-400/40'
+                      : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron text-slate-900 dark:text-white';
+                    return `
+                      <button type="button" onclick="selectCheckpointMatch('left', '${escapeJS(it.id)}')" ${solved ? 'disabled' : ''}
+                        class="duo-btn w-full min-h-[58px] p-2.5 sm:p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center ${cls}">
+                        ${renderWordDisplayHTML(it.word, it.roman, cp.langId, 'match-tile')}
+                      </button>`;
+                  }).join('')}
+                </div>
+                <div class="space-y-2">
+                  ${rightItems.map(it => {
+                    const solved = cp.matchSolvedIds.has(it.id);
+                    const wrong = cp.matchWrongPair && cp.matchWrongPair[1] === it.id;
+                    const sel = cp.matchRightSel === it.id;
+                    const cls = solved
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700/50 opacity-45'
+                      : wrong ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-700 duo-shake'
+                      : sel ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-500 text-sky-900 dark:text-sky-100 ring-2 ring-sky-400/40'
+                      : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron text-slate-800 dark:text-slate-100';
+                    return `
+                      <button type="button" onclick="selectCheckpointMatch('right', '${escapeJS(it.id)}')" ${solved ? 'disabled' : ''}
+                        class="duo-btn w-full min-h-[58px] p-2.5 sm:p-3 rounded-2xl border text-center text-xs sm:text-sm font-bold flex items-center justify-center transition ${cls}">
+                        <span>${escapeHTML(it.meaning)}</span>
+                      </button>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>`;
+
+          if (cp.answered) {
+            feedbackHTML = `
+              <div class="duo-slide-up rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700">
+                <div class="space-y-0.5">
+                  <div class="font-extrabold text-sm sm:text-base text-emerald-800 dark:text-emerald-200">✅ Board ${q.boardNum} Cleared! (+25 XP)</div>
+                  <div class="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300">${escapeHTML(q.explain)}</div>
+                </div>
+                <button type="button" onclick="nextCheckpointQuestion()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white shrink-0 bg-emerald-600 hover:bg-emerald-500 border-emerald-800">
+                  ${cp.idx === 27 ? 'Enter GRE Text Completion →' : 'Next Match Board →'}
+                </button>
+              </div>`;
+          }
+        }
+
+        // --- PART 3 & 4: Q29 (2-BLANK) & Q30 (3-BLANK) GRE VERBAL TEXT COMPLETION ---
+        else if (q.kind === 'gre_tc') {
+          const allChosen = cp.greSelections.length === q.numBlanks && cp.greSelections.every(v => v !== null && v !== undefined);
+          const allCorrect = cp.answered && cp.greResults.length === q.numBlanks && cp.greResults.every(Boolean);
+          const colGrid = q.numBlanks === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2';
+
+          bodyHTML = `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-5 shadow-lg">
+              <!-- GRE Header -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-700 pb-3">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-royal dark:text-indigo-200">
+                    GRE Verbal Format · ${q.numBlanks}-Blank Text Completion
+                  </span>
+                  <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white mt-1">
+                    Select one entry for each blank from the corresponding column
+                  </h3>
+                </div>
+                <span class="text-[11px] font-bold text-slate-400">All-or-nothing · No partial credit</span>
+              </div>
+
+              <!-- GRE Passage Box with Live Inline Blanks -->
+              <div class="rounded-2xl bg-ivory/90 dark:bg-slate-900/90 border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-5 space-y-3.5">
+                ${q.blanks.map((b, bIdx) => renderGREPassageSegment(b, bIdx, q.frames[bIdx])).join('<div class="border-t border-editorialBorder/60 dark:border-slate-800"></div>')}
+              </div>
+
+              <!-- GRE Side-by-Side Choice Columns (2x3 or 3x3) -->
+              <div class="grid ${colGrid} gap-3">
+                ${q.blanks.map((b, bIdx) => {
+                  const chosenIdx = cp.greSelections[bIdx];
+                  const blankPassed = cp.answered ? Boolean(cp.greResults[bIdx]) : null;
+                  return `
+                    <div class="rounded-2xl border ${cp.answered ? (blankPassed ? 'border-emerald-400 dark:border-emerald-700' : 'border-rose-400 dark:border-rose-700') : 'border-editorialBorder dark:border-slate-700'} overflow-hidden bg-white dark:bg-slate-900/60 flex flex-col">
+                      <div class="px-3.5 py-2 text-center text-xs font-extrabold uppercase tracking-wider border-b ${cp.answered ? (blankPassed ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800') : 'bg-ivory dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-editorialBorder dark:border-slate-700'}">
+                        Blank ${b.label}
+                      </div>
+                      <div class="divide-y divide-editorialBorder/60 dark:divide-slate-800 flex-1">
+                        ${b.options.map((optObj, oIdx) => {
+                          const isSel = chosenIdx === oIdx;
+                          let rowCls = isSel
+                            ? 'bg-royal/10 dark:bg-indigo-500/25 text-royal dark:text-indigo-100'
+                            : 'hover:bg-ivory/80 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-100';
+                          let mark = isSel ? '●' : '○';
+                          if (cp.answered) {
+                            if (optObj.isCorrect) {
+                              rowCls = 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100';
+                              mark = '✓';
+                            } else if (isSel && !optObj.isCorrect) {
+                              rowCls = 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200';
+                              mark = '✕';
+                            } else {
+                              rowCls = 'opacity-45 text-slate-500';
+                              mark = '○';
+                            }
+                          }
+                          return `
+                            <button type="button" onclick="selectGREChoice(${bIdx}, ${oIdx})" ${cp.answered ? 'disabled' : ''}
+                              class="w-full px-3.5 py-3 text-left flex items-center gap-2.5 transition ${rowCls}">
+                              <span class="w-5 h-5 rounded-md border ${isSel && !cp.answered ? 'border-royal bg-royal text-white' : cp.answered && optObj.isCorrect ? 'border-emerald-500 bg-emerald-600 text-white' : cp.answered && isSel ? 'border-rose-500 bg-rose-600 text-white' : 'border-slate-300 dark:border-slate-600 text-slate-400'} text-[11px] font-extrabold flex items-center justify-center shrink-0">${mark}</span>
+                              <div class="min-w-0 flex-1">${formatOptionWord(optObj.word, optObj.roman, cp.langId, false)}</div>
+                            </button>`;
+                        }).join('')}
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+
+              ${!cp.answered ? `
+                <div class="flex items-center justify-between gap-3 pt-1">
+                  <span class="text-xs font-semibold text-slate-400">
+                    Selected: ${cp.greSelections.filter(v => v !== null && v !== undefined).length} / ${q.numBlanks} blanks
+                  </span>
+                  <button type="button" onclick="submitGRECompletion()" ${allChosen ? '' : 'disabled'}
+                    class="duo-btn px-6 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white transition ${allChosen ? 'bg-royal hover:bg-indigo-700 border-indigo-950 shadow-sm' : 'bg-slate-300 dark:bg-slate-700 border-slate-400 dark:border-slate-800 opacity-60 cursor-not-allowed'}">
+                    Submit ${q.numBlanks}-Blank Answer
+                  </button>
+                </div>` : ''}
+            </div>`;
+
+          if (cp.answered) {
+            feedbackHTML = `
+              <div class="duo-slide-up rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg ${allCorrect ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700' : 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-700'}">
+                <div class="space-y-1.5 min-w-0">
+                  <div class="font-extrabold text-sm sm:text-base ${allCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                    ${allCorrect ? `✅ All ${q.numBlanks} Blanks Nailed! (+${q.numBlanks === 3 ? 35 : 25} XP)` : `❌ Missed Blank — -1 Heart (${cp.hearts} left) · Logged for Tomorrow`}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${q.blanks.map(b => `
+                      <button type="button" onclick="speakText('${escapeJS(b.word)}', '${cp.langId}')"
+                        class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100">
+                        🔊 ${b.label} ${formatOptionWord(b.word, b.roman, cp.langId, true)}
+                      </button>`).join('')}
+                  </div>
+                </div>
+                <button type="button" onclick="nextCheckpointQuestion()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white shrink-0 ${allCorrect ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-rose-600 hover:bg-rose-500 border-rose-800'}">
+                  ${cp.idx + 1 === total ? 'Finish Checkpoint →' : 'Final 3-Blank GRE →'}
+                </button>
+              </div>`;
+          }
+        }
+
+        container.innerHTML = `<div class="max-w-3xl mx-auto space-y-4">${hudHTML}${bodyHTML}${feedbackHTML}</div>`;
+      }
+
+      // Hook into renderQuizTab, exitRetentionQuiz, language/level switchers
+      const _prevRenderQuizTab = window.renderQuizTab;
+      window.renderQuizTab = function(container) {
+        if (cp.active) {
+          renderCheckpointScreen(container);
+          return;
+        }
+        if (typeof _prevRenderQuizTab === 'function') _prevRenderQuizTab(container);
+      };
+
+      const _prevExitRetentionQuiz = window.exitRetentionQuiz;
+      window.exitRetentionQuiz = function() {
+        cp.active = false;
+        if (typeof _prevExitRetentionQuiz === 'function') _prevExitRetentionQuiz();
+        else setTab('vocab');
+      };
+
+      if (typeof window.selectLanguage === 'function') {
+        const _p4bSelLang = window.selectLanguage;
+        window.selectLanguage = function(...args) {
+          cp.active = false;
+          return _p4bSelLang.apply(this, args);
+        };
+      }
+      if (typeof window.selectLevel === 'function') {
+        const _p4bSelLvl = window.selectLevel;
+        window.selectLevel = function(...args) {
+          cp.active = false;
+          return _p4bSelLvl.apply(this, args);
+        };
+      }
+
+      // Keyboard shortcuts (1-4 for MCQ, Enter/Space to advance or submit GRE TC)
+      window.addEventListener('keydown', (e) => {
+        if (!cp.active || cp.failed || cp.finished || state.activeTab !== 'quiz') return;
+        if (typeof isAnyModalOpen === 'function' && isAnyModalOpen()) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        const q = cp.questions[cp.idx];
+        if (!q) return;
+
+        if (q.kind === 'mcq' && !cp.answered && ['1', '2', '3', '4'].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          if (q.options && idx < q.options.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            answerCheckpointMCQ(idx);
+          }
+        } else if (q.kind === 'gre_tc' && !cp.answered && e.key === 'Enter') {
+          if (cp.greSelections.length === q.numBlanks && cp.greSelections.every(v => v !== null && v !== undefined)) {
+            e.preventDefault();
+            e.stopPropagation();
+            submitGRECompletion();
+          }
+        } else if (cp.answered && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          e.stopPropagation();
+          nextCheckpointQuestion();
+        }
+      }, true);
     })();
 
 switchAndRender();
