@@ -14124,13 +14124,17 @@ switchAndRender();
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 7000);
           try {
-            const res = await fetch(url, { cache: 'default', signal: ctrl.signal });
+            let res = await fetch(url, { cache: 'default', signal: ctrl.signal });
+            if (!res.ok) {
+              res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+            }
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             if (!data || !Array.isArray(data.questions)) throw new Error('Invalid eval payload');
             window.__vkCuratedEvalCache.set(key, data);
             return data;
-          } catch {
+          } catch (err) {
+            console.error('[VakYatra Placement Fetch Failed]', url, err);
             return null;
           } finally {
             clearTimeout(t);
@@ -14488,6 +14492,19 @@ switchAndRender();
         const lid = pe.langId || state.langId || 'hi';
         pe.active = false;
         window.openStudyRoute(lid, 'A1', 'vocab');
+      };
+
+      window.__vkIsPlacementActive = function() { return Boolean(pe.active); };
+      window.__vkIsPlacementRunning = function() { return Boolean(pe.active && pe.phase === 'running'); };
+      window.__vkStopPlacementSilent = function() {
+        stopPlacementTimer();
+        pe.active = false;
+      };
+      window.__vkRenderPlacementDirect = function(targetEl) {
+        const ws = targetEl || document.getElementById('workspace');
+        if (!ws || !pe.active) return false;
+        renderPlacementEvalScreen(ws);
+        return true;
       };
 
       window.__vkIsPlacementActive = function() { return Boolean(pe.active); };
@@ -16877,6 +16894,167 @@ switchAndRender();
       if (isInStudy && state.level && state.level !== 'A1' && !window.isLevelUnlockedForLang(state.langId, state.level)) {
         window.startPlacementEval(state.langId, state.level);
       }
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PLACEMENT_DIRECT_RENDER_V3
+    // =========================================================================
+    (() => {
+      const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+      const TARGET_TO_PREV = { A2: 'A1', B1: 'A2', B2: 'B1', C1: 'B2', C2: 'C1' };
+
+      window.isLevelUnlockedForLang = function(langId = state.langId, targetLevel = 'A1') {
+        const lid = langId || state.langId || 'hi';
+        const tgt = String(targetLevel || 'A1').toUpperCase();
+        const tgtIdx = LEVEL_ORDER.indexOf(tgt);
+        if (tgtIdx <= 0) return true;
+
+        const ret = state.retentionState || {};
+        const ulMap = ret.unlockedLevels || {};
+        if (LEVEL_ORDER.indexOf(String(ulMap[lid] || 'A1').toUpperCase()) >= tgtIdx) return true;
+
+        const prevLv = LEVEL_ORDER[tgtIdx - 1];
+        const rcm = ret.rcMilestones || {};
+        const prevPassed = Array.isArray(rcm[`${lid}-${prevLv}`]) ? rcm[`${lid}-${prevLv}`] : [];
+        if (prevPassed.includes(100)) return true;
+
+        const badges = ret.masteryBadges || {};
+        if (badges[lid]) return true;
+
+        return false;
+      };
+
+      function decorateCefrLocksV3() {
+        const strip = document.getElementById('cefrStrip');
+        if (!strip) return;
+        const lid = state.langId || 'hi';
+        strip.querySelectorAll('button').forEach(btn => {
+          const oc = btn.getAttribute('onclick') || '';
+          const m = oc.match(/selectLevel\(['"]([A-C][12])['"]\)/i);
+          if (!m) return;
+          const lv = m[1].toUpperCase();
+          const unlocked = window.isLevelUnlockedForLang(lid, lv);
+          const prevLv = TARGET_TO_PREV[lv];
+          if (!unlocked && prevLv) {
+            btn.title = `Locked — Click to take the timed ${prevLv} Evaluation (SC · 5+1 Match · RC) to unlock ${lv}`;
+            const topRow = btn.firstElementChild;
+            if (topRow && topRow.children.length >= 2) {
+              topRow.children[1].textContent = '🔒';
+              topRow.children[1].className = 'text-[10px] font-bold text-amber-600 dark:text-amber-400';
+            }
+          }
+        });
+      }
+
+      // 1) Top-priority renderWorkspace override: while Placement Exam is active,
+      //    paint directly into #workspace so NO earlier tab/checkpoint/RC wrapper can hijack it.
+      if (typeof window.renderWorkspace === 'function') {
+        const _prevRenderWS_V3 = window.renderWorkspace;
+        window.renderWorkspace = function(...args) {
+          if (typeof window.__vkIsPlacementActive === 'function' && window.__vkIsPlacementActive()) {
+            const ws = document.getElementById('workspace');
+            if (ws && typeof window.__vkRenderPlacementDirect === 'function') {
+              window.__vkRenderPlacementDirect(ws);
+              if (typeof window.syncActiveTabUI === 'function') window.syncActiveTabUI();
+              return;
+            }
+          }
+          return _prevRenderWS_V3.apply(this, args);
+        };
+      }
+
+      // 2) Wrap startPlacementEval to force direct paint & scroll the exam card into view
+      if (typeof window.startPlacementEval === 'function') {
+        const _prevStartPE_V3 = window.startPlacementEval;
+        window.startPlacementEval = async function(langId, targetLevel) {
+          const lid = langId || state.langId || 'hi';
+          if (typeof closeLangMenu === 'function') closeLangMenu();
+          if (typeof closeMobileMenu === 'function') closeMobileMenu();
+          if (typeof closeChatDrawer === 'function') closeChatDrawer();
+          const c2b = document.getElementById('c2MasteryBanner');
+          if (c2b) c2b.classList.add('hidden');
+
+          const out = await _prevStartPE_V3.call(this, lid, targetLevel);
+
+          const ws = document.getElementById('workspace');
+          if (ws && typeof window.__vkRenderPlacementDirect === 'function') {
+            window.__vkRenderPlacementDirect(ws);
+            ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          try {
+            if (typeof renderActiveBanner === 'function') renderActiveBanner();
+            if (typeof renderCefrStrip === 'function') renderCefrStrip();
+            if (typeof syncLanguageAndChrome === 'function') syncLanguageAndChrome();
+            if (typeof syncActiveTabUI === 'function') syncActiveTabUI();
+            if (typeof renderTabs === 'function') renderTabs();
+            decorateCefrLocksV3();
+          } catch {}
+          return out;
+        };
+      }
+
+      // 3) Top-priority selectLevel gate across all 9 languages
+      if (typeof window.selectLevel === 'function') {
+        const _prevSelLvl_V3 = window.selectLevel;
+        window.selectLevel = function(lvl, ...rest) {
+          const tgt = String(lvl || 'A1').toUpperCase();
+          const lid = state.langId || 'hi';
+          if (tgt !== 'A1' && !window.isLevelUnlockedForLang(lid, tgt)) {
+            if (typeof window.__vkIsPlacementRunning === 'function' && window.__vkIsPlacementRunning()) {
+              if (!window.confirm('Switch to a different placement evaluation? Your current timed attempt will be discarded.')) return;
+            }
+            const prevLv = TARGET_TO_PREV[tgt] || 'A1';
+            if (typeof playSfx === 'function') playSfx('gate');
+            if (typeof showToast === 'function') {
+              showToast(`Opening ${prevLv} Evaluation (SC · 5+1 Match · RC) to unlock ${tgt}`, '📋');
+            }
+            window.startPlacementEval(lid, tgt);
+            return;
+          }
+          if (typeof window.__vkStopPlacementSilent === 'function') window.__vkStopPlacementSilent();
+          return _prevSelLvl_V3.call(this, tgt, ...rest);
+        };
+      }
+
+      // 4) Guard direct study-route jumps (e.g. /telugu/a2/vocabulary)
+      if (typeof window.openStudyRoute === 'function') {
+        const _prevOpenRoute_V3 = window.openStudyRoute;
+        window.openStudyRoute = function(langId, level = null, tab = 'vocab', replace = false) {
+          const lid = langId || state.langId || 'hi';
+          const tgt = level ? String(level).toUpperCase() : null;
+          if (tgt && tgt !== 'A1' && !window.isLevelUnlockedForLang(lid, tgt)) {
+            window.startPlacementEval(lid, tgt);
+            return;
+          }
+          return _prevOpenRoute_V3.call(this, lid, level, tab, replace);
+        };
+      }
+
+      // 5) Guard tab switching out of an active timed Placement Evaluation
+      if (typeof window.setTab === 'function') {
+        const _prevSetTab_V3 = window.setTab;
+        window.setTab = function(tab, ...rest) {
+          if (tab !== 'quiz' && typeof window.__vkIsPlacementActive === 'function' && window.__vkIsPlacementActive()) {
+            if (typeof window.__vkIsPlacementRunning === 'function' && window.__vkIsPlacementRunning()) {
+              if (!window.confirm('Leave the timed placement evaluation? Your current attempt will not be saved.')) return;
+            }
+            if (typeof window.__vkStopPlacementSilent === 'function') window.__vkStopPlacementSilent();
+          }
+          return _prevSetTab_V3.call(this, tab, ...rest);
+        };
+      }
+
+      if (typeof window.renderCefrStrip === 'function') {
+        const _prevCefr_V3 = window.renderCefrStrip;
+        window.renderCefrStrip = function(...args) {
+          const res = _prevCefr_V3.apply(this, args);
+          decorateCefrLocksV3();
+          return res;
+        };
+      }
+
+      decorateCefrLocksV3();
     })();
 </script>
 </body>
