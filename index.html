@@ -254,7 +254,7 @@
   <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-editorialBorder dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
       <!-- Brand -->
-      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0 min-w-0" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0 min-w-0" onclick="navigateToHome()" title="VakYatra Home">
         <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center font-serif font-bold text-lg sm:text-2xl shadow-sm shrink-0">
           वा
         </div>
@@ -393,6 +393,11 @@
 
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6 space-y-3.5 sm:space-y-5">
+    <!-- ==================== LANGUAGE-NEUTRAL HOME PAGE (/) ==================== -->
+    <div id="homePageView" class="hidden space-y-6 sm:space-y-8"></div>
+
+    <!-- ==================== ACTIVE STUDY WORKSPACE (/{lang}/{tab}) ==================== -->
+    <div id="studyAppView" class="space-y-3.5 sm:space-y-5">
 
     <!-- METRICS STRIP -->
     <section aria-label="Progress Metrics">
@@ -505,6 +510,8 @@
     <!-- ACTIVE WORKSPACE -->
     <section id="workspace" class="min-h-[460px]"></section>
 
+  
+    </div>
   </main>
 
   <!-- ==================== FOOTER ==================== -->
@@ -719,7 +726,7 @@
     const SITE_CONFIG = {
       name: "VakYatra",
       nativeName: "वाक्यात्रा",
-      tagline: "The Journey of Indian Languages",
+      tagline: "First Letter to Classical Mastery",
       version: "2.1",
       srsKey: "vakyatra_srs_v2",
       metaKey: "vakyatra_meta_v2",
@@ -3109,7 +3116,7 @@
           });
         } else {
           try {
-            const res = await fetch(`./data/${lang}/${level.toLowerCase()}.json`, { cache: 'no-cache' });
+            const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/${level.toLowerCase()}.json`, { cache: 'no-cache' });
             if (!res.ok) throw new Error('404');
             const json = await res.json();
             const arr = Array.isArray(json) ? json : (Array.isArray(json.words) ? json.words : []);
@@ -3132,7 +3139,7 @@
       // Load Grammar (optional external file)
       if (!DECK_CACHE.has(gKey)) {
         try {
-          const res = await fetch(`./data/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'no-cache' });
+          const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'no-cache' });
           if (!res.ok) throw new Error('404');
           const json = await res.json();
           const arr = Array.isArray(json) ? json : (Array.isArray(json.rules) ? json.rules : []);
@@ -3154,7 +3161,7 @@
       const cKey = `${lang}-classics`;
       if (!DECK_CACHE.has(cKey)) {
         try {
-          const res = await fetch(`./data/${lang}/classics.json`, { cache: 'no-cache' });
+          const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/classics.json`, { cache: 'no-cache' });
           if (!res.ok) throw new Error('404');
           const json = await res.json();
           const arr = Array.isArray(json) ? json : (Array.isArray(json.works) ? json.works : []);
@@ -3504,10 +3511,9 @@
     // 9. RENDER ENGINE
     // =========================================================================
     async function switchAndRender() {
-      const ws = document.getElementById('workspace');
-      ws.innerHTML = `<div class="py-16 text-center text-sm font-semibold text-slate-400">Loading ${state.langId.toUpperCase()} ${state.level} deck...</div>`;
-      await loadDeck(state.langId, state.level);
-      renderAll();
+      if (window.__vkAppBooted && typeof window.__vkSwitchAndRender === 'function') {
+        return window.__vkSwitchAndRender.apply(this, arguments);
+      }
     }
 
     function renderAll() {
@@ -5558,7 +5564,7 @@
           });
         } else {
           try {
-            const res = await fetch(`./data/${lang}/${level.toLowerCase()}.json`, { cache: 'default' });
+            const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/${level.toLowerCase()}.json`, { cache: 'default' });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const json = await res.json();
             const arr = Array.isArray(json) ? json : (Array.isArray(json.words) ? json.words : []);
@@ -5581,7 +5587,7 @@
 
       if (!DECK_CACHE.has(gKey)) {
         try {
-          const res = await fetch(`./data/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'default' });
+          const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'default' });
           if (!res.ok) throw new Error('404');
           const json = await res.json();
           const arr = Array.isArray(json) ? json : (Array.isArray(json.rules) ? json.rules : []);
@@ -5602,7 +5608,7 @@
       const cKey = `${lang}-classics`;
       if (!DECK_CACHE.has(cKey)) {
         try {
-          const res = await fetch(`./data/${lang}/classics.json`, { cache: 'default' });
+          const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/classics.json`, { cache: 'default' });
           if (!res.ok) throw new Error('404');
           const json = await res.json();
           const arr = Array.isArray(json) ? json : (Array.isArray(json.works) ? json.works : []);
@@ -5618,20 +5624,9 @@
 
     // Zero-flash switchAndRender when deck is already cached
     async function switchAndRender() {
-      const vKey = `${state.langId}-${state.level}-vocab`;
-      const cached = DECK_CACHE.get(vKey);
-      if (!cached || cached.retryable) {
-        const ws = document.getElementById('workspace');
-        if (ws) {
-          ws.innerHTML = `
-            <div class="max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 sm:p-12 text-center space-y-3 shadow-sm">
-              <div class="w-8 h-8 mx-auto rounded-full border-2 border-royal border-t-transparent animate-spin"></div>
-              <div class="text-xs font-semibold text-slate-400">Loading ${state.langId.toUpperCase()} ${state.level} deck...</div>
-            </div>`;
-        }
+      if (window.__vkAppBooted && typeof window.__vkSwitchAndRender === 'function') {
+        return window.__vkSwitchAndRender.apply(this, arguments);
       }
-      await loadDeck(state.langId, state.level);
-      renderAll();
     }
 
     // Prevent full-page fade-in jank during intra-tab updates
@@ -6287,7 +6282,7 @@
       // Optional neural MP3 player with seamless phonetic TTS fallback for Script tiles
       window.playLetterAudio = function(rawGlyph, fallbackSpeak, langId, rate = null) {
         const hex = Array.from(rawGlyph).map(ch => ch.codePointAt(0).toString(16)).join('_');
-        const url = `./data/audio/${langId}/${hex}.mp3`;
+        const url = `${window.vkDataBase || '/data'}/audio/${langId}/${hex}.mp3`;
         if (rate && rate !== 1.0) {
           window.speakText(fallbackSpeak, langId, rate);
           return;
@@ -8050,7 +8045,7 @@
 
         const promise = (async () => {
           try {
-            const res = await fetch(`./data/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'default' });
+            const res = await fetch(`${window.vkDataBase || '/data'}/${lang}/grammar-${level.toLowerCase()}.json`, { cache: 'default' });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const json = await res.json();
             const arr = Array.isArray(json) ? json : (Array.isArray(json.rules) ? json.rules : []);
@@ -10699,7 +10694,7 @@
             });
           } else {
             let loaded = false;
-            const url = `./data/${lang}/${level.toLowerCase()}.json`;
+            const url = `${window.vkDataBase || '/data'}/${lang}/${level.toLowerCase()}.json`;
             // Attempt 1 (7s cap), then 1 quick retry (6s cap) if transient hiccup
             for (let attempt = 0; attempt < 2; attempt++) {
               try {
@@ -10777,6 +10772,7 @@
       };
 
       window.switchAndRender = async function() {
+        if (!window.__vkAppBooted) return;
         const mySeq = ++_loadSeq;
         const lang = state.langId;
         const level = state.level;
@@ -11047,16 +11043,7 @@
         };
       }
 
-      // Auto-launch crisp welcome modal ONLY for brand-new users (zero SRS history & not yet onboarded)
-      setTimeout(() => {
-        const hasHistory = Object.keys(srsStore || {}).length > 0;
-        if (!state.userProfile.onboarded && !hasHistory) {
-          openOnboardingModal(false);
-        } else if (hasHistory && !state.userProfile.onboarded) {
-          state.userProfile.onboarded = true;
-          saveUserProfile(false);
-        }
-      }, 260);
+      // [Auto-popup disabled: onboarding survey now lives inline on the / Home Page]
     })();
 
 
@@ -11646,7 +11633,7 @@
           if (embedded.length >= 50) {
             setVocabCacheEntry(vKey, lang, level, embedded, true);
           } else {
-            const url = `./data/${lang}/${level.toLowerCase()}.json`;
+            const url = `${window.vkDataBase || '/data'}/${lang}/${level.toLowerCase()}.json`;
             // 1) Try instant Cache API hit first (< 20ms)
             const cachedJson = await readCachedDeckJSON(url);
             if (cachedJson && setVocabCacheEntry(vKey, lang, level, cachedJson, true)) {
@@ -11729,6 +11716,7 @@
       };
 
       window.switchAndRender = async function() {
+        if (!window.__vkAppBooted) return;
         const mySeq = ++_bootSeq;
         const lang = state.langId;
         const level = state.level;
@@ -12876,6 +12864,630 @@
 
 switchAndRender();
     };
-  </script>
+  
+
+    // =========================================================================
+    // VAKYATRA_HOME_ROUTER_UNIFIED_BOOT_V1
+    // =========================================================================
+    (() => {
+      // Root-safe data base path (works on /, /hindi/vocabulary, localhost, and file://)
+      window.vkDataBase = (window.location.protocol === 'file:') ? './data' : '/data';
+
+      const LANG_TO_SLUG = {
+        hi: 'hindi', ta: 'tamil', te: 'telugu', kn: 'kannada',
+        ml: 'malayalam', sa: 'sanskrit', bn: 'bengali', mr: 'marathi', ur: 'urdu'
+      };
+      const SLUG_TO_LANG = Object.fromEntries(
+        Object.entries(LANG_TO_SLUG).flatMap(([id, slug]) => [[slug, id], [id, id]])
+      );
+
+      const TAB_TO_SLUG = {
+        vocab: 'vocabulary', quiz: 'quiz', script: 'script', grammar: 'grammar', classics: 'classics'
+      };
+      const SLUG_TO_TAB = {
+        vocabulary: 'vocab', vocab: 'vocab', quiz: 'quiz', script: 'script', grammar: 'grammar', classics: 'classics'
+      };
+      const VALID_LEVELS = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+
+      const HOME_PURPOSES = [
+        { id: 'conversation', icon: '💬', label: 'Daily Conversation',   desc: 'Greetings, everyday talk, core verbs & social phrases' },
+        { id: 'travel',       icon: '✈️', label: 'Travel & Food',        desc: 'Directions, dining, shopping, numbers & survival' },
+        { id: 'career',       icon: '💼', label: 'Work & Career',        desc: 'Formal registers, workplace & professional fluency' },
+        { id: 'heritage',     icon: '🏡', label: 'Family & Heritage',    desc: 'Relatives, home life, feelings & cultural roots' },
+        { id: 'literature',   icon: '📜', label: 'Literature & Classics', desc: 'Poetry, philosophy & classical C2 texts' },
+        { id: 'mastery',      icon: '🎯', label: 'Exams & Deep Mastery', desc: 'Balanced frequency core & grammar precision' }
+      ];
+
+      const HOME_PREVIEWS = {
+        hi: { word: 'नमस्ते', roman: 'namaste', meaning: 'Hello / Greetings' },
+        ta: { word: 'வணக்கம்', roman: 'vaṇakkam', meaning: 'Hello / Greetings' },
+        te: { word: 'నమస్కారం', roman: 'namaskāraṁ', meaning: 'Hello / Greetings' },
+        kn: { word: 'ನಮಸ್ಕಾರ', roman: 'namaskāra', meaning: 'Hello / Greetings' },
+        ml: { word: 'നമസ്കാരം', roman: 'namaskāraṁ', meaning: 'Hello / Greetings' },
+        sa: { word: 'नमस्ते', roman: 'namaste', meaning: 'Salutations' },
+        bn: { word: 'নমস্কার', roman: 'nomośkār', meaning: 'Hello / Greetings' },
+        mr: { word: 'नमस्कार', roman: 'namaskār', meaning: 'Hello / Greetings' },
+        ur: { word: 'سلام', roman: 'salām', meaning: 'Peace / Hello' }
+      };
+
+      const LANG_HIGHLIGHTS = {
+        hi: 'Devanagari · Kabir & Tulsidas',
+        ta: 'Tamil + Grantha · Thirukkural',
+        te: 'Telugu · Tyagaraja & Annamayya',
+        kn: 'Kannada · Purandara Dasa & Vacanas',
+        ml: 'Malayalam + Chillu · Ezhuthachan',
+        sa: 'Devanagari · Kalidasa & Pāṇini',
+        bn: 'Bengali · Rabindranath Tagore',
+        mr: 'Devanagari · Tukaram & Jñāneśvarī',
+        ur: 'Nastaliq RTL · Ghalib & Iqbal'
+      };
+
+      let currentView = 'home'; // 'home' | 'study'
+      let _suppressUrlSync = false;
+
+      // Capture the fast V2 Cache-API + 5s-timeout + paintShellNow loader
+      const _v2SwitchAndRender = window.switchAndRender;
+
+      // Inline Home Page survey state (new users only)
+      const hs = {
+        step: 1,
+        langId: 'hi',
+        purposes: [],
+        displayMode: 'both',
+        level: 'A1'
+      };
+
+      function hasSupabaseSessionStored() {
+        try {
+          if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) return true;
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+              const v = localStorage.getItem(k);
+              if (v && v.includes('access_token')) return true;
+            }
+          }
+        } catch {}
+        return false;
+      }
+
+      function hasAnyPriorUserData() {
+        if (hasSupabaseSessionStored()) return true;
+        if (state.userProfile && state.userProfile.onboarded) return true;
+        if (srsStore && Object.keys(srsStore).length > 0) return true;
+        if (state.grammarMastered && Object.keys(state.grammarMastered).length > 0) return true;
+        if (state.langStats && Object.values(state.langStats).some(s => s && ((Number(s.xp) || 0) > 0 || (Number(s.todayCount) || 0) > 0))) {
+          return true;
+        }
+        return false;
+      }
+
+      function hasAuthCallbackInURL() {
+        const h = window.location.hash || '';
+        const q = window.location.search || '';
+        return h.includes('access_token=') || h.includes('error_description=') || q.includes('code=');
+      }
+
+      function buildStudyPath(langId, level, tab) {
+        const lSlug = LANG_TO_SLUG[langId] || 'hindi';
+        const tSlug = TAB_TO_SLUG[tab] || 'vocabulary';
+        const lv = (level || 'A1').toUpperCase();
+        return lv === 'A1' ? `/${lSlug}/${tSlug}` : `/${lSlug}/${lv.toLowerCase()}/${tSlug}`;
+      }
+
+      function parseRoute(pathname) {
+        const clean = String(pathname || '/').replace(/\/+$/, '') || '/';
+        if (clean === '/' || clean === '/index.html') return { view: 'home' };
+        const segs = clean.replace(/^\/+/, '').split('/').map(s => decodeURIComponent(s).toLowerCase());
+        const langId = SLUG_TO_LANG[segs[0]];
+        if (!langId) return { view: 'home' };
+
+        let level = null;
+        let tab = 'vocab';
+        if (segs.length === 2) {
+          if (VALID_LEVELS.has(segs[1].toUpperCase())) level = segs[1].toUpperCase();
+          else if (SLUG_TO_TAB[segs[1]]) tab = SLUG_TO_TAB[segs[1]];
+        } else if (segs.length >= 3) {
+          if (VALID_LEVELS.has(segs[1].toUpperCase())) level = segs[1].toUpperCase();
+          if (SLUG_TO_TAB[segs[2]]) tab = SLUG_TO_TAB[segs[2]];
+        }
+        return { view: 'study', langId, level, tab };
+      }
+
+      function syncBrowserURL(replace = false) {
+        if (_suppressUrlSync || window.location.protocol === 'file:' || hasAuthCallbackInURL()) return;
+        const targetPath = currentView === 'home'
+          ? '/'
+          : buildStudyPath(state.langId, state.level, state.activeTab);
+        if (window.location.pathname === targetPath) return;
+        try {
+          if (replace) history.replaceState({ view: currentView, langId: state.langId, level: state.level, tab: state.activeTab }, '', targetPath);
+          else history.pushState({ view: currentView, langId: state.langId, level: state.level, tab: state.activeTab }, '', targetPath);
+        } catch {}
+      }
+
+      function setViewChrome(view) {
+        currentView = view;
+        const homeEl = document.getElementById('homePageView');
+        const studyEl = document.getElementById('studyAppView');
+        const mobBar = document.getElementById('displayModeBarMobile');
+        if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
+        if (studyEl) studyEl.classList.toggle('hidden', view === 'home');
+        if (mobBar) mobBar.classList.toggle('hidden', view === 'home');
+        if (view === 'home') {
+          document.title = 'VakYatra (वाक्यात्रा) — 9 South Asian Languages · A1 to Classical C2';
+        } else {
+          const lObj = (LANGUAGES || []).find(l => l.id === state.langId);
+          const tabName = ({ vocab: 'Vocabulary', quiz: 'Quiz', script: 'Script', grammar: 'Grammar', classics: 'Classics C2' })[state.activeTab] || 'Study';
+          document.title = `${lObj ? lObj.name : state.langId.toUpperCase()} ${state.level} ${tabName} — VakYatra`;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // LANGUAGE-NEUTRAL HOME PAGE RENDERER (/)
+      // -----------------------------------------------------------------------
+      function renderInlineSurveyHTML() {
+        const pct = Math.round((hs.step / 3) * 100);
+        let stepHTML = '';
+
+        if (hs.step === 1) {
+          stepHTML = `
+            <div class="space-y-1">
+              <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight">1. Choose your first language</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">You can switch freely across all 9 South Asian languages anytime.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${(LANGUAGES || []).map(l => {
+                const sel = hs.langId === l.id;
+                return `
+                  <button type="button" onclick="homeSurveyPickLang('${escapeJS(l.id)}')"
+                    class="p-3 rounded-2xl border text-left transition flex items-center gap-3 ${sel ? 'bg-indigo-50 dark:bg-indigo-950/60 border-royal ring-2 ring-royal/30 shadow-sm' : 'bg-ivory/70 dark:bg-slate-900/60 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
+                    <div class="w-10 h-10 rounded-xl ${sel ? 'bg-royal text-amber-300' : 'bg-white dark:bg-slate-800 text-royal dark:text-amber-400 border border-editorialBorder dark:border-slate-700'} flex items-center justify-center font-bold text-lg shrink-0">
+                      <span class="script-${l.id}">${escapeHTML(l.glyph || '')}</span>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight truncate">${escapeHTML(l.name)}</div>
+                      <div class="script-${l.id} text-xs text-saffron dark:text-amber-400 truncate">${escapeHTML(l.native || '')}</div>
+                    </div>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <span class="text-xs text-slate-400 font-semibold">Step 1 of 3</span>
+              <button type="button" onclick="homeSurveyStep(2)" class="duo-btn px-6 py-2.5 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-xs sm:text-sm font-extrabold">Continue →</button>
+            </div>`;
+        } else if (hs.step === 2) {
+          stepHTML = `
+            <div class="space-y-1">
+              <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight">2. Why are you learning?</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pick one or more goals — we’ll prioritize and order your flashcards to match.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${HOME_PURPOSES.map(p => {
+                const sel = hs.purposes.includes(p.id);
+                return `
+                  <button type="button" onclick="homeSurveyTogglePurpose('${p.id}')"
+                    class="p-3.5 rounded-2xl border text-left transition flex items-start gap-3 ${sel ? 'bg-indigo-50 dark:bg-indigo-950/60 border-royal ring-2 ring-royal/30 shadow-sm' : 'bg-ivory/70 dark:bg-slate-900/60 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
+                    <span class="text-xl leading-none mt-0.5 shrink-0">${p.icon}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">${escapeHTML(p.label)}</span>
+                        <span class="w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-extrabold shrink-0 ${sel ? 'bg-royal border-royal text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}">✓</span>
+                      </div>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">${escapeHTML(p.desc)}</p>
+                    </div>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <button type="button" onclick="homeSurveyStep(1)" class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300">← Back</button>
+              <button type="button" onclick="homeSurveyStep(3)" class="duo-btn px-6 py-2.5 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-xs sm:text-sm font-extrabold">Continue (${hs.purposes.length || 'Any'}) →</button>
+            </div>`;
+        } else {
+          const sample = HOME_PREVIEWS[hs.langId] || HOME_PREVIEWS.hi;
+          const prevHTML = hs.displayMode === 'translit'
+            ? `<div class="font-sans text-2xl font-extrabold text-saffron dark:text-amber-400">${escapeHTML(sample.roman)}</div>`
+            : hs.displayMode === 'script'
+              ? `<div class="script-${hs.langId} text-3xl font-bold text-slate-900 dark:text-white">${escapeHTML(sample.word)}</div>`
+              : `<div class="script-${hs.langId} text-3xl font-bold text-slate-900 dark:text-white">${escapeHTML(sample.word)}</div><div class="text-sm font-semibold text-saffron dark:text-amber-400">${escapeHTML(sample.roman)}</div>`;
+
+          stepHTML = `
+            <div class="space-y-1">
+              <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight">3. Script comfort & starting level</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Can’t read the native script yet? Start in Translit Only and switch anytime.</p>
+            </div>
+            <div class="rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 p-4 text-center space-y-1">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Live Card Preview</div>
+              ${prevHTML}
+              <div class="text-xs text-slate-500">${escapeHTML(sample.meaning)}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                ['both', 'Both', 'Script + Translit'],
+                ['translit', 'Translit Only', 'Zero script barrier'],
+                ['script', 'Script Only', 'Pure reading mode']
+              ].map(([dm, t, s]) => `
+                <button type="button" onclick="homeSurveyPickDisplay('${dm}')"
+                  class="p-3 rounded-2xl border text-center transition ${hs.displayMode === dm ? 'bg-indigo-50 dark:bg-indigo-950/60 border-royal ring-2 ring-royal/30' : 'bg-white dark:bg-slate-900/60 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">${t}</div>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${s}</div>
+                </button>`).join('')}
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              ${[['A1','Beginner'],['A2','Basic'],['B1','Interm.'],['B2','Upper Int.'],['C1','Advanced'],['C2','Classics']].map(([lv, lbl]) => `
+                <button type="button" onclick="homeSurveyPickLevel('${lv}')"
+                  class="py-2 px-1.5 rounded-xl border text-center transition ${hs.level === lv ? 'bg-saffron border-saffron text-white shadow-sm' : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-saffron'}">
+                  <div class="text-xs font-extrabold leading-none">${lv}</div>
+                  <div class="text-[10px] mt-0.5 ${hs.level === lv ? 'text-amber-100' : 'text-slate-400'}">${lbl}</div>
+                </button>`).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <button type="button" onclick="homeSurveyStep(2)" class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300">← Back</button>
+              <button type="button" onclick="homeSurveyFinish()" class="duo-btn px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-xs sm:text-sm font-extrabold">Launch My Study Path →</button>
+            </div>`;
+        }
+
+        return `
+          <section id="homeOnboardingSection" class="bg-white dark:bg-slate-800/95 rounded-3xl border-2 border-royal/30 dark:border-indigo-500/40 shadow-lg p-5 sm:p-7 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-royal dark:text-indigo-200 text-[10px] font-extrabold uppercase tracking-wider">New Learner Setup</span>
+                <span class="text-xs font-semibold text-slate-400">Takes 15 seconds · Personalizes card order</span>
+              </div>
+              <span class="text-xs font-extrabold text-royal dark:text-amber-400">${pct}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-royal to-saffron rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            ${stepHTML}
+          </section>`;
+      }
+
+      window.renderHomePage = function() {
+        const host = document.getElementById('homePageView');
+        if (!host) return;
+        const isReturning = hasAnyPriorUserData();
+        const curLangObj = (LANGUAGES || []).find(l => l.id === state.langId) || (LANGUAGES && LANGUAGES[0]) || { id: 'hi', name: 'Hindi', native: 'हिन्दी', glyph: 'हि' };
+
+        const pillars = [
+          {
+            icon: '🏛️',
+            tag: 'Unmatched Depth',
+            title: 'Full A1 → C2 Depth Across 9 South Asian Languages',
+            body: 'Commercial apps stop at shallow travel phrases or basic Hindi. VakYatra unifies Indo-Aryan, Dravidian, and Perso-Arabic Nastaliq scripts in one engine—taking you from your first letter and articulation guide to word-by-word C2 decoding of Thirukkural, Kalidasa, Kabir, Tyagaraja, Purandara Dasa, Tagore, Tukaram, and Mirza Ghalib.'
+          },
+          {
+            icon: '🛡️',
+            tag: 'Anti-Procrastination Architecture',
+            title: 'Compulsory, Mastery-Enforced Progression',
+            body: 'No empty streak dopamine. Every 25 Good/Easy cards trigger a compulsory 30-question, 4-heart multi-format exam, mandatory 2× recovery of Hard/Again and missed cards, Day+1 / Day+3 Error Log graduation, and exclusive 25% / 50% / 75% / 100% CEFR Reading Comprehension gates.'
+          },
+          {
+            icon: 'Aa',
+            tag: 'Zero Script Barrier',
+            title: 'Zero-Friction Script On-Ramp (Both · Script · Translit)',
+            body: 'Beginners start immediately in Translit Only without hitting an unreadable script wall, transition smoothly through Both, and graduate to pure Script Only—synced live across flashcards, quizzes, reading passages, and progressive grammar.'
+          },
+          {
+            icon: '✨',
+            tag: 'Built for Learners',
+            title: 'Zero Paywalls · Offline-Cached · VakGuru AI Linguist',
+            body: 'Unlimited hearts earned through real mastery (never paywalled), instant local-first speed with Supabase cross-device cloud sync, and VakGuru—your context-aware AI tutor locked strictly to languages, scripts, and literature.'
+          }
+        ];
+
+        const returningPanel = isReturning ? `
+          <section class="bg-gradient-to-br from-royal via-indigo-800 to-slate-900 text-white rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                <span>🔥 ${state.streak || 1}-Day Streak</span>
+                <span>·</span>
+                <span>Welcome Back</span>
+              </div>
+              <h2 class="font-serif text-2xl sm:text-3xl leading-tight">Pick up right where you left off in ${escapeHTML(curLangObj.name)} ${escapeHTML(state.level)}</h2>
+              <p class="text-xs sm:text-sm text-indigo-100/90">Jump back into your active flashcards, or choose any of the 9 languages below.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button type="button" onclick="openStudyRoute('${escapeJS(curLangObj.id)}', '${escapeJS(state.level)}', 'vocab')"
+                class="duo-btn px-6 py-3 rounded-2xl bg-saffron hover:bg-amber-500 border-amber-800 text-white text-sm font-extrabold shadow-md">
+                Continue ${escapeHTML(curLangObj.name)} →
+              </button>
+              <button type="button" onclick="openOnboardingModal(true)"
+                class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition">
+                🎯 Edit Goals
+              </button>
+            </div>
+          </section>` : '';
+
+        host.innerHTML = `
+          <!-- HERO (LANGUAGE-NEUTRAL) -->
+          <section class="relative overflow-hidden bg-white dark:bg-slate-800/95 rounded-3xl border border-editorialBorder dark:border-slate-700 p-6 sm:p-10 shadow-sm">
+            <div class="max-w-3xl space-y-4">
+              <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-[11px] font-extrabold text-amber-900 dark:text-amber-300">
+                <span>9 South Asian Languages</span>
+                <span>·</span>
+                <span>A1 to Classical C2</span>
+                <span>·</span>
+                <span>100% Free & Ad-Free</span>
+              </div>
+              <h1 class="font-serif text-3xl sm:text-5xl tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+                From Your First Letter to <span class="text-royal dark:text-amber-400">Classical Mastery.</span>
+              </h1>
+              <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                VakYatra is the mastery-enforced language platform spanning <strong>Hindi, Tamil, Telugu, Kannada, Malayalam, Sanskrit, Bengali, Marathi, and Urdu</strong>—built to take you from absolute beginner to reading classical poets without paywalls or empty streak gimmicks.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                ${isReturning ? `
+                  <button type="button" onclick="openStudyRoute('${escapeJS(curLangObj.id)}', '${escapeJS(state.level)}', 'vocab')"
+                    class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">
+                    Continue ${escapeHTML(curLangObj.name)} (${escapeHTML(state.level)}) →
+                  </button>` : `
+                  <button type="button" onclick="document.getElementById('homeOnboardingSection')?.scrollIntoView({behavior:'smooth',block:'center'})"
+                    class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">
+                    Personalize Your Path ↓
+                  </button>
+                  <button type="button" onclick="openAuthModal()"
+                    class="px-5 py-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 hover:border-saffron text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 transition">
+                    Already have an account? Sign In
+                  </button>`}
+              </div>
+            </div>
+          </section>
+
+          ${isReturning ? returningPanel : renderInlineSurveyHTML()}
+
+          <!-- 4 WORLD-FIRST PILLARS -->
+          <section class="space-y-3.5">
+            <div class="px-1">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-saffron dark:text-amber-400">Why VakYatra Exists</div>
+              <h2 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">Built Different From Every Language App</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+              ${pillars.map(p => `
+                <article class="bg-white dark:bg-slate-800/95 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-6 shadow-sm space-y-2.5">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-amber-300 flex items-center justify-center font-extrabold text-lg shrink-0">${p.icon}</div>
+                    <div>
+                      <div class="text-[10px] font-extrabold uppercase tracking-wider text-saffron dark:text-amber-400">${p.tag}</div>
+                      <h3 class="font-serif text-lg sm:text-xl text-slate-900 dark:text-white leading-snug">${p.title}</h3>
+                    </div>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${p.body}</p>
+                </article>`).join('')}
+            </div>
+          </section>
+
+          <!-- 9-LANGUAGE DIRECTORY -->
+          <section class="space-y-3.5">
+            <div class="px-1">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-royal dark:text-indigo-300">Explore Directly</div>
+              <h2 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">9 South Asian Languages · One Unified Engine</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${(LANGUAGES || []).map(l => {
+                const lStats = (state.langStats && state.langStats[l.id]) || { xp: 0 };
+                const mCount = (typeof countMasteredPrefix === 'function') ? countMasteredPrefix(`${l.id}-`) : 0;
+                const slug = LANG_TO_SLUG[l.id] || l.id;
+                return `
+                  <button type="button" onclick="openStudyRoute('${escapeJS(l.id)}', 'A1', 'vocab')"
+                    class="group bg-white dark:bg-slate-800/95 rounded-2xl border border-editorialBorder dark:border-slate-700 hover:border-royal dark:hover:border-amber-400 p-4 text-left shadow-sm transition flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center text-2xl font-bold shrink-0 shadow-sm">
+                      <span class="script-${l.id}">${escapeHTML(l.glyph || '')}</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-serif text-lg text-slate-900 dark:text-white leading-none">${escapeHTML(l.name)}</span>
+                        <span class="script-${l.id} text-sm font-bold text-saffron dark:text-amber-400">${escapeHTML(l.native || '')}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-1">${escapeHTML(LANG_HIGHLIGHTS[l.id] || l.family || '')}</div>
+                      <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mt-1.5">
+                        <span class="font-mono text-royal/80 dark:text-indigo-300">/${slug}/vocabulary</span>
+                        ${(lStats.xp > 0 || mCount > 0) ? `<span class="text-emerald-600 dark:text-emerald-400">${lStats.xp} XP · ${mCount}★</span>` : `<span class="group-hover:text-saffron transition">Start →</span>`}
+                      </div>
+                    </div>
+                  </button>`;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      };
+
+      // Inline Home Survey Handlers
+      window.homeSurveyPickLang = function(id) {
+        hs.langId = id;
+        if (typeof playSfx === 'function') playSfx('tap');
+        window.renderHomePage();
+      };
+      window.homeSurveyTogglePurpose = function(id) {
+        const idx = hs.purposes.indexOf(id);
+        if (idx >= 0) hs.purposes.splice(idx, 1);
+        else hs.purposes.push(id);
+        if (typeof playSfx === 'function') playSfx('select');
+        window.renderHomePage();
+      };
+      window.homeSurveyPickDisplay = function(dm) {
+        hs.displayMode = dm;
+        if (typeof playSfx === 'function') playSfx('tap');
+        window.renderHomePage();
+      };
+      window.homeSurveyPickLevel = function(lv) {
+        hs.level = lv;
+        if (typeof playSfx === 'function') playSfx('tap');
+        window.renderHomePage();
+      };
+      window.homeSurveyStep = function(stepNum) {
+        hs.step = stepNum;
+        if (typeof playSfx === 'function') playSfx('tap');
+        window.renderHomePage();
+      };
+      window.homeSurveyFinish = function() {
+        if (!state.userProfile || typeof state.userProfile !== 'object') {
+          state.userProfile = { onboarded: true, purposes: [], priorityActive: true };
+        }
+        state.userProfile.onboarded = true;
+        state.userProfile.purposes = hs.purposes.length ? [...hs.purposes] : ['conversation'];
+        state.userProfile.priorityActive = true;
+        try { localStorage.setItem('vakyatra_user_profile_v1', JSON.stringify(state.userProfile)); } catch {}
+
+        if (typeof setDisplayMode === 'function') setDisplayMode(hs.displayMode, true);
+        if (typeof playSfx === 'function') playSfx('srs-easy');
+        const langObj = (LANGUAGES || []).find(l => l.id === hs.langId);
+        if (typeof showToast === 'function') showToast(`${langObj ? langObj.name : hs.langId} ${hs.level} ready for your goals!`, '🎯');
+        window.openStudyRoute(hs.langId, hs.level, 'vocab');
+      };
+
+      // -----------------------------------------------------------------------
+      // ROUTE-SAFE SWITCH & RENDER + HISTORY API NAVIGATION
+      // -----------------------------------------------------------------------
+      window.__vkSwitchAndRender = async function(...args) {
+        if (currentView === 'home') {
+          window.renderHomePage();
+          return;
+        }
+        if (typeof _v2SwitchAndRender === 'function') {
+          return _v2SwitchAndRender.apply(this, args);
+        }
+      };
+      window.switchAndRender = window.__vkSwitchAndRender;
+
+      window.navigateToHome = function(replace = false) {
+        if (typeof closeLangMenu === 'function') closeLangMenu();
+        if (typeof closeMobileMenu === 'function') closeMobileMenu();
+        setViewChrome('home');
+        if (typeof applyTheme === 'function') applyTheme();
+        if (typeof renderHeaderControls === 'function') renderHeaderControls();
+        if (typeof syncDisplayModeHighlight === 'function') syncDisplayModeHighlight();
+        if (typeof renderLanguageHub === 'function') renderLanguageHub();
+        if (typeof renderAuthUI === 'function') renderAuthUI();
+        window.renderHomePage();
+        syncBrowserURL(replace);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.openStudyRoute = function(langId, level = null, tab = 'vocab', replace = false) {
+        if (typeof closeLangMenu === 'function') closeLangMenu();
+        if (typeof closeMobileMenu === 'function') closeMobileMenu();
+        state.langId = langId || state.langId || 'hi';
+        if (level && VALID_LEVELS.has(String(level).toUpperCase())) {
+          state.level = String(level).toUpperCase();
+        }
+        state.activeTab = SLUG_TO_TAB[tab] || tab || 'vocab';
+        state.setIndex = 0;
+        state.cardIndexInSet = 0;
+        state.vocabFlipped = false;
+        if (typeof saveMeta === 'function') saveMeta();
+
+        setViewChrome('study');
+        syncBrowserURL(replace);
+        window.__vkSwitchAndRender();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // Keep URL bar in sync whenever user switches language, level, or tab
+      if (typeof window.selectLanguage === 'function') {
+        const _rSelLang = window.selectLanguage;
+        window.selectLanguage = function(langId, ...rest) {
+          setViewChrome('study');
+          const out = _rSelLang.call(this, langId, ...rest);
+          syncBrowserURL(false);
+          return out;
+        };
+      }
+      if (typeof window.selectLevel === 'function') {
+        const _rSelLvl = window.selectLevel;
+        window.selectLevel = function(lvl, ...rest) {
+          setViewChrome('study');
+          const out = _rSelLvl.call(this, lvl, ...rest);
+          syncBrowserURL(false);
+          return out;
+        };
+      }
+      if (typeof window.setTab === 'function') {
+        const _rSetTab = window.setTab;
+        window.setTab = function(tab, ...rest) {
+          setViewChrome('study');
+          const out = _rSetTab.call(this, tab, ...rest);
+          syncBrowserURL(false);
+          return out;
+        };
+      }
+      if (typeof window.finishOnboarding === 'function') {
+        const _rFinOb = window.finishOnboarding;
+        window.finishOnboarding = function(...args) {
+          setViewChrome('study');
+          const out = _rFinOb.apply(this, args);
+          syncBrowserURL(false);
+          return out;
+        };
+      }
+
+      // Immediately hide Home survey if cloud login finishes while on /
+      if (typeof window.vkPullCloudProgress === 'function') {
+        const _rPull = window.vkPullCloudProgress;
+        window.vkPullCloudProgress = async function(...args) {
+          const out = await _rPull.apply(this, args);
+          if (currentView === 'home') window.renderHomePage();
+          return out;
+        };
+      }
+      if (typeof window.renderAuthUI === 'function') {
+        const _rAuthUI = window.renderAuthUI;
+        window.renderAuthUI = function(...args) {
+          const out = _rAuthUI.apply(this, args);
+          if (currentView === 'home') window.renderHomePage();
+          return out;
+        };
+      }
+
+      // Browser Back / Forward support
+      window.addEventListener('popstate', () => {
+        const route = parseRoute(window.location.pathname);
+        _suppressUrlSync = true;
+        try {
+          if (route.view === 'home') {
+            window.navigateToHome(true);
+          } else {
+            window.openStudyRoute(route.langId, route.level || state.level || 'A1', route.tab, true);
+          }
+        } finally {
+          _suppressUrlSync = false;
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // SINGLE UNIFIED APP BOOT (UNLOCKS AFTER 100% OF MODULES ARE REGISTERED)
+      // -----------------------------------------------------------------------
+      window.__vkAppBooted = true;
+
+      window.vkBootApp = function() {
+        try {
+          if (typeof applyTheme === 'function') applyTheme();
+          if (typeof renderHeaderControls === 'function') renderHeaderControls();
+          if (typeof syncDisplayModeHighlight === 'function') syncDisplayModeHighlight();
+          if (typeof renderLanguageHub === 'function') renderLanguageHub();
+          if (typeof renderAuthUI === 'function') renderAuthUI();
+        } catch (err) {
+          console.error('[VakYatra Boot Chrome Error]', err);
+        }
+
+        const route = parseRoute(window.location.pathname);
+        if (route.view === 'study') {
+          state.langId = route.langId;
+          if (route.level) state.level = route.level;
+          state.activeTab = route.tab;
+          setViewChrome('study');
+          syncBrowserURL(true);
+          window.__vkSwitchAndRender();
+        } else {
+          // Language-neutral Home Page renders in 0ms with zero blocking network wait
+          setViewChrome('home');
+          window.renderHomePage();
+          syncBrowserURL(true);
+        }
+      };
+
+      window.vkBootApp();
+    })();
+</script>
 </body>
 </html>
