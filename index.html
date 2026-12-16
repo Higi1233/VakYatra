@@ -3190,7 +3190,6 @@
           if (m.theme === 'dark' || m.theme === 'light') state.theme = m.theme;
           if (m.cardDirection === 'en-script' || m.cardDirection === 'script-en') state.cardDirection = m.cardDirection;
           if (typeof m.xp === 'number') state.xp = m.xp;
-          if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered); if (m.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(m.displayMode); if (m.userProfile && typeof mergeUserProfile === 'function') mergeUserProfile(m.userProfile);
           if (typeof m.streak === 'number') if (m && m.langStats && typeof mergeLangStats === 'function') mergeLangStats(m.langStats); if (m.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(m.retentionState); if (m.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(m.grammarMastered); if (m.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(m.displayMode); if (m.userProfile && typeof mergeUserProfile === 'function') mergeUserProfile(m.userProfile);
  state.streak = m.streak;
           if (typeof m.todayCount === 'number') state.todayCount = m.todayCount;
@@ -4791,7 +4790,6 @@
           if (data.srs && typeof data.srs === 'object') { srsStore = data.srs; saveSRS(); }
           if (data.meta && typeof data.meta === 'object') {
             if (typeof data.meta.xp === 'number') state.xp = data.meta.xp;
-            if (meta && meta.langStats && typeof mergeLangStats === 'function') mergeLangStats(meta.langStats); if (meta.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(meta.retentionState); if (meta.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(meta.grammarMastered); if (meta.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(meta.displayMode); if (meta.userProfile && typeof mergeUserProfile === 'function') mergeUserProfile(meta.userProfile);
             if (typeof data.meta.streak === 'number') state.streak = data.meta.streak;
             if (data.meta.youtubeLinks && typeof data.meta.youtubeLinks === 'object') state.youtubeLinks = data.meta.youtubeLinks;
             if (data.meta.completedVideos && typeof data.meta.completedVideos === 'object') state.completedVideos = data.meta.completedVideos;
@@ -5028,7 +5026,6 @@
       if (cloud.meta && typeof cloud.meta === 'object') {
         const cm = cloud.meta;
         if (typeof cm.xp === 'number') state.xp = Math.max(state.xp || 0, cm.xp);
-        if (cm && cm.langStats && typeof mergeLangStats === 'function') mergeLangStats(cm.langStats); if (cm.retentionState && typeof mergeRetentionState === 'function') mergeRetentionState(cm.retentionState); if (cm.grammarMastered && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(cm.grammarMastered); if (cm.displayMode && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(cm.displayMode); if (cm.userProfile && typeof mergeUserProfile === 'function') mergeUserProfile(cm.userProfile);
         if (typeof cm.streak === 'number') state.streak = Math.max(state.streak || 1, cm.streak);
         if (typeof cm.lastStudyDate === 'string' && cm.lastStudyDate) {
           if (!state.lastStudyDate || cm.lastStudyDate > state.lastStudyDate) {
@@ -5057,53 +5054,11 @@
     }
 
     async function pushCloudProgress(showFeedback = false) {
-      if (!authState.client || !authState.user) return;
-      try {
-        const { error } = await authState.client
-          .from('vakyatra_progress')
-          .upsert({
-            user_id: authState.user.id,
-            email: authState.user.email || '',
-            display_name: (authState.user.email || '').split('@')[0],
-            progress_json: buildCloudProgressPayload(),
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'user_id' });
-        if (error) throw error;
-        authState.lastSyncedAt = new Date();
-        renderAuthUI();
-        if (showFeedback) showToast('Progress synced to cloud!', '!');
-      } catch (err) {
-        console.error('Cloud sync push error:', err);
-        if (showFeedback) showToast('Cloud sync failed ? check console.', '!');
-      }
+      return window.vkPushCloudProgress ? window.vkPushCloudProgress(...arguments) : false;
     }
 
     async function pullAndMergeCloudProgress(showFeedback = false) {
-      if (!authState.client || !authState.user || authState.pullInFlight) return;
-      authState.pullInFlight = true;
-      try {
-        const { data, error } = await authState.client
-          .from('vakyatra_progress')
-          .select('progress_json, updated_at')
-          .eq('user_id', authState.user.id)
-          .maybeSingle();
-        if (error) throw error;
-        if (data && data.progress_json) {
-          mergeCloudProgress(data.progress_json);
-          authState.suppressSync = true;
-          saveSRS();
-          saveMeta();
-          authState.suppressSync = false;
-          renderAll();
-        }
-        authState.hasPulledForUser = authState.user.id;
-        await pushCloudProgress(showFeedback);
-      } catch (err) {
-        console.error('Cloud sync pull error:', err);
-        if (showFeedback) showToast('Could not load cloud progress.', '!');
-      } finally {
-        authState.pullInFlight = false;
-      }
+      return window.vkPullCloudProgress ? window.vkPullCloudProgress(...arguments) : false;
     }
 
     async function sendMagicLink(e) {
@@ -11465,6 +11420,515 @@
 
       // Highlight immediately on boot
       window.syncDisplayModeHighlight();
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PERMANENT_BOOT_CLOUD_V2
+    // =========================================================================
+    (() => {
+      const DECK_CACHE_NAME = 'vakyatra-decks-v2';
+      const DECK_TIMEOUT_MS = 5000;
+      const CLOUD_TIMEOUT_MS = 8000;
+      let _bootSeq = 0;
+      let _pushTimer = null;
+      let _suppressPushUntil = 0;
+
+      // --- TIMEOUT HELPER ---
+      function withTimeout(promise, ms, label = 'Request') {
+        return new Promise((resolve, reject) => {
+          const t = setTimeout(() => reject(new Error(`${label} timed out (${ms}ms)`)), ms);
+          Promise.resolve(promise).then(
+            val => { clearTimeout(t); resolve(val); },
+            err => { clearTimeout(t); reject(err); }
+          );
+        });
+      }
+
+      async function fetchJSONTimeout(url, ms = DECK_TIMEOUT_MS) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          const res = await fetch(url, { cache: 'default', signal: ctrl.signal });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      // --- CACHE-API BACKED DECK LOADER (INSTANT <50ms REPEAT LOADS, NEVER HANGS) ---
+      async function readCachedDeckJSON(url) {
+        try {
+          if (!('caches' in window)) return null;
+          const cache = await caches.open(DECK_CACHE_NAME);
+          const hit = await cache.match(url);
+          if (!hit) return null;
+          return await hit.json();
+        } catch {
+          return null;
+        }
+      }
+
+      async function writeCachedDeckJSON(url, jsonObj) {
+        try {
+          if (!('caches' in window)) return;
+          const cache = await caches.open(DECK_CACHE_NAME);
+          await cache.put(
+            url,
+            new Response(JSON.stringify(jsonObj), {
+              headers: { 'Content-Type': 'application/json; charset=utf-8' }
+            })
+          );
+        } catch {}
+      }
+
+      function setVocabCacheEntry(vKey, lang, level, json, isExternal = true) {
+        const arr = Array.isArray(json) ? json : (Array.isArray(json && json.words) ? json.words : []);
+        if (!arr.length) return false;
+        DECK_CACHE.set(vKey, {
+          source: isExternal ? 'external' : 'starter',
+          retryable: !isExternal,
+          meta: (json && json.meta) || {},
+          items: arr.map((item, i) => normalizeVocabItem(item, lang, level, i))
+        });
+        return true;
+      }
+
+      window.loadDeck = async function(lang, level) {
+        const vKey = `${lang}-${level}-vocab`;
+        const gKey = `${lang}-${level}-grammar`;
+        const cKey = `${lang}-classics`;
+
+        // Instant in-memory Classics & Grammar stubs (zero blocking 404 fetches on boot!)
+        if (!DECK_CACHE.has(cKey)) {
+          DECK_CACHE.set(cKey, {
+            source: 'starter',
+            items: (typeof CLASSICAL_READER !== 'undefined' && CLASSICAL_READER[lang]) ? CLASSICAL_READER[lang] : []
+          });
+        }
+        if (!DECK_CACHE.has(gKey)) {
+          const stG = (typeof STARTER_GRAMMAR !== 'undefined' && STARTER_GRAMMAR[lang] && STARTER_GRAMMAR[lang][level])
+            ? STARTER_GRAMMAR[lang][level] : [];
+          DECK_CACHE.set(gKey, {
+            source: 'starter',
+            items: stG.map((item, i) => normalizeGrammarItem(item, lang, level, i))
+          });
+        }
+
+        const existing = DECK_CACHE.get(vKey);
+        if (!existing || existing.retryable) {
+          const embedded = (typeof STARTER_VOCAB !== 'undefined' && STARTER_VOCAB[lang] && STARTER_VOCAB[lang][level])
+            ? STARTER_VOCAB[lang][level] : [];
+
+          if (embedded.length >= 50) {
+            setVocabCacheEntry(vKey, lang, level, embedded, true);
+          } else {
+            const url = `./data/${lang}/${level.toLowerCase()}.json`;
+            // 1) Try instant Cache API hit first (< 20ms)
+            const cachedJson = await readCachedDeckJSON(url);
+            if (cachedJson && setVocabCacheEntry(vKey, lang, level, cachedJson, true)) {
+              // Silent background refresh to keep cache fresh without blocking UI
+              fetchJSONTimeout(url, DECK_TIMEOUT_MS).then(fresh => {
+                if (fresh) writeCachedDeckJSON(url, fresh);
+              }).catch(() => {});
+            } else {
+              // 2) Live fetch with strict 5s timeout + 1 quick 4s retry
+              let ok = false;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  const reqUrl = attempt === 0 ? url : `${url}?t=${Date.now()}`;
+                  const json = await fetchJSONTimeout(reqUrl, attempt === 0 ? DECK_TIMEOUT_MS : 4000);
+                  if (setVocabCacheEntry(vKey, lang, level, json, true)) {
+                    writeCachedDeckJSON(url, json);
+                    ok = true;
+                    break;
+                  }
+                } catch {}
+              }
+              if (!ok) {
+                DECK_CACHE.set(vKey, {
+                  source: 'starter',
+                  retryable: true,
+                  meta: {},
+                  items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
+                });
+              }
+            }
+          }
+        }
+        return { vocab: DECK_CACHE.get(vKey), grammar: DECK_CACHE.get(gKey) };
+      };
+
+      // --- INSTANT 0ms SHELL RENDER (CEFR STRIP, SWITCHER, TABS NEVER BLANK) ---
+      function paintShellNow() {
+        try {
+          if (typeof applyTheme === 'function') applyTheme();
+          if (typeof renderHeaderControls === 'function') renderHeaderControls();
+          if (typeof renderMetrics === 'function') renderMetrics();
+          if (typeof renderLanguageHub === 'function') renderLanguageHub();
+          if (typeof renderCefrStrip === 'function') renderCefrStrip();
+          if (typeof renderAuthUI === 'function') renderAuthUI();
+
+          const langObj = (Array.isArray(LANGUAGES) && LANGUAGES.find(l => l && l.id === state.langId)) || (LANGUAGES && LANGUAGES[0]);
+          if (langObj) {
+            const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setT('topLangName', langObj.name);
+            setT('activeLangName', langObj.name);
+            setT('activeLangNative', langObj.native || '');
+            setT('activeLangFamily', langObj.family || '');
+            const tg = document.getElementById('topLangGlyph');
+            if (tg) {
+              tg.textContent = langObj.glyph || '';
+              tg.className = `script-${langObj.id} text-xs font-bold text-royal dark:text-amber-400 leading-none`;
+            }
+            const ag = document.getElementById('activeGlyph');
+            if (ag) {
+              ag.textContent = langObj.glyph || '';
+              ag.className = `script-${langObj.id} w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center text-xl sm:text-2xl font-bold shadow-sm shrink-0`;
+            }
+          }
+          document.querySelectorAll('.mode-tab').forEach(btn => {
+            const isAct = btn.id === `tab-${state.activeTab}`;
+            btn.classList.toggle('bg-royal', isAct);
+            btn.classList.toggle('text-white', isAct);
+            btn.classList.toggle('shadow-sm', isAct);
+            btn.classList.toggle('text-slate-600', !isAct);
+            btn.classList.toggle('dark:text-slate-300', !isAct);
+          });
+        } catch (err) {
+          console.error('[VakYatra Shell Error]', err);
+        }
+      }
+
+      window.retryActiveDeck = function() {
+        DECK_CACHE.delete(`${state.langId}-${state.level}-vocab`);
+        window.switchAndRender();
+      };
+
+      window.switchAndRender = async function() {
+        const mySeq = ++_bootSeq;
+        const lang = state.langId;
+        const level = state.level;
+
+        // Paint chrome immediately in 0ms
+        paintShellNow();
+
+        const vKey = `${lang}-${level}-vocab`;
+        const cached = DECK_CACHE.get(vKey);
+        if (!cached || cached.retryable) {
+          const ws = document.getElementById('workspace');
+          if (ws) {
+            ws.innerHTML = `
+              <div class="max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-7 sm:p-10 text-center space-y-3 shadow-sm">
+                <div class="w-8 h-8 mx-auto rounded-full border-2 border-royal border-t-transparent animate-spin"></div>
+                <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Loading ${escapeHTML(lang.toUpperCase())} ${escapeHTML(level)} deck...</div>
+                <div class="text-[11px] text-slate-400">Fast 5s timeout enabled · cached locally after first load.</div>
+              </div>`;
+          }
+        }
+
+        await window.loadDeck(lang, level);
+        if (mySeq !== _bootSeq) return;
+
+        try {
+          renderAll();
+          const tg = document.getElementById('topLangGlyph');
+          if (tg) tg.className = `script-${state.langId} text-xs font-bold text-royal dark:text-amber-400 leading-none`;
+        } catch (err) {
+          console.error('[VakYatra Render Error]', err);
+          const ws = document.getElementById('workspace');
+          if (ws) {
+            ws.innerHTML = `
+              <div class="max-w-xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-rose-300 dark:border-rose-700 p-6 text-center space-y-3 shadow-sm">
+                <div class="text-sm font-extrabold text-rose-600 dark:text-rose-400">Recovered from a display error</div>
+                <div class="text-xs text-slate-500 dark:text-slate-300">${escapeHTML(String(err && err.message || err))}</div>
+                <div class="flex justify-center gap-2">
+                  <button type="button" onclick="retryActiveDeck()" class="px-4 py-2 rounded-xl bg-royal text-white text-xs font-bold">Retry</button>
+                  <button type="button" onclick="factoryResetVakYatra()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Factory Reset</button>
+                </div>
+              </div>`;
+          }
+        }
+      };
+
+      // --- CLEAN V2 SUPABASE CLOUD SYNC (ZERO REFERENCE ERRORS + 8s TIMEOUT) ---
+      function getSBClient() {
+        if (window.__vkSupabase) return window.__vkSupabase;
+        if (typeof sbClient !== 'undefined' && sbClient) return sbClient;
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient;
+        return null;
+      }
+
+      async function getActiveCloudUser(passedUser) {
+        if (passedUser && passedUser.id) return passedUser;
+        if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) return currentUser;
+        const sb = getSBClient();
+        if (!sb || !sb.auth) return null;
+        try {
+          const { data } = await withTimeout(sb.auth.getSession(), 4000, 'Session');
+          return (data && data.session && data.session.user) ? data.session.user : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function buildCloudSnapshot() {
+        return {
+          v: 2,
+          updatedAt: Date.now(),
+          langId: state.langId || 'hi',
+          level: state.level || 'A1',
+          streak: Number(state.streak) || 1,
+          xp: Number(state.xp) || 0,
+          todayCount: Number(state.todayCount) || 0,
+          theme: state.theme || 'light',
+          audioSpeed: Number(state.audioSpeed) || 1.0,
+          displayMode: (typeof getDisplayMode === 'function') ? getDisplayMode() : (state.displayMode || 'both'),
+          showTranslit: state.showTranslit !== false,
+          langStats: state.langStats || {},
+          retentionState: state.retentionState || { checkpoints: {}, errorLog: {} },
+          grammarMastered: state.grammarMastered || {},
+          userProfile: state.userProfile || { onboarded: true, purposes: [], priorityActive: true },
+          srs: srsStore || {}
+        };
+      }
+
+      function applyCloudSnapshotSafely(raw) {
+        let p = raw;
+        if (typeof p === 'string') {
+          try { p = JSON.parse(p); } catch { return; }
+        }
+        if (!p || typeof p !== 'object') return;
+        // Handle factory-reset marker
+        if (p.resetAt && (!p.srs || Object.keys(p.srs).length === 0)) return;
+
+        _suppressPushUntil = Date.now() + 2000;
+        const meta = (p.meta && typeof p.meta === 'object') ? p.meta : p;
+
+        // 1) Merge SRS cards (keep higher repetitions / latest due minute)
+        const remoteSRS = (p.srs && typeof p.srs === 'object') ? p.srs : (meta.srs && typeof meta.srs === 'object' ? meta.srs : null);
+        if (remoteSRS) {
+          for (const [id, rec] of Object.entries(remoteSRS)) {
+            if (!Array.isArray(rec) || rec.length < 4) continue;
+            const localRec = srsStore[id];
+            if (!localRec || (Number(rec[2]) || 0) > (Number(localRec[2]) || 0) || (Number(rec[3]) || 0) > (Number(localRec[3]) || 0)) {
+              srsStore[id] = rec;
+            }
+          }
+          try { if (typeof saveSRS === 'function') saveSRS(); } catch {}
+        }
+
+        // 2) Merge Streak (global max)
+        const remStreak = Number(p.streak ?? meta.streak) || 0;
+        if (remStreak > (Number(state.streak) || 0)) state.streak = remStreak;
+
+        // 3) Merge Per-Language Stats
+        const remLangStats = p.langStats || meta.langStats;
+        if (remLangStats && typeof mergeLangStats === 'function') {
+          mergeLangStats(remLangStats);
+        }
+
+        // 4) Merge Retention Checkpoints, 2x Recovery & Error Log
+        const remRet = p.retentionState || meta.retentionState;
+        if (remRet && typeof mergeRetentionState === 'function') {
+          mergeRetentionState(remRet);
+        }
+
+        // 5) Merge Grammar Mastery
+        const remGram = p.grammarMastered || meta.grammarMastered;
+        if (remGram && typeof mergeGrammarMastered === 'function') {
+          mergeGrammarMastered(remGram);
+        }
+
+        // 6) Apply Display Mode & Learning Goals
+        const remDM = p.displayMode || meta.displayMode;
+        if (remDM && typeof applySavedDisplayMode === 'function') {
+          applySavedDisplayMode(remDM);
+        }
+        const remProf = p.userProfile || meta.userProfile;
+        if (remProf && typeof mergeUserProfile === 'function') {
+          mergeUserProfile(remProf);
+        }
+
+        // Refresh UI cleanly without triggering a slow deck reload
+        try {
+          if (typeof renderMetrics === 'function') renderMetrics();
+          if (typeof renderCefrStrip === 'function') renderCefrStrip();
+          if (typeof renderLanguageHub === 'function') renderLanguageHub();
+          if (typeof renderHeaderControls === 'function') renderHeaderControls();
+          if (typeof syncDisplayModeHighlight === 'function') syncDisplayModeHighlight();
+          if (state.activeTab === 'vocab' && typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
+        } catch {}
+      }
+
+      window.vkPullCloudProgress = async function(passedUser) {
+        const sb = getSBClient();
+        const user = await getActiveCloudUser(passedUser);
+        if (!sb || !user) return false;
+        try {
+          const res = await withTimeout(
+            sb.from('vakyatra_progress')
+              .select('progress_json, updated_at')
+              .eq('user_id', user.id)
+              .maybeSingle(),
+            CLOUD_TIMEOUT_MS,
+            'Cloud load'
+          );
+          if (res.error) throw res.error;
+          if (res.data && res.data.progress_json) {
+            applyCloudSnapshotSafely(res.data.progress_json);
+            if (typeof showToast === 'function') showToast('Cloud progress synced', '☁️');
+            return true;
+          }
+          // New account with no cloud row yet -> seed quietly
+          await window.vkPushCloudProgress(true);
+          return true;
+        } catch (err) {
+          console.error('[VakYatra Cloud Pull Error]', err);
+          const msg = (err && err.message) ? err.message : 'Network error';
+          if (typeof showToast === 'function') {
+            showToast(`Cloud sync offline (${msg.slice(0, 42)}) — saved locally`, '⚠️');
+          }
+          return false;
+        }
+      };
+
+      window.vkPushCloudProgress = async function(immediate = false) {
+        if (!immediate && Date.now() < _suppressPushUntil) return false;
+        const doPush = async () => {
+          const sb = getSBClient();
+          const user = await getActiveCloudUser();
+          if (!sb || !user) return false;
+          const snapshot = buildCloudSnapshot();
+          const baseRow = {
+            user_id: user.id,
+            email: user.email || '',
+            progress_json: snapshot,
+            updated_at: new Date().toISOString()
+          };
+          try {
+            let res = await withTimeout(
+              sb.from('vakyatra_progress').upsert(baseRow, { onConflict: 'user_id' }),
+              CLOUD_TIMEOUT_MS,
+              'Cloud save'
+            );
+            // Auto-fallback if table omits email column
+            if (res.error && /column.*email/i.test(String(res.error.message || ''))) {
+              const { email, ...noEmailRow } = baseRow;
+              res = await withTimeout(
+                sb.from('vakyatra_progress').upsert(noEmailRow, { onConflict: 'user_id' }),
+                CLOUD_TIMEOUT_MS,
+                'Cloud save'
+              );
+            }
+            if (res.error) throw res.error;
+            return true;
+          } catch (err) {
+            console.warn('[VakYatra Cloud Push Warning]', err);
+            return false;
+          }
+        };
+
+        if (immediate) return doPush();
+        clearTimeout(_pushTimer);
+        _pushTimer = setTimeout(doPush, 1200);
+        return true;
+      };
+
+      // --- 1-CLICK FACTORY RESET (CLEARS LOCAL + CLOUD PROGRESS CLEANLY) ---
+      window.factoryResetVakYatra = async function() {
+        const ok = window.confirm(
+          'Factory Reset VakYatra?\n\nThis permanently wipes all XP, streaks, studied cards, 30Q checkpoints, grammar mastery, and Error Logs both on this device AND in your Supabase cloud account (if signed in).\n\nContinue?'
+        );
+        if (!ok) return;
+
+        if (typeof showToast === 'function') showToast('Resetting local & cloud progress...', '🧹');
+
+        // 1) Wipe cloud row (try DELETE first, then overwrite with clean empty snapshot if RLS blocks DELETE)
+        try {
+          const sb = getSBClient();
+          const user = await getActiveCloudUser();
+          if (sb && user) {
+            const delRes = await withTimeout(
+              sb.from('vakyatra_progress').delete().eq('user_id', user.id),
+              CLOUD_TIMEOUT_MS,
+              'Cloud delete'
+            ).catch(() => ({ error: true }));
+
+            if (!delRes || delRes.error) {
+              const cleanRow = {
+                user_id: user.id,
+                progress_json: { v: 2, resetAt: Date.now(), streak: 1, srs: {}, langStats: {}, retentionState: { checkpoints: {}, errorLog: {} }, grammarMastered: {} },
+                updated_at: new Date().toISOString()
+              };
+              await withTimeout(
+                sb.from('vakyatra_progress').upsert(cleanRow, { onConflict: 'user_id' }),
+                CLOUD_TIMEOUT_MS,
+                'Cloud reset'
+              ).catch(() => {});
+            }
+          }
+        } catch (err) {
+          console.warn('[Factory Reset Cloud Note]', err);
+        }
+
+        // 2) Wipe all local VakYatra keys (preserves Supabase sb-* auth session so login stays intact)
+        try {
+          const keys = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && !k.startsWith('sb-')) keys.push(k);
+          }
+          keys.forEach(k => localStorage.removeItem(k));
+        } catch {}
+
+        // 3) Clear cached deck JSONs so fresh files download cleanly
+        try {
+          if ('caches' in window) await caches.delete(DECK_CACHE_NAME);
+        } catch {}
+
+        location.reload();
+      };
+
+      // Inject "Factory Reset (Local + Cloud)" button inside Account & Backup modals when opened
+      function injectFactoryResetButton(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal || modal.querySelector('[data-vk-factory-reset]')) return;
+        const card = modal.firstElementChild;
+        if (!card) return;
+        const bar = document.createElement('div');
+        bar.setAttribute('data-vk-factory-reset', '1');
+        bar.className = 'mt-3 pt-3 border-t border-rose-200/70 dark:border-rose-900/60 flex items-center justify-between gap-3';
+        bar.innerHTML = `
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+            <strong class="text-rose-600 dark:text-rose-400">Clean Slate:</strong> Wipe all local & cloud progress.
+          </div>
+          <button type="button" onclick="factoryResetVakYatra()"
+            class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-600 text-rose-600 dark:text-rose-300 hover:text-white border border-rose-300 dark:border-rose-800 text-[11px] font-extrabold shrink-0 transition">
+            Factory Reset
+          </button>`;
+        // Append inside modal content container
+        const bodyHost = card.querySelector('.p-5, .p-6, .space-y-4, .space-y-5') || card;
+        bodyHost.appendChild(bar);
+      }
+
+      if (typeof window.openAuthModal === 'function') {
+        const _origAuthMod = window.openAuthModal;
+        window.openAuthModal = function(...args) {
+          const out = _origAuthMod.apply(this, args);
+          injectFactoryResetButton('authModal');
+          return out;
+        };
+      }
+      if (typeof window.openDataModal === 'function') {
+        const _origDataMod = window.openDataModal;
+        window.openDataModal = function(...args) {
+          const out = _origDataMod.apply(this, args);
+          injectFactoryResetButton('dataModal');
+          return out;
+        };
+      }
     })();
 
 switchAndRender();
