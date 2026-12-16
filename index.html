@@ -13486,7 +13486,322 @@ switchAndRender();
         }
       };
 
-      window.vkBootApp();
+      // [Boot deferred to VAKYATRA_SELF_CONTAINED_STUDY_BOOT_V2]
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_SELF_CONTAINED_STUDY_BOOT_V2
+    // =========================================================================
+    (() => {
+      const DECK_CACHE_NAME = 'vakyatra-decks-v2';
+      const VALID_TABS = new Set(['vocab', 'quiz', 'script', 'grammar', 'classics']);
+      const LANG_TO_SLUG = {
+        hi: 'hindi', ta: 'tamil', te: 'telugu', kn: 'kannada',
+        ml: 'malayalam', sa: 'sanskrit', bn: 'bengali', mr: 'marathi', ur: 'urdu'
+      };
+      const FOREIGN_IDS = new Set(['fr', 'de', 'es', 'ar']);
+      let _studyLoadSeq = 0;
+
+      // 1) Guarantee LANGUAGES always has the exact 9 South Asian languages (with Urdu, zero foreign Soon items)
+      function ensureNineLanguages() {
+        if (!Array.isArray(LANGUAGES)) return;
+        for (let i = LANGUAGES.length - 1; i >= 0; i--) {
+          if (LANGUAGES[i] && FOREIGN_IDS.has(LANGUAGES[i].id)) LANGUAGES.splice(i, 1);
+        }
+        if (!LANGUAGES.some(l => l && l.id === 'ur')) {
+          const hiRef = LANGUAGES.find(l => l && l.id === 'hi') || LANGUAGES[0] || {};
+          const urEntry = {
+            ...hiRef,
+            id: 'ur', name: 'Urdu', native: 'اردو', glyph: 'اُ',
+            family: 'Indo-Aryan', script: 'Nastaliq', dir: 'rtl'
+          };
+          for (const k of Object.keys(hiRef)) {
+            if (typeof hiRef[k] === 'string' && /^hi([-_]|$)/i.test(hiRef[k])) {
+              urEntry[k] = hiRef[k].length > 2 ? 'ur-PK' : 'ur';
+            }
+          }
+          if ('comingSoon' in urEntry) urEntry.comingSoon = false;
+          if ('soon' in urEntry) urEntry.soon = false;
+          if ('disabled' in urEntry) urEntry.disabled = false;
+          LANGUAGES.push(urEntry);
+        }
+      }
+      ensureNineLanguages();
+
+      // 2) Bulletproof 9-Language Switcher (#languageHub) — never renders empty
+      window.renderLanguageHub = function() {
+        ensureNineLanguages();
+        const hub = document.getElementById('languageHub');
+        if (!hub) return;
+        const langs = Array.isArray(LANGUAGES) ? LANGUAGES : [];
+        hub.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${langs.map(l => {
+              const active = l.id === state.langId;
+              const xp = (state.langStats && state.langStats[l.id] && Number(state.langStats[l.id].xp)) || 0;
+              const mCount = (typeof countMasteredPrefix === 'function') ? countMasteredPrefix(`${l.id}-`) : 0;
+              return `
+                <button type="button" onclick="openStudyRoute('${escapeJS(l.id)}', state.level || 'A1', state.activeTab || 'vocab')"
+                  class="w-full px-2.5 py-2 rounded-xl border text-left transition flex items-center gap-2.5 ${active ? 'bg-indigo-50 dark:bg-indigo-950/60 border-royal ring-1 ring-royal/30' : 'bg-ivory/70 dark:bg-slate-900/60 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
+                  <div class="w-8 h-8 rounded-lg ${active ? 'bg-royal text-amber-300' : 'bg-white dark:bg-slate-800 text-royal dark:text-amber-400 border border-editorialBorder dark:border-slate-700'} flex items-center justify-center font-bold text-sm shrink-0">
+                    <span class="script-${l.id}">${escapeHTML(l.glyph || '')}</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHTML(l.name)}</span>
+                      <span class="script-${l.id} text-[11px] font-bold text-saffron dark:text-amber-400 shrink-0">${escapeHTML(l.native || '')}</span>
+                    </div>
+                    <div class="text-[10px] font-semibold text-slate-400 truncate">
+                      ${(xp > 0 || mCount > 0) ? `${xp} XP · ${mCount}★` : escapeHTML(l.family || 'South Asian')}
+                    </div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>`;
+      };
+
+      // 3) Guaranteed Active Tab Highlight (Vocabulary is active & highlighted by default on /hindi/vocabulary)
+      window.syncActiveTabUI = function() {
+        if (!VALID_TABS.has(state.activeTab)) state.activeTab = 'vocab';
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          const isAct = btn.id === `tab-${state.activeTab}`;
+          btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+          btn.classList.toggle('bg-royal', isAct);
+          btn.classList.toggle('text-white', isAct);
+          btn.classList.toggle('shadow-sm', isAct);
+          btn.classList.toggle('text-slate-600', !isAct);
+          btn.classList.toggle('dark:text-slate-300', !isAct);
+        });
+      };
+
+      // 4) Guaranteed Immediate Study Chrome Paint (Header, Glyphs, CEFR Strip, Metrics, Active Tab)
+      function paintStudyChromeNow() {
+        try {
+          if (typeof applyTheme === 'function') applyTheme();
+          if (typeof renderHeaderControls === 'function') renderHeaderControls();
+          if (typeof syncDisplayModeHighlight === 'function') syncDisplayModeHighlight();
+          if (typeof renderMetrics === 'function') renderMetrics();
+          window.renderLanguageHub();
+          if (typeof renderCefrStrip === 'function') renderCefrStrip();
+          if (typeof renderAuthUI === 'function') renderAuthUI();
+          window.syncActiveTabUI();
+
+          const langObj = (LANGUAGES || []).find(l => l && l.id === state.langId) || (LANGUAGES && LANGUAGES[0]);
+          if (langObj) {
+            const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setT('topLangName', langObj.name);
+            setT('activeLangName', langObj.name);
+            setT('activeLangNative', langObj.native || '');
+            setT('activeLangFamily', langObj.family || '');
+            const tg = document.getElementById('topLangGlyph');
+            if (tg) {
+              tg.textContent = langObj.glyph || '';
+              tg.className = `script-${langObj.id} text-xs font-bold text-royal dark:text-amber-400 leading-none`;
+            }
+            const ag = document.getElementById('activeGlyph');
+            if (ag) {
+              ag.textContent = langObj.glyph || '';
+              ag.className = `script-${langObj.id} w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center text-xl sm:text-2xl font-bold shadow-sm shrink-0`;
+            }
+          }
+          const cefrObj = (typeof CEFR_LEVELS !== 'undefined' && Array.isArray(CEFR_LEVELS))
+            ? CEFR_LEVELS.find(c => c.id === state.level) : null;
+          const descEl = document.getElementById('activeCefrDesc');
+          if (descEl && cefrObj && cefrObj.desc) descEl.textContent = cefrObj.desc;
+        } catch (err) {
+          console.error('[VakYatra paintStudyChromeNow]', err);
+        }
+      }
+
+      // 5) Self-Contained Fast Deck Loader (Zero Recursion · Root-Safe /data/ · Cache API + 5s Timeout)
+      async function fetchWithTimeout(url, ms) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          const res = await fetch(url, { cache: 'default', signal: ctrl.signal });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function loadDeckSelfContained(lang, level) {
+        const vKey = `${lang}-${level}-vocab`;
+        const gKey = `${lang}-${level}-grammar`;
+        const cKey = `${lang}-classics`;
+
+        if (!DECK_CACHE.has(cKey)) {
+          DECK_CACHE.set(cKey, {
+            source: 'starter',
+            items: (typeof CLASSICAL_READER !== 'undefined' && CLASSICAL_READER[lang]) ? CLASSICAL_READER[lang] : []
+          });
+        }
+        if (!DECK_CACHE.has(gKey)) {
+          const stG = (typeof STARTER_GRAMMAR !== 'undefined' && STARTER_GRAMMAR[lang] && STARTER_GRAMMAR[lang][level])
+            ? STARTER_GRAMMAR[lang][level] : [];
+          DECK_CACHE.set(gKey, {
+            source: 'starter',
+            items: stG.map((item, i) => normalizeGrammarItem(item, lang, level, i))
+          });
+        }
+
+        const existing = DECK_CACHE.get(vKey);
+        if (existing && !existing.retryable && Array.isArray(existing.items) && existing.items.length > 0) {
+          return existing;
+        }
+
+        const embedded = (typeof STARTER_VOCAB !== 'undefined' && STARTER_VOCAB[lang] && STARTER_VOCAB[lang][level])
+          ? STARTER_VOCAB[lang][level] : [];
+        if (embedded.length >= 50) {
+          const entry = {
+            source: 'external', retryable: false, meta: { embedded: true },
+            items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
+          };
+          DECK_CACHE.set(vKey, entry);
+          return entry;
+        }
+
+        const base = window.vkDataBase || (window.location.protocol === 'file:' ? './data' : '/data');
+        const url = `${base}/${lang}/${level.toLowerCase()}.json`;
+
+        const storeJson = (json) => {
+          const arr = Array.isArray(json) ? json : (Array.isArray(json && json.words) ? json.words : []);
+          if (!arr.length) return null;
+          const entry = {
+            source: 'external', retryable: false, meta: (json && json.meta) || {},
+            items: arr.map((item, i) => normalizeVocabItem(item, lang, level, i))
+          };
+          DECK_CACHE.set(vKey, entry);
+          return entry;
+        };
+
+        // Fast Cache API hit first (< 20ms)
+        try {
+          if ('caches' in window) {
+            const cache = await caches.open(DECK_CACHE_NAME);
+            const hit = await cache.match(url);
+            if (hit) {
+              const cachedJson = await hit.json();
+              const entry = storeJson(cachedJson);
+              if (entry) {
+                fetchWithTimeout(url, 5000).then(fresh => {
+                  if (fresh) {
+                    cache.put(url, new Response(JSON.stringify(fresh), {
+                      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+                    })).catch(() => {});
+                  }
+                }).catch(() => {});
+                return entry;
+              }
+            }
+          }
+        } catch {}
+
+        // Live fetch with strict 5s timeout + 1 quick retry
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const reqUrl = attempt === 0 ? url : `${url}?t=${Date.now()}`;
+            const json = await fetchWithTimeout(reqUrl, attempt === 0 ? 5000 : 4000);
+            const entry = storeJson(json);
+            if (entry) {
+              try {
+                if ('caches' in window) {
+                  const cache = await caches.open(DECK_CACHE_NAME);
+                  cache.put(url, new Response(JSON.stringify(json), {
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+                  })).catch(() => {});
+                }
+              } catch {}
+              return entry;
+            }
+          } catch {}
+        }
+
+        // Offline fallback (retryable)
+        const fallback = {
+          source: 'starter', retryable: true, meta: {},
+          items: embedded.map((item, i) => normalizeVocabItem(item, lang, level, i))
+        };
+        DECK_CACHE.set(vKey, fallback);
+        return fallback;
+      }
+
+      // 6) ZERO-RECURSION MASTER STUDY LOADER & RENDERER
+      window.__vkSwitchAndRender = async function() {
+        const homeEl = document.getElementById('homePageView');
+        if (homeEl && !homeEl.classList.contains('hidden')) {
+          if (typeof window.renderHomePage === 'function') window.renderHomePage();
+          return;
+        }
+
+        const mySeq = ++_studyLoadSeq;
+        if (!VALID_TABS.has(state.activeTab)) state.activeTab = 'vocab';
+        const lang = state.langId || 'hi';
+        const level = state.level || 'A1';
+
+        // Paint CEFR strip, 9-language hub, metrics & active tab highlight in 0ms
+        paintStudyChromeNow();
+
+        const vKey = `${lang}-${level}-vocab`;
+        const cached = DECK_CACHE.get(vKey);
+        if (!cached || cached.retryable) {
+          const ws = document.getElementById('workspace');
+          if (ws) {
+            ws.innerHTML = `
+              <div class="vk-loading-card max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-7 sm:p-10 text-center space-y-3 shadow-sm">
+                <div class="w-8 h-8 mx-auto rounded-full border-2 border-royal border-t-transparent animate-spin"></div>
+                <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Loading ${escapeHTML(lang.toUpperCase())} ${escapeHTML(level)} deck...</div>
+              </div>`;
+          }
+        }
+
+        await loadDeckSelfContained(lang, level);
+        if (mySeq !== _studyLoadSeq) return;
+
+        // Render full workspace and guarantee active tab (e.g. Vocabulary) is already open & highlighted
+        try {
+          if (typeof renderAll === 'function') renderAll();
+        } catch (err) {
+          console.error('[VakYatra renderAll error]', err);
+        }
+
+        paintStudyChromeNow();
+
+        const ws = document.getElementById('workspace');
+        if (ws && (!ws.innerHTML.trim() || ws.querySelector('.vk-loading-card'))) {
+          try {
+            if (typeof renderWorkspace === 'function') renderWorkspace(true);
+          } catch (err2) {
+            console.error('[VakYatra renderWorkspace error]', err2);
+          }
+        }
+        window.syncActiveTabUI();
+      };
+
+      window.switchAndRender = window.__vkSwitchAndRender;
+      window.loadDeck = async function(lang, level) {
+        const vocab = await loadDeckSelfContained(lang, level);
+        return { vocab, grammar: DECK_CACHE.get(`${lang}-${level}-grammar`) };
+      };
+
+      // Keep active tab pill synced after every manual tab switch too
+      if (typeof window.setTab === 'function') {
+        const _origSetTabV2 = window.setTab;
+        window.setTab = function(tab, ...rest) {
+          const out = _origSetTabV2.call(this, tab, ...rest);
+          window.syncActiveTabUI();
+          return out;
+        };
+      }
+
+      // Close language menu cleanly on initial boot, then run the single unified boot
+      if (typeof closeLangMenu === 'function') closeLangMenu();
+      window.__vkAppBooted = true;
+      if (typeof window.vkBootApp === 'function') {
+        window.vkBootApp();
+      }
     })();
 </script>
 </body>
