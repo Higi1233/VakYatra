@@ -3200,7 +3200,7 @@
       searchQuery: '',
       topicFilter: 'ALL',
       srsFilter: 'ALL', // 'ALL' | 'DUE' | 'NEW' | 'LEARNING' | 'MASTERED'
-      setSize: 20,      // 20 | 50 | 100 | 0 (All)
+      setSize: 25,      // 20 | 50 | 100 | 0 (All)
       setIndex: 0,
       cardIndexInSet: 0,
       vocabFlipped: false,
@@ -3818,7 +3818,7 @@
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="text-[11px] font-bold text-slate-400">Set Size:</span>
           <select onchange="setBatchSize(Number(this.value))" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 font-bold text-xs">
-            ${[20, 50, 100, 0].map(sz => `<option value="${sz}" ${state.setSize === sz ? 'selected' : ''}>${sz === 0 ? 'All' : sz}</option>`).join('')}
+            ${[25, 50, 100, 150, 0].map(sz => `<option value="${sz}" ${state.setSize === sz ? 'selected' : ''}>${sz === 0 ? 'All' : sz}</option>`).join('')}
           </select>
 
           <button onclick="stepStudySet(-1, ${totalSets})" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 font-bold hover:border-saffron">◀</button>
@@ -8950,8 +8950,14 @@
         const gre3Items = grePool.slice(2, 5).length === 3 ? grePool.slice(2, 5) : shuffleArray([...core25]).slice(0, 3);
         const distractorPool = [...core25, ...deck.slice(0, 120)];
 
-        qs.push(buildGRETextCompletion(gre2Items, distractorPool, 2, langName, langId));
-        qs.push(buildGRETextCompletion(gre3Items, distractorPool, 3, langName, langId));
+        qs.push(
+          (typeof window.__vkGetCuratedCheckpointSC === 'function' && window.__vkGetCuratedCheckpointSC(langId, level, 2, bucket.completedCount || 0))
+          || buildGRETextCompletion(gre2Items, distractorPool, 2, langName, langId)
+        );
+        qs.push(
+          (typeof window.__vkGetCuratedCheckpointSC === 'function' && window.__vkGetCuratedCheckpointSC(langId, level, 3, bucket.completedCount || 0))
+          || buildGRETextCompletion(gre3Items, distractorPool, 3, langName, langId)
+        );
 
         cp.active = true;
         cp.langId = langId;
@@ -9220,6 +9226,9 @@
       }
 
       function renderCohesiveCompletionParagraph(q) {
+        if (q && q.curatedSegments && typeof window.__vkRenderCuratedSCParagraph === 'function') {
+          return window.__vkRenderCuratedSCParagraph(q, renderInlineGREBlank);
+        }
         const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
         const allNative = q.blanks.every(b => b.scriptSplit);
         const allRoman = q.blanks.every(b => b.romanSplit);
@@ -11149,7 +11158,7 @@
           if (!filtered || !filtered.length) return;
           const newIdx = filtered.findIndex(it => getCardStatus(it.id) === 'NEW');
           if (newIdx >= 0) {
-            const setSize = Number(state.setSize) || 20;
+            const setSize = Number(state.setSize) || 25;
             state.setIndex = Math.floor(newIdx / setSize);
             state.cardIndexInSet = newIdx % setSize;
             state.vocabFlipped = false;
@@ -12245,6 +12254,10 @@
 
         if (isRomanMode) {
           if (lex.learnedRomanNorm.has(clean)) return { learned: true };
+          if (lex.passageGloss) {
+            const pHit = Object.entries(lex.passageGloss).find(([, v]) => v && v.roman && String(v.roman).trim().toLowerCase() === clean);
+            if (pHit) return { learned: false, title: pHit[1].roman || rawTok, sub: pHit[0], meaning: pHit[1].meaning || '' };
+          }
           const hit = lex.dictByRoman.get(clean);
           if (hit) return { learned: false, title: hit.roman || rawTok, sub: hit.word, meaning: shortGloss(hit.meaning) };
           return {
@@ -12261,6 +12274,18 @@
           return { learned: true };
         }
 
+        // 0. Curated passage exact glossary (for unlearned words in cogent RC passages)
+        if (lex.passageGloss) {
+          const pg = lex.passageGloss[rawTok] || lex.passageGloss[clean];
+          if (pg) {
+            return {
+              learned: false,
+              title: rawTok,
+              sub: (typeof pg === 'object' ? (pg.roman || '') : ''),
+              meaning: (typeof pg === 'object' ? (pg.meaning || '') : String(pg))
+            };
+          }
+        }
         // 1. Exact deck dictionary match
         const exact = lex.dictByWord.get(clean);
         if (exact) {
@@ -12473,8 +12498,14 @@
           ? milestoneObj.learnedItems
           : deck.items.slice(0, Math.min(25, deck.items.length));
 
-        const built = buildRCPassageAndQuestions(learnedItems, deck.items, langId, level);
+        const curatedRC = (typeof window.__vkGetCuratedMilestoneRC === 'function')
+          ? window.__vkGetCuratedMilestoneRC(langId, level, milestoneObj.pct)
+          : null;
+        const built = curatedRC || buildRCPassageAndQuestions(learnedItems, deck.items, langId, level);
         const lex = buildLanguageLexicon(langId, deck.items, learnedItems);
+        if (curatedRC && curatedRC.glossary) lex.passageGloss = curatedRC.glossary;
+        rc.passageTitle = (curatedRC && curatedRC.passageTitle) ? curatedRC.passageTitle : '';
+        rc.passageTopic = (curatedRC && curatedRC.passageTopic) ? curatedRC.passageTopic : '';
 
         rc.active = true;
         rc.langId = langId;
@@ -12627,7 +12658,10 @@
           <div class="bg-ivory/95 dark:bg-slate-900/90 rounded-3xl border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-6 space-y-3 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-800 pb-2.5">
               <div class="space-y-0.5">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-amber-400">Milestone Reading Passage · Learned Vocabulary Only</div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-amber-400">
+                  ${rc.passageTopic ? `${escapeHTML(rc.passageTopic)} · ` : ''}Milestone Reading Passage
+                </div>
+                ${rc.passageTitle ? `<div class="font-serif text-lg sm:text-xl text-slate-900 dark:text-white leading-snug">${escapeHTML(rc.passageTitle)}</div>` : ''}
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">Hover (or tap) any <span class="rc-new-word">underlined word</span> to reveal its meaning.</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -13803,6 +13837,1452 @@ switchAndRender();
         window.vkBootApp();
       }
     })();
+
+
+    // =========================================================================
+    // VAKYATRA_UNIFIED_CARD_AND_TTS_V1
+    // =========================================================================
+    (() => {
+      // 1) Guarantee renderVocabTab ALWAYS populates #vocabResults via renderVocabResultsOnly
+      //    so the exact same template (with RC Gates, Path, 30Q Gate & clean Listen button)
+      //    renders on load, after rating, and on flip — ZERO template switching or layout jump!
+      if (typeof window.renderVocabTab === 'function') {
+        const _origRenderVocabTab = window.renderVocabTab;
+        window.renderVocabTab = function(container, ...rest) {
+          const out = _origRenderVocabTab.call(this, container, ...rest);
+          if (typeof window.renderVocabResultsOnly === 'function' && document.getElementById('vocabResults')) {
+            window.renderVocabResultsOnly();
+          }
+          return out;
+        };
+      }
+
+      // 2) Clean redundant "Transliteration hidden" hint in Script mode & polish unified card
+      if (typeof window.buildVocabResultsHTML === 'function') {
+        const _origBuildUnified = window.buildVocabResultsHTML;
+        window.buildVocabResultsHTML = function(filtered, setItems, totalSets) {
+          let html = _origBuildUnified.call(this, filtered, setItems, totalSets);
+          if (typeof html === 'string') {
+            html = html.replace(/<div[^>]*>\s*Transliteration hidden(?:\s*\(Press T\))?\s*<\/div>/gi, '');
+          }
+          return html;
+        };
+      }
+
+      // 3) True 60fps CSS 3D flip (toggles .is-flipped in place instead of rebuilding the DOM)
+      if (typeof window.flipVocab === 'function') {
+        window.flipVocab = function() {
+          state.vocabFlipped = !state.vocabFlipped;
+          if (typeof window.playSfx === 'function') window.playSfx('flip');
+          const inner = document.getElementById('vocabCardInner');
+          if (inner) {
+            inner.classList.toggle('is-flipped', Boolean(state.vocabFlipped));
+          } else if (typeof window.renderVocabResultsOnly === 'function') {
+            window.renderVocabResultsOnly();
+          }
+        };
+      }
+
+      // 4) Hardened Web Speech TTS for Microsoft Edge & Chrome
+      //    Fixes stuck queues, GC-dropped utterances, and Edge incomplete/undefined voices.
+      const LANG_BCP47 = {
+        hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', kn: 'kn-IN',
+        ml: 'ml-IN', sa: 'hi-IN', bn: 'bn-IN', mr: 'mr-IN', ur: 'ur-PK'
+      };
+      const URDU_LETTER_TTS = {
+        'ا':'الف','آ':'الف مد آ','ب':'بے','پ':'پے','ت':'تے','ٹ':'ٹے','ث':'ثے',
+        'ج':'جیم','چ':'چے','ح':'بڑی ہے','خ':'خے','د':'دال','ڈ':'ڈال','ذ':'ذال',
+        'ر':'رے','ڑ':'ڑے','ز':'زے','ژ':'ژے','س':'سین','ش':'شین','ص':'صاد','ض':'ضاد',
+        'ط':'طوئے','ظ':'ظوئے','ع':'عین','غ':'غین','ف':'فے','ق':'قاف','ک':'کاف','گ':'گاف',
+        'ل':'لام','م':'میم','ن':'نون','ں':'نون غنہ','و':'واؤ','ہ':'چھوٹی ہے',
+        'ھ':'دو چشمی ہے','ء':'ہمزہ','ی':'چھوٹی یے','ے':'بڑی یے'
+      };
+
+      function pickValidVoice(bcp47) {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = (window.speechSynthesis.getVoices() || []).filter(
+          v => v && v.lang && v.name && !/undefined/i.test(v.name) && !/undefined/i.test(v.lang)
+        );
+        if (!voices.length) return null;
+        const target = bcp47.toLowerCase();
+        const short = target.split('-')[0];
+        return (
+          voices.find(v => v.lang.toLowerCase() === target && /natural|google/i.test(v.name)) ||
+          voices.find(v => v.lang.toLowerCase() === target) ||
+          voices.find(v => v.lang.toLowerCase().startsWith(short + '-') && /natural|google/i.test(v.name)) ||
+          voices.find(v => v.lang.toLowerCase().startsWith(short)) ||
+          (short === 'ur' ? voices.find(v => v.lang.toLowerCase().startsWith('hi')) : null) ||
+          null
+        );
+      }
+
+      window.speakText = function(rawText, langId = state.langId, customRate = null) {
+        const clean = String(rawText || '').trim();
+        if (!clean || !('speechSynthesis' in window)) return;
+        const lid = langId || state.langId || 'hi';
+        const spoken = (lid === 'ur' && URDU_LETTER_TTS[clean]) ? URDU_LETTER_TTS[clean] : clean;
+        const bcp47 = LANG_BCP47[lid] || 'hi-IN';
+        const rate = Math.max(0.5, Math.min(1.6, Number(customRate ?? state.audioSpeed ?? 1.0) || 1.0));
+
+        const synth = window.speechSynthesis;
+        const wasBusy = synth.speaking || synth.pending;
+        try { synth.cancel(); } catch {}
+        try { synth.resume(); } catch {}
+
+        const fire = () => {
+          const u = new SpeechSynthesisUtterance(spoken);
+          u.lang = bcp47;
+          u.rate = rate;
+          const v = pickValidVoice(bcp47);
+          if (v) u.voice = v;
+          // Hold strong ref so Chromium GC never silently kills playback
+          window.__vkActiveUtterance = u;
+          u.onend = () => { if (window.__vkActiveUtterance === u) window.__vkActiveUtterance = null; };
+          u.onerror = () => { if (window.__vkActiveUtterance === u) window.__vkActiveUtterance = null; };
+          try { synth.resume(); } catch {}
+          synth.speak(u);
+        };
+
+        if (wasBusy) setTimeout(fire, 35);
+        else fire();
+      };
+
+      // If already on Vocabulary study view right now, sync immediately once
+      if (state.activeTab === 'vocab' && document.getElementById('vocabResults') && typeof window.renderVocabResultsOnly === 'function') {
+        window.renderVocabResultsOnly();
+      }
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_SET_SIZE_25_150_V1
+    // =========================================================================
+    (() => {
+      const ALLOWED_SIZES = [25, 50, 100, 150];
+
+      function isAllSetting(val) {
+        if (val === 'all' || val === 'ALL') return true;
+        const n = Number(val);
+        return !Number.isNaN(n) && (n === 0 || n >= 9999);
+      }
+
+      function normalizeSavedSetSize() {
+        if (typeof state === 'undefined' || !state) return false;
+        if (isAllSetting(state.setSize)) return false;
+        const n = Number(state.setSize);
+        if (!ALLOWED_SIZES.includes(n)) {
+          state.setSize = 25;
+          state.setIndex = 0;
+          state.cardIndexInSet = 0;
+          try {
+            if (typeof saveMeta === 'function') saveMeta();
+          } catch {}
+          return true;
+        }
+        return false;
+      }
+
+      function findSetSizeSelect() {
+        const selects = Array.from(document.querySelectorAll('#workspace select, #studyAppView select, select'));
+        return selects.find(sel => {
+          const oc = sel.getAttribute('onchange') || '';
+          const id = sel.id || '';
+          if (/setSize/i.test(oc) || /setSize/i.test(id)) return true;
+          const labels = Array.from(sel.options).map(o => (o.textContent || '').trim().toLowerCase());
+          return labels.includes('50') && labels.includes('100') && labels.some(t => t.includes('all'));
+        }) || null;
+      }
+
+      function syncSetSizeDropdown() {
+        const sel = findSetSizeSelect();
+        if (!sel) return;
+
+        const origOpts = Array.from(sel.options);
+        const allOpt = origOpts.find(
+          o => /all/i.test((o.textContent || '').trim()) || isAllSetting(o.value)
+        );
+        const allVal = allOpt ? String(allOpt.value) : 'all';
+        const allLabel = allOpt ? ((allOpt.textContent || 'All').trim() || 'All') : 'All';
+
+        const desired = [
+          ['25', '25'],
+          ['50', '50'],
+          ['100', '100'],
+          ['150', '150'],
+          [allVal, allLabel]
+        ];
+
+        const curSig = origOpts.map(o => `${o.value}:${(o.textContent || '').trim()}`).join('|');
+        const desSig = desired.map(([v, l]) => `${v}:${l}`).join('|');
+        if (curSig !== desSig) {
+          sel.innerHTML = desired
+            .map(([v, l]) => `<option value="${escapeHTML(v)}">${escapeHTML(l)}</option>`)
+            .join('');
+        }
+
+        const cur = state.setSize;
+        if (isAllSetting(cur) || String(cur) === allVal) {
+          sel.value = allVal;
+        } else {
+          const n = Number(cur);
+          sel.value = String(ALLOWED_SIZES.includes(n) ? n : 25);
+        }
+      }
+
+      // Hook into renderVocabTab so every render keeps exact [25, 50, 100, 150, All] options
+      if (typeof window.renderVocabTab === 'function') {
+        const _origRenderVocabSS = window.renderVocabTab;
+        window.renderVocabTab = function(...args) {
+          normalizeSavedSetSize();
+          const out = _origRenderVocabSS.apply(this, args);
+          syncSetSizeDropdown();
+          return out;
+        };
+      }
+
+      // Migrate legacy saved 20 -> 25 immediately on load & refresh active Vocab view if open
+      const migrated = normalizeSavedSetSize();
+      syncSetSizeDropdown();
+      if (migrated && state.activeTab === 'vocab' && typeof window.renderWorkspace === 'function') {
+        window.renderWorkspace(true);
+      }
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PLACEMENT_AND_CURATED_ENGINE_V1
+    // =========================================================================
+    (() => {
+      const RETENTION_KEY = 'vakyatra_retention_v1';
+      const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+      const TARGET_TO_EVAL = { A2: 'A1', B1: 'A2', B2: 'B1', C1: 'B2', C2: 'C1' };
+      const DEFAULT_TIME_SEC = { A1: 900, A2: 900, B1: 1080, B2: 1080, C1: 1200 };
+      const ROMAN_BLANKS = ['(i)', '(ii)', '(iii)'];
+      const PAIR_BADGES = ['①', '②', '③', '④', '⑤'];
+      const PAIR_COLORS = [
+        'bg-indigo-100 dark:bg-indigo-950/70 border-indigo-500 text-indigo-900 dark:text-indigo-100',
+        'bg-amber-100 dark:bg-amber-950/60 border-amber-500 text-amber-900 dark:text-amber-100',
+        'bg-emerald-100 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-emerald-100',
+        'bg-sky-100 dark:bg-sky-950/60 border-sky-500 text-sky-900 dark:text-sky-100',
+        'bg-fuchsia-100 dark:bg-fuchsia-950/60 border-fuchsia-500 text-fuchsia-900 dark:text-fuchsia-100'
+      ];
+
+      window.__vkCuratedEvalCache = window.__vkCuratedEvalCache || new Map();
+      const _evalInflight = new Map();
+
+      function getDataBase() {
+        return window.vkDataBase || (window.location.protocol === 'file:' ? './data' : '/data');
+      }
+
+      async function fetchCuratedEvalJSON(langId, evalLevel) {
+        const key = `${langId}-${evalLevel}`;
+        if (window.__vkCuratedEvalCache.has(key)) return window.__vkCuratedEvalCache.get(key);
+        if (_evalInflight.has(key)) return _evalInflight.get(key);
+
+        const url = `${getDataBase()}/${langId}/eval-${evalLevel.toLowerCase()}.json`;
+        const p = (async () => {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 7000);
+          try {
+            const res = await fetch(url, { cache: 'default', signal: ctrl.signal });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (!data || !Array.isArray(data.questions)) throw new Error('Invalid eval payload');
+            window.__vkCuratedEvalCache.set(key, data);
+            return data;
+          } catch {
+            return null;
+          } finally {
+            clearTimeout(t);
+            _evalInflight.delete(key);
+          }
+        })();
+        _evalInflight.set(key, p);
+        return p;
+      }
+
+      // Silently warm curated eval JSON in background whenever a level deck loads (zero boot delay!)
+      if (typeof window.loadDeck === 'function') {
+        const _origLoadDeckPE = window.loadDeck;
+        window.loadDeck = async function(lang, level, ...rest) {
+          fetchCuratedEvalJSON(lang, level).catch(() => {});
+          return _origLoadDeckPE.call(this, lang, level, ...rest);
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // A. CURATED BRIDGE FOR 30Q CHECKPOINT SC & EXCLUSIVE MILESTONE RC
+      // -----------------------------------------------------------------------
+      function fmtWordForMode(word, roman, langId, inline = false) {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const hasR = Boolean(roman && roman.trim());
+        const sw = escapeHTML(word || '');
+        const sr = escapeHTML(roman || '');
+        if (inline) {
+          if (mode === 'translit' && hasR) return `<span class="font-sans font-extrabold">${sr}</span>`;
+          if (mode === 'script' || !hasR) return `<span class="script-${langId} font-bold">${sw}</span>`;
+          return `<span class="script-${langId} font-bold">${sw}</span> <span class="font-sans text-[11px] opacity-85">(${sr})</span>`;
+        }
+        if (mode === 'translit' && hasR) {
+          return `<div class="font-sans text-sm font-extrabold leading-snug break-words">${sr}</div>`;
+        }
+        if (mode === 'script' || !hasR) {
+          return `<div class="script-${langId} text-base sm:text-lg font-bold leading-snug break-words">${sw}</div>`;
+        }
+        return `<div class="script-${langId} text-base sm:text-lg font-bold leading-snug break-words">${sw}</div>`
+          + `<div class="font-sans text-[11px] font-semibold text-saffron dark:text-amber-400 leading-tight mt-0.5">${sr}</div>`;
+      }
+
+      window.__vkRenderCuratedSCParagraph = function(q, renderBlankFn) {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const segN = q.curatedSegments.native || [];
+        const segR = q.curatedSegments.roman || [];
+        const hasR = segR.length === segN.length && segR.some(Boolean);
+
+        const buildPara = (segs, isRomanSide) => {
+          let html = '';
+          for (let i = 0; i < segs.length; i++) {
+            html += escapeHTML(segs[i] || '');
+            if (i < q.blanks.length) {
+              if (isRomanSide && mode === 'both') {
+                html += `<span class="font-extrabold underline px-1">${ROMAN_BLANKS[i]}</span>`;
+              } else {
+                html += renderBlankFn(q.blanks[i], i);
+              }
+            }
+          }
+          return html;
+        };
+
+        let out = '';
+        if (q.curatedSegments.topic) {
+          out += `<div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-amber-400 mb-2">${escapeHTML(q.curatedSegments.topic)}</div>`;
+        }
+        if (mode === 'translit' && hasR) {
+          out += `<p class="font-sans text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-loose">${buildPara(segR, true)}</p>`;
+        } else if (mode === 'script' || !hasR) {
+          out += `<p class="script-${q.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${buildPara(segN, false)}</p>`;
+        } else {
+          out += `<p class="script-${q.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${buildPara(segN, false)}</p>`;
+          out += `<p class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 leading-relaxed mt-2.5">${buildPara(segR, true)}</p>`;
+        }
+        if (q.curatedSegments.contextEn) {
+          out += `<p class="text-xs text-slate-500 dark:text-slate-400 italic mt-2.5 pt-2.5 border-t border-editorialBorder/60 dark:border-slate-800">${escapeHTML(q.curatedSegments.contextEn)}</p>`;
+        }
+        return out;
+      };
+
+      window.__vkGetCuratedCheckpointSC = function(langId, level, numBlanks, rotationIdx = 0) {
+        const data = window.__vkCuratedEvalCache.get(`${langId}-${level}`);
+        if (!data) return null;
+        const kindTag = numBlanks === 3 ? 'sc3' : 'sc2';
+        const extras = (data.progressionExtras && Array.isArray(data.progressionExtras[kindTag]))
+          ? data.progressionExtras[kindTag] : [];
+        const evalSCs = (data.questions || []).filter(q => q && q.kind === kindTag);
+        const pool = [...extras, ...evalSCs];
+        if (!pool.length) return null;
+
+        const pick = pool[Math.abs(Number(rotationIdx) || 0) % pool.length];
+        if (!pick || !Array.isArray(pick.blanks) || pick.blanks.length !== numBlanks) return null;
+
+        const langName = (LANGUAGES.find(l => l.id === langId)?.name) || langId.toUpperCase();
+        const adaptedBlanks = pick.blanks.map((b, bIdx) => {
+          const ansObj = b.options[b.answerIdx] || b.options[0];
+          return {
+            blankIdx: bIdx,
+            label: ROMAN_BLANKS[bIdx],
+            id: `${langId}-${level}-cur-${pick.id || kindTag}-b${bIdx}`,
+            word: ansObj.word,
+            roman: ansObj.roman || '',
+            meaning: ansObj.meaning || pick.explain || '',
+            shortM: ansObj.meaning || '',
+            pos: '',
+            topic: pick.topic || '',
+            options: b.options.map((o, oIdx) => ({
+              word: o.word,
+              roman: o.roman || '',
+              isCorrect: oIdx === b.answerIdx
+            })),
+            correctWord: ansObj.word
+          };
+        });
+
+        return {
+          kind: 'gre_tc',
+          type: `curated-${numBlanks}blank`,
+          numBlanks,
+          langName,
+          langId,
+          curatedSegments: {
+            native: pick.segmentsNative || [],
+            roman: pick.segmentsRoman || [],
+            topic: pick.topic || '',
+            contextEn: pick.contextEn || ''
+          },
+          blanks: adaptedBlanks,
+          frames: [],
+          explain: pick.explain || adaptedBlanks.map(b => `${b.label} ${b.word}`).join(' · ')
+        };
+      };
+
+      window.__vkGetCuratedMilestoneRC = function(langId, level, milestonePct) {
+        const data = window.__vkCuratedEvalCache.get(`${langId}-${level}`);
+        if (!data) return null;
+        const mIdx = [25, 50, 75, 100].indexOf(Number(milestonePct));
+        const slot = mIdx >= 0 ? mIdx : 0;
+
+        // Collect all curated RC passages (progressionExtras.rcPassages first, then eval passages p1/p2)
+        const candidates = [];
+        if (data.progressionExtras && Array.isArray(data.progressionExtras.rcPassages)) {
+          data.progressionExtras.rcPassages.forEach(rp => {
+            if (rp && rp.native && Array.isArray(rp.questions) && rp.questions.length >= 3) {
+              candidates.push(rp);
+            }
+          });
+        }
+        if (data.passages && typeof data.passages === 'object') {
+          Object.values(data.passages).forEach(p => {
+            const pQs = (data.questions || []).filter(q => q.kind === 'rc' && q.passageId === p.id);
+            if (p && p.native && pQs.length >= 3) {
+              candidates.push({ ...p, questions: pQs });
+            }
+          });
+        }
+        if (!candidates.length) return null;
+
+        const chosen = candidates[slot % candidates.length];
+        const qList = chosen.questions.slice(0, 5).map(q => ({
+          tag: q.tag || 'Comprehension',
+          prompt: q.prompt,
+          isTargetOption: Boolean(q.isTargetOption),
+          correct: q.options[q.answerIdx],
+          options: [...q.options],
+          explain: q.explain || ''
+        }));
+
+        return {
+          passageTitle: chosen.title || '',
+          passageTopic: chosen.topic || '',
+          glossary: chosen.glossary || {},
+          sentences: [{
+            item: { word: '', roman: '', meaning: chosen.englishSummary || '' },
+            native: chosen.native,
+            roman: chosen.roman || '',
+            meaning: chosen.englishSummary || ''
+          }],
+          questions: qList
+        };
+      };
+
+      // -----------------------------------------------------------------------
+      // B. STANDARDIZED 15-QUESTION TIMED LEVEL PLACEMENT EVALUATION
+      // -----------------------------------------------------------------------
+      function ensureUnlockedMap() {
+        if (!state.retentionState || typeof state.retentionState !== 'object') {
+          state.retentionState = { checkpoints: {}, errorLog: {}, unlockedLevels: {} };
+        }
+        if (!state.retentionState.unlockedLevels || typeof state.retentionState.unlockedLevels !== 'object') {
+          state.retentionState.unlockedLevels = {};
+        }
+        return state.retentionState.unlockedLevels;
+      }
+
+      function markLevelUnlocked(langId, targetLevel) {
+        const map = ensureUnlockedMap();
+        const curIdx = LEVEL_ORDER.indexOf(map[langId] || 'A1');
+        const newIdx = LEVEL_ORDER.indexOf(targetLevel);
+        if (newIdx > curIdx) {
+          map[langId] = targetLevel;
+          try { localStorage.setItem(RETENTION_KEY, JSON.stringify(state.retentionState)); } catch {}
+          if (typeof saveMeta === 'function') saveMeta();
+        }
+      }
+
+      if (typeof window.mergeRetentionState === 'function') {
+        const _prevMergeUL = window.mergeRetentionState;
+        window.mergeRetentionState = function(incoming) {
+          _prevMergeUL(incoming);
+          if (incoming && incoming.unlockedLevels && typeof incoming.unlockedLevels === 'object') {
+            const map = ensureUnlockedMap();
+            for (const [lid, lv] of Object.entries(incoming.unlockedLevels)) {
+              if (LEVEL_ORDER.indexOf(lv) > LEVEL_ORDER.indexOf(map[lid] || 'A1')) {
+                map[lid] = lv;
+              }
+            }
+          }
+        };
+      }
+
+      const pe = {
+        active: false,
+        phase: 'intro', // 'intro' | 'loading' | 'unavailable' | 'running' | 'finished'
+        langId: 'hi',
+        targetLevel: 'A2',
+        evalLevel: 'A1',
+        data: null,
+        qIdx: 0,
+        answers: [],          // per-question response record
+        matchDraft: {},       // { [leftId]: rightId } for active 5+1 match question
+        matchPendingLeft: null,
+        matchPendingRight: null,
+        timeLeftSec: 900,
+        timeLimitSec: 900,
+        timerHandle: null,
+        passScore: 11,
+        results: null
+      };
+
+      function stopPlacementTimer() {
+        if (pe.timerHandle) {
+          clearInterval(pe.timerHandle);
+          pe.timerHandle = null;
+        }
+      }
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function startPlacementTimer() {
+        stopPlacementTimer();
+        pe.timerHandle = setInterval(() => {
+          if (!pe.active || pe.phase !== 'running') {
+            stopPlacementTimer();
+            return;
+          }
+          pe.timeLeftSec = Math.max(0, pe.timeLeftSec - 1);
+          const el = document.getElementById('peTimerBadge');
+          if (el) {
+            el.textContent = `⏱ ${formatMMSS(pe.timeLeftSec)}`;
+            el.className = pe.timeLeftSec <= 60
+              ? 'px-2.5 py-1 rounded-xl bg-rose-600 text-white text-xs font-extrabold tabular-nums animate-pulse'
+              : pe.timeLeftSec <= 180
+                ? 'px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-extrabold tabular-nums'
+                : 'px-2.5 py-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-amber-300 text-xs font-extrabold tabular-nums';
+          }
+          if (pe.timeLeftSec <= 0) {
+            stopPlacementTimer();
+            showToast('Time is up — evaluating your responses!', '⏱');
+            window.finishPlacementEvalNow();
+          }
+        }, 1000);
+      }
+
+      function resetQuestionDraft() {
+        const q = pe.data && pe.data.questions[pe.qIdx];
+        pe.matchDraft = {};
+        pe.matchPendingLeft = null;
+        pe.matchPendingRight = null;
+        if (q && q.kind === 'match5plus1' && pe.answers[pe.qIdx] && pe.answers[pe.qIdx].pairsMap) {
+          pe.matchDraft = { ...pe.answers[pe.qIdx].pairsMap };
+        }
+      }
+
+      window.startPlacementEval = async function(langId, targetLevel) {
+        const tgt = String(targetLevel || 'A2').toUpperCase();
+        const evalLv = TARGET_TO_EVAL[tgt];
+        if (!evalLv) {
+          window.openStudyRoute(langId, 'A1', 'vocab');
+          return;
+        }
+        stopPlacementTimer();
+        pe.active = true;
+        pe.langId = langId;
+        pe.targetLevel = tgt;
+        pe.evalLevel = evalLv;
+        pe.phase = 'loading';
+        pe.data = null;
+        pe.qIdx = 0;
+        pe.answers = [];
+        pe.results = null;
+
+        state.langId = langId;
+        state.level = 'A1';
+        state.activeTab = 'quiz';
+        if (typeof closeLangMenu === 'function') closeLangMenu();
+        if (typeof closeMobileMenu === 'function') closeMobileMenu();
+
+        // Show study chrome cleanly & render loading briefing
+        const homeEl = document.getElementById('homePageView');
+        const studyEl = document.getElementById('studyAppView');
+        if (homeEl) homeEl.classList.add('hidden');
+        if (studyEl) studyEl.classList.remove('hidden');
+        if (typeof renderWorkspace === 'function') renderWorkspace(true);
+
+        const json = await fetchCuratedEvalJSON(langId, evalLv);
+        if (!pe.active) return;
+
+        if (!json) {
+          pe.phase = 'unavailable';
+          if (typeof renderWorkspace === 'function') renderWorkspace(true);
+          return;
+        }
+
+        pe.data = json;
+        pe.timeLimitSec = (json.meta && Number(json.meta.timeLimitSec)) || DEFAULT_TIME_SEC[evalLv] || 900;
+        pe.timeLeftSec = pe.timeLimitSec;
+        pe.passScore = (json.meta && Number(json.meta.passScore)) || 11;
+        pe.answers = new Array(json.questions.length).fill(null);
+        pe.phase = 'intro';
+        if (typeof renderWorkspace === 'function') renderWorkspace(true);
+      };
+
+      window._testPlacementEval = function(langId = state.langId, targetLevel = 'A2') {
+        window.startPlacementEval(langId, targetLevel);
+      };
+
+      window.beginTimedPlacementExam = function() {
+        if (!pe.active || !pe.data) return;
+        pe.phase = 'running';
+        pe.qIdx = 0;
+        pe.timeLeftSec = pe.timeLimitSec;
+        resetQuestionDraft();
+        if (typeof playSfx === 'function') playSfx('gate');
+        startPlacementTimer();
+        if (typeof renderWorkspace === 'function') renderWorkspace(true);
+      };
+
+      window.abortPlacementToA1 = function() {
+        stopPlacementTimer();
+        const lid = pe.langId || state.langId || 'hi';
+        pe.active = false;
+        window.openStudyRoute(lid, 'A1', 'vocab');
+      };
+
+      window.peSelectSC = function(blankIdx, optIdx) {
+        if (!pe.active || pe.phase !== 'running') return;
+        const q = pe.data.questions[pe.qIdx];
+        if (!q) return;
+        if (!pe.answers[pe.qIdx]) {
+          pe.answers[pe.qIdx] = { kind: q.kind, picks: new Array(q.blanks.length).fill(null) };
+        }
+        pe.answers[pe.qIdx].picks[blankIdx] = optIdx;
+        if (typeof playSfx === 'function') playSfx('select');
+        renderWorkspace(true);
+      };
+
+      window.peSelectRC = function(optIdx) {
+        if (!pe.active || pe.phase !== 'running') return;
+        const q = pe.data.questions[pe.qIdx];
+        if (!q) return;
+        pe.answers[pe.qIdx] = { kind: 'rc', pick: optIdx };
+        if (typeof playSfx === 'function') playSfx('select');
+        renderWorkspace(true);
+      };
+
+      window.peTapMatch5Plus1 = function(side, itemId) {
+        if (!pe.active || pe.phase !== 'running') return;
+        const q = pe.data.questions[pe.qIdx];
+        if (!q || q.kind !== 'match5plus1') return;
+
+        // Clicking an already paired item unlinks that pair cleanly
+        if (side === 'left' && pe.matchDraft[itemId]) {
+          delete pe.matchDraft[itemId];
+          pe.matchPendingLeft = null;
+          pe.matchPendingRight = null;
+          if (typeof playSfx === 'function') playSfx('tap');
+          pe.answers[pe.qIdx] = { kind: 'match5plus1', pairsMap: { ...pe.matchDraft } };
+          renderWorkspace(true);
+          return;
+        }
+        if (side === 'right') {
+          const linkedLeft = Object.keys(pe.matchDraft).find(lId => pe.matchDraft[lId] === itemId);
+          if (linkedLeft) {
+            delete pe.matchDraft[linkedLeft];
+            pe.matchPendingLeft = null;
+            pe.matchPendingRight = null;
+            if (typeof playSfx === 'function') playSfx('tap');
+            pe.answers[pe.qIdx] = { kind: 'match5plus1', pairsMap: { ...pe.matchDraft } };
+            renderWorkspace(true);
+            return;
+          }
+        }
+
+        if (side === 'left') {
+          pe.matchPendingLeft = (pe.matchPendingLeft === itemId) ? null : itemId;
+          const obj = [...q.pairs, q.extraLeft].find(x => x && x.id === itemId);
+          if (obj && obj.word) speakText(obj.word, pe.langId);
+        } else {
+          pe.matchPendingRight = (pe.matchPendingRight === itemId) ? null : itemId;
+        }
+
+        if (pe.matchPendingLeft && pe.matchPendingRight) {
+          if (Object.keys(pe.matchDraft).length >= 5) {
+            showToast('5 pairs already linked — tap any linked pair to swap it.', '🔁');
+            pe.matchPendingLeft = null;
+            pe.matchPendingRight = null;
+          } else {
+            pe.matchDraft[pe.matchPendingLeft] = pe.matchPendingRight;
+            pe.matchPendingLeft = null;
+            pe.matchPendingRight = null;
+            if (typeof playSfx === 'function') playSfx('match');
+          }
+        } else {
+          if (typeof playSfx === 'function') playSfx('select');
+        }
+
+        pe.answers[pe.qIdx] = { kind: 'match5plus1', pairsMap: { ...pe.matchDraft } };
+        renderWorkspace(true);
+      };
+
+      window.peGoTo = function(targetIdx) {
+        if (!pe.active || pe.phase !== 'running' || !pe.data) return;
+        const clamped = Math.max(0, Math.min(pe.data.questions.length - 1, Number(targetIdx) || 0));
+        pe.qIdx = clamped;
+        resetQuestionDraft();
+        if (typeof playSfx === 'function') playSfx('tap');
+        renderWorkspace(true);
+      };
+
+      function isQuestionAnswered(idx) {
+        const q = pe.data && pe.data.questions[idx];
+        const a = pe.answers[idx];
+        if (!q || !a) return false;
+        if (q.kind === 'sc1' || q.kind === 'sc2' || q.kind === 'sc3') {
+          return Array.isArray(a.picks) && a.picks.length === q.blanks.length && a.picks.every(v => v !== null && v !== undefined);
+        }
+        if (q.kind === 'match5plus1') {
+          return a.pairsMap && Object.keys(a.pairsMap).length === 5;
+        }
+        if (q.kind === 'rc') {
+          return a.pick !== null && a.pick !== undefined;
+        }
+        return false;
+      }
+
+      window.finishPlacementEvalNow = function() {
+        if (!pe.active || !pe.data) return;
+        stopPlacementTimer();
+        const qs = pe.data.questions;
+        let totalCorrect = 0;
+        let scCorrect = 0, scTotal = 0;
+        let matchCorrect = 0, matchTotal = 0;
+        let rcCorrect = 0, rcTotal = 0;
+
+        const breakdown = qs.map((q, idx) => {
+          const a = pe.answers[idx];
+          let ok = false;
+          if (q.kind === 'sc1' || q.kind === 'sc2' || q.kind === 'sc3') {
+            scTotal++;
+            ok = Boolean(a && Array.isArray(a.picks) && q.blanks.every((b, bi) => a.picks[bi] === b.answerIdx));
+            if (ok) scCorrect++;
+          } else if (q.kind === 'match5plus1') {
+            matchTotal++;
+            const pm = (a && a.pairsMap) || {};
+            ok = Object.keys(pm).length === 5 && q.pairs.every(p => pm[p.id] === p.id);
+            if (ok) matchCorrect++;
+          } else if (q.kind === 'rc') {
+            rcTotal++;
+            ok = Boolean(a && a.pick === q.answerIdx);
+            if (ok) rcCorrect++;
+          }
+          if (ok) totalCorrect++;
+          return { qNum: idx + 1, kind: q.kind, ok, explain: q.explain || '' };
+        });
+
+        const passed = totalCorrect >= pe.passScore;
+        pe.results = {
+          passed,
+          totalCorrect,
+          totalQuestions: qs.length,
+          scCorrect, scTotal,
+          matchCorrect, matchTotal,
+          rcCorrect, rcTotal,
+          timeUsedSec: Math.max(1, pe.timeLimitSec - pe.timeLeftSec),
+          breakdown
+        };
+        pe.phase = 'finished';
+
+        if (passed) {
+          markLevelUnlocked(pe.langId, pe.targetLevel);
+          state.xp += 150;
+          saveMeta();
+          renderMetrics();
+          if (typeof playSfx === 'function') playSfx('victory');
+        } else {
+          if (typeof playSfx === 'function') playSfx('fail');
+        }
+        renderWorkspace(true);
+      };
+
+      window.completePlacementOutcome = function() {
+        const lid = pe.langId;
+        const nextLevel = (pe.results && pe.results.passed) ? pe.targetLevel : 'A1';
+        pe.active = false;
+        window.openStudyRoute(lid, nextLevel, 'vocab');
+      };
+
+      // -----------------------------------------------------------------------
+      // C. RENDERERS FOR STANDARDIZED PLACEMENT EVALUATION
+      // -----------------------------------------------------------------------
+      function renderPEInlineBlank(q, bIdx) {
+        const a = pe.answers[pe.qIdx];
+        const chosenIdx = (a && Array.isArray(a.picks)) ? a.picks[bIdx] : null;
+        const opt = (chosenIdx !== null && chosenIdx !== undefined) ? q.blanks[bIdx].options[chosenIdx] : null;
+        const lbl = q.blanks.length === 1 ? '(i)' : ROMAN_BLANKS[bIdx];
+        if (opt) {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 mx-0.5 rounded-lg bg-royal/15 dark:bg-indigo-500/30 border border-royal dark:border-indigo-400 text-royal dark:text-indigo-100 text-sm align-baseline">
+            <span class="text-[10px] font-extrabold">${lbl}</span> ${fmtWordForMode(opt.word, opt.roman, pe.langId, true)}
+          </span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 mx-0.5 rounded-lg bg-white dark:bg-slate-800 border-b-2 border-dashed border-royal dark:border-amber-400 text-royal dark:text-amber-300 text-xs font-extrabold align-baseline">${lbl} ________</span>`;
+      }
+
+      function renderPESCQuestion(q) {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const segN = q.segmentsNative || [];
+        const segR = q.segmentsRoman || [];
+        const hasR = segR.length === segN.length && segR.some(Boolean);
+        const buildPara = (segs, isRomanSide) => {
+          let html = '';
+          for (let i = 0; i < segs.length; i++) {
+            html += escapeHTML(segs[i] || '');
+            if (i < q.blanks.length) {
+              html += (isRomanSide && mode === 'both')
+                ? `<span class="font-extrabold underline px-1">${ROMAN_BLANKS[i]}</span>`
+                : renderPEInlineBlank(q, i);
+            }
+          }
+          return html;
+        };
+
+        let paraHTML = '';
+        if (mode === 'translit' && hasR) {
+          paraHTML = `<p class="font-sans text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-loose">${buildPara(segR, true)}</p>`;
+        } else if (mode === 'script' || !hasR) {
+          paraHTML = `<p class="script-${pe.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${buildPara(segN, false)}</p>`;
+        } else {
+          paraHTML = `<p class="script-${pe.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${buildPara(segN, false)}</p>`
+            + `<p class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 leading-relaxed mt-2.5">${buildPara(segR, true)}</p>`;
+        }
+
+        const nBlanks = q.blanks.length;
+        const colCls = nBlanks === 3 ? 'grid-cols-1 sm:grid-cols-3' : (nBlanks === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1');
+        const a = pe.answers[pe.qIdx];
+
+        return `
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-700 pb-3">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-royal dark:text-indigo-200">
+                  ${nBlanks}-Blank Text Completion${q.topic ? ' · ' + escapeHTML(q.topic) : ''}
+                </span>
+                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white mt-1">
+                  ${nBlanks === 1 ? 'Select the single best word to complete the passage' : 'Select one entry per column so the full paragraph reads coherently'}
+                </h3>
+              </div>
+              <span class="text-[11px] font-bold text-slate-400">All-or-nothing</span>
+            </div>
+
+            <div class="rounded-2xl bg-ivory/90 dark:bg-slate-900/90 border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-6">
+              ${paraHTML}
+            </div>
+
+            <div class="grid ${colCls} gap-3">
+              ${q.blanks.map((b, bIdx) => {
+                const chosen = (a && Array.isArray(a.picks)) ? a.picks[bIdx] : null;
+                return `
+                  <div class="rounded-2xl border border-editorialBorder dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900/60">
+                    ${nBlanks > 1 ? `<div class="px-3.5 py-2 text-center text-xs font-extrabold uppercase tracking-wider bg-ivory dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-editorialBorder dark:border-slate-700">Blank ${ROMAN_BLANKS[bIdx]}</div>` : ''}
+                    <div class="divide-y divide-editorialBorder/60 dark:divide-slate-800">
+                      ${b.options.map((opt, oIdx) => {
+                        const sel = chosen === oIdx;
+                        return `
+                          <button type="button" onclick="peSelectSC(${bIdx}, ${oIdx})"
+                            class="w-full px-3.5 py-3 text-left flex items-center gap-2.5 transition ${sel ? 'bg-royal/10 dark:bg-indigo-500/25 text-royal dark:text-indigo-100' : 'hover:bg-ivory/80 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100'}">
+                            <span class="w-5 h-5 rounded-md border ${sel ? 'border-royal bg-royal text-white' : 'border-slate-300 dark:border-slate-600 text-slate-400'} text-[11px] font-extrabold flex items-center justify-center shrink-0">${sel ? '●' : '○'}</span>
+                            <div class="min-w-0 flex-1">${fmtWordForMode(opt.word, opt.roman, pe.langId, false)}</div>
+                          </button>`;
+                      }).join('')}
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+
+      function renderPEMatch5Plus1(q) {
+        const leftMap = new Map([...q.pairs, q.extraLeft].filter(Boolean).map(x => [x.id, x]));
+        const rightMap = new Map([...q.pairs, q.extraRight].filter(Boolean).map(x => [x.id, x]));
+        const leftOrder = q.leftOrder || [...leftMap.keys()];
+        const rightOrder = q.rightOrder || [...rightMap.keys()];
+
+        // Deterministic slot index (0..4) for each linked pair
+        const linkedLeftIds = Object.keys(pe.matchDraft);
+        const leftSlot = new Map();
+        const rightSlot = new Map();
+        linkedLeftIds.forEach((lId, idx) => {
+          leftSlot.set(lId, idx);
+          rightSlot.set(pe.matchDraft[lId], idx);
+        });
+
+        return `
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-7 space-y-5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-700 pb-3">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300">
+                  5+1 Precision Match${q.topic ? ' · ' + escapeHTML(q.topic) : ''}
+                </span>
+                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white mt-1">
+                  Link the 5 matching pairs — leave the 2 unmatched decoys unlinked
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">One item on each side has no match and they do NOT match each other. Tap any linked pair to undo.</p>
+              </div>
+              <span class="px-3 py-1 rounded-xl ${linkedLeftIds.length === 5 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-ivory dark:bg-slate-900 text-slate-500'} text-xs font-extrabold shrink-0">
+                ${linkedLeftIds.length} / 5 Linked
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div class="space-y-2">
+                ${leftOrder.map(id => {
+                  const it = leftMap.get(id);
+                  if (!it) return '';
+                  const slot = leftSlot.has(id) ? leftSlot.get(id) : -1;
+                  const pending = pe.matchPendingLeft === id;
+                  const cls = slot >= 0
+                    ? PAIR_COLORS[slot % PAIR_COLORS.length]
+                    : pending
+                      ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 ring-2 ring-sky-400/40 text-sky-900 dark:text-sky-100'
+                      : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron text-slate-900 dark:text-white';
+                  return `
+                    <button type="button" onclick="peTapMatch5Plus1('left', '${escapeJS(id)}')"
+                      class="duo-btn w-full min-h-[58px] px-3 py-2.5 rounded-2xl border text-left transition flex items-center gap-2.5 ${cls}">
+                      <span class="text-base font-extrabold shrink-0 ${slot >= 0 ? '' : 'opacity-30'}">${slot >= 0 ? PAIR_BADGES[slot] : '○'}</span>
+                      <div class="min-w-0 flex-1">${fmtWordForMode(it.word, it.roman, pe.langId, false)}</div>
+                    </button>`;
+                }).join('')}
+              </div>
+
+              <div class="space-y-2">
+                ${rightOrder.map(id => {
+                  const it = rightMap.get(id);
+                  if (!it) return '';
+                  const slot = rightSlot.has(id) ? rightSlot.get(id) : -1;
+                  const pending = pe.matchPendingRight === id;
+                  const cls = slot >= 0
+                    ? PAIR_COLORS[slot % PAIR_COLORS.length]
+                    : pending
+                      ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 ring-2 ring-sky-400/40 text-sky-900 dark:text-sky-100'
+                      : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron text-slate-800 dark:text-slate-100';
+                  return `
+                    <button type="button" onclick="peTapMatch5Plus1('right', '${escapeJS(id)}')"
+                      class="duo-btn w-full min-h-[58px] px-3 py-2.5 rounded-2xl border text-left transition flex items-center gap-2.5 ${cls}">
+                      <span class="text-base font-extrabold shrink-0 ${slot >= 0 ? '' : 'opacity-30'}">${slot >= 0 ? PAIR_BADGES[slot] : '○'}</span>
+                      <span class="text-xs sm:text-sm font-bold leading-snug">${escapeHTML(it.meaning)}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderPERCQuestion(q) {
+        const passage = (pe.data.passages && pe.data.passages[q.passageId]) || null;
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const a = pe.answers[pe.qIdx];
+        const chosen = a ? a.pick : null;
+
+        let passageBody = '';
+        if (passage) {
+          if (mode === 'translit' && passage.roman) {
+            passageBody = `<p class="font-sans text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-loose">${escapeHTML(passage.roman)}</p>`;
+          } else if (mode === 'script' || !passage.roman) {
+            passageBody = `<p class="script-${pe.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${escapeHTML(passage.native)}</p>`;
+          } else {
+            passageBody = `<p class="script-${pe.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${escapeHTML(passage.native)}</p>`
+              + `<p class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 leading-relaxed mt-3 pt-2.5 border-t border-editorialBorder/60 dark:border-slate-800">${escapeHTML(passage.roman)}</p>`;
+          }
+        }
+
+        return `
+          <div class="space-y-4">
+            ${passage ? `
+              <div class="bg-ivory/95 dark:bg-slate-900/90 rounded-3xl border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-6 space-y-2.5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-800 pb-2.5">
+                  <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-amber-400">
+                      Reading Comprehension · ${escapeHTML(passage.topic || 'Passage')} (${q.questionIndexInPassage || 1}/${q.totalInPassage || 3})
+                    </div>
+                    <h4 class="font-serif text-lg sm:text-xl text-slate-900 dark:text-white">${escapeHTML(passage.title || 'Reading Passage')}</h4>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="speakText('${escapeJS(passage.native)}', '${pe.langId}', 1.0)" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron">🔊 Listen</button>
+                    <button type="button" onclick="speakText('${escapeJS(passage.native)}', '${pe.langId}', 0.72)" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron">🐢 Slow</button>
+                  </div>
+                </div>
+                <div class="pt-1">${passageBody}</div>
+              </div>` : ''}
+
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-6 space-y-4 shadow-lg">
+              <div class="space-y-1">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${escapeHTML(q.tag || 'Reading Comprehension')}</span>
+                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${escapeHTML(q.prompt)}</h3>
+              </div>
+              <div class="space-y-2">
+                ${q.options.map((opt, oIdx) => {
+                  const sel = chosen === oIdx;
+                  return `
+                    <button type="button" onclick="peSelectRC(${oIdx})"
+                      class="duo-btn w-full p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 transition ${sel ? 'bg-royal/10 dark:bg-indigo-500/25 border-royal text-royal dark:text-indigo-100' : 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-sky-400 text-slate-900 dark:text-white'}">
+                      <span class="w-7 h-7 rounded-lg border ${sel ? 'bg-royal border-royal text-white' : 'bg-ivory dark:bg-slate-800 border-editorialBorder dark:border-slate-600 text-slate-500'} text-xs font-extrabold flex items-center justify-center shrink-0">${String.fromCharCode(65 + oIdx)}</span>
+                      <span class="text-xs sm:text-sm leading-snug">${escapeHTML(opt)}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderPlacementEvalScreen(container) {
+        const langObj = (LANGUAGES || []).find(l => l.id === pe.langId) || { name: pe.langId.toUpperCase() };
+
+        if (pe.phase === 'loading') {
+          container.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-8 text-center space-y-3 shadow-sm">
+              <div class="w-8 h-8 mx-auto rounded-full border-2 border-royal border-t-transparent animate-spin"></div>
+              <div class="text-sm font-bold text-slate-700 dark:text-slate-200">Loading standardized ${escapeHTML(langObj.name)} ${escapeHTML(pe.evalLevel)} Evaluation...</div>
+            </div>`;
+          return;
+        }
+
+        if (pe.phase === 'unavailable') {
+          container.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-amber-300 dark:border-amber-700 p-7 text-center space-y-4 shadow-lg">
+              <div class="text-4xl">📋</div>
+              <h3 class="font-serif text-2xl text-slate-900 dark:text-white">Curated ${escapeHTML(langObj.name)} ${escapeHTML(pe.evalLevel)} Exam Not Uploaded Yet</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">Standardized placement exams use handcrafted, non-randomized sets. Upload <code>data/${escapeHTML(pe.langId)}/eval-${escapeHTML(pe.evalLevel.toLowerCase())}.json</code> or begin from A1 now.</p>
+              <button type="button" onclick="abortPlacementToA1()" class="duo-btn px-6 py-3 rounded-2xl bg-royal border-indigo-950 text-white text-sm font-extrabold">Begin from A1 Foundation →</button>
+            </div>`;
+          return;
+        }
+
+        if (pe.phase === 'intro') {
+          const mins = Math.round(pe.timeLimitSec / 60);
+          container.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 border-royal/30 dark:border-indigo-500/40 p-6 sm:p-9 space-y-6 shadow-xl duo-pop">
+              <div class="space-y-2 text-center">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-royal dark:text-indigo-200">
+                  Standardized Level Placement Evaluation
+                </span>
+                <h2 class="font-serif text-3xl sm:text-4xl text-slate-900 dark:text-white leading-tight">
+                  Pass ${escapeHTML(langObj.name)} ${escapeHTML(pe.evalLevel)} to Unlock ${escapeHTML(pe.targetLevel)}
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-lg mx-auto">
+                  Every learner takes this exact standardized 15-question exam. Score <strong>${pe.passScore} / 15</strong> or higher within <strong>${mins} minutes</strong> to start directly at <strong>${escapeHTML(pe.targetLevel)}</strong>. Otherwise, you will begin cleanly from <strong>A1</strong>.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                <div class="p-3.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-lg font-extrabold text-royal dark:text-indigo-300">Q1 – Q5</div>
+                  <div class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">Text Completion</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">1-Blank, 2-Blank & 3-Blank cohesive paragraphs</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-lg font-extrabold text-saffron dark:text-amber-400">Q6 – Q9</div>
+                  <div class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">5+1 Precision Match</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">5 valid pairs + 1 unmatched decoy on each side</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">Q10 – Q15</div>
+                  <div class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">Reading Comp.</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">2 cogent multi-topic passages · 3 questions each</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <button type="button" onclick="beginTimedPlacementExam()" class="duo-btn px-7 py-3.5 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold shadow-md">
+                  Start Timed Evaluation (${mins}:00) →
+                </button>
+                <button type="button" onclick="abortPlacementToA1()" class="px-5 py-3.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-saffron">
+                  Skip & Start from A1
+                </button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        if (pe.phase === 'finished' && pe.results) {
+          const r = pe.results;
+          container.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 ${r.passed ? 'border-emerald-400 dark:border-emerald-700' : 'border-rose-300 dark:border-rose-700'} p-6 sm:p-9 space-y-6 shadow-xl duo-pop">
+              <div class="text-center space-y-2">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl ${r.passed ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-300' : 'bg-rose-50 dark:bg-rose-950/50 border-rose-300'} border-2 text-5xl">
+                  ${r.passed ? '🎓' : '🧱'}
+                </div>
+                <div class="text-xs font-extrabold uppercase tracking-wider ${r.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                  ${escapeHTML(langObj.name)} ${escapeHTML(pe.evalLevel)} Standardized Evaluation · ${formatMMSS(r.timeUsedSec)}
+                </div>
+                <h2 class="font-serif text-3xl text-slate-900 dark:text-white">
+                  ${r.passed ? `${escapeHTML(pe.targetLevel)} Unlocked! (${r.totalCorrect} / ${r.totalQuestions})` : `Begin from A1 Foundation (${r.totalCorrect} / ${r.totalQuestions})`}
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+                  ${r.passed
+                    ? `Outstanding work — you cleared the ${pe.passScore}/${r.totalQuestions} threshold and earned +150 XP. You can jump straight into ${escapeHTML(langObj.name)} ${escapeHTML(pe.targetLevel)}.`
+                    : `Minimum ${pe.passScore}/${r.totalQuestions} is required to bypass ${escapeHTML(pe.evalLevel)}. Starting from A1 will close these exact gaps rapidly.`}
+                </p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5 text-center">
+                <div class="p-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Text Comp.</div>
+                  <div class="text-lg font-extrabold text-royal dark:text-indigo-300">${r.scCorrect}/${r.scTotal}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">5+1 Match</div>
+                  <div class="text-lg font-extrabold text-saffron dark:text-amber-400">${r.matchCorrect}/${r.matchTotal}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Reading Comp.</div>
+                  <div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">${r.rcCorrect}/${r.rcTotal}</div>
+                </div>
+              </div>
+
+              <!-- Compact Q1..Q15 Review Strip -->
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${r.breakdown.map(b => `
+                  <span title="Q${b.qNum}: ${b.ok ? 'Correct' : 'Missed'}" class="w-7 h-7 rounded-lg text-[11px] font-extrabold flex items-center justify-center ${b.ok ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800' : 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800'}">${b.qNum}</span>`).join('')}
+              </div>
+
+              <div class="flex justify-center pt-1">
+                <button type="button" onclick="completePlacementOutcome()" class="duo-btn px-7 py-3.5 rounded-2xl ${r.passed ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-royal hover:bg-indigo-700 border-indigo-950'} text-white text-sm font-extrabold">
+                  ${r.passed ? `Enter ${escapeHTML(langObj.name)} ${escapeHTML(pe.targetLevel)} →` : `Begin ${escapeHTML(langObj.name)} from A1 →`}
+                </button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        // RUNNING SCREEN (Q1..Q15 WITH NAVIGATOR & LIVE COUNTDOWN TIMER)
+        const qs = pe.data.questions;
+        const q = qs[pe.qIdx];
+        const answeredCount = qs.reduce((acc, _, i) => acc + (isQuestionAnswered(i) ? 1 : 0), 0);
+
+        let bodyHTML = '';
+        if (q.kind === 'sc1' || q.kind === 'sc2' || q.kind === 'sc3') bodyHTML = renderPESCQuestion(q);
+        else if (q.kind === 'match5plus1') bodyHTML = renderPEMatch5Plus1(q);
+        else bodyHTML = renderPERCQuestion(q);
+
+        const isLast = pe.qIdx === qs.length - 1;
+        const allDone = answeredCount === qs.length;
+
+        container.innerHTML = `
+          <div class="max-w-3xl mx-auto space-y-4">
+            <!-- Top Timed Exam HUD -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-editorialBorder dark:border-slate-700 px-4 py-3 shadow-sm space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-extrabold text-royal dark:text-amber-400">
+                  📋 ${escapeHTML(langObj.name)} ${escapeHTML(pe.evalLevel)} Evaluation (Target: ${escapeHTML(pe.targetLevel)})
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs font-bold text-slate-500">${answeredCount}/${qs.length} answered</span>
+                  <span id="peTimerBadge" class="px-2.5 py-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-amber-300 text-xs font-extrabold tabular-nums">⏱ ${formatMMSS(pe.timeLeftSec)}</span>
+                </div>
+              </div>
+              <!-- Standardized Q1..Q15 Question Navigator -->
+              <div class="flex flex-wrap gap-1">
+                ${qs.map((_, i) => {
+                  const cur = i === pe.qIdx;
+                  const done = isQuestionAnswered(i);
+                  const cls = cur
+                    ? 'bg-royal text-white border-royal ring-2 ring-royal/30'
+                    : done
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                      : 'bg-ivory dark:bg-slate-900 text-slate-500 border-editorialBorder dark:border-slate-700 hover:border-saffron';
+                  return `<button type="button" onclick="peGoTo(${i})" class="w-7 h-7 rounded-lg border text-[11px] font-extrabold transition ${cls}">${i + 1}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            ${bodyHTML}
+
+            <!-- Exam Footer Controls -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-editorialBorder dark:border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+              <button type="button" onclick="peGoTo(${pe.qIdx - 1})" ${pe.qIdx === 0 ? 'disabled' : ''}
+                class="px-4 py-2 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 ${pe.qIdx === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:border-saffron'}">
+                ← Previous
+              </button>
+
+              <div class="flex items-center gap-2">
+                ${!isLast ? `
+                  <button type="button" onclick="peGoTo(${pe.qIdx + 1})" class="duo-btn px-5 py-2 rounded-xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-xs font-extrabold">
+                    Next Question →
+                  </button>` : ''}
+                ${(isLast || allDone) ? `
+                  <button type="button" onclick="finishPlacementEvalNow()"
+                    class="duo-btn px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white text-xs font-extrabold">
+                    Submit Exam (${answeredCount}/${qs.length})
+                  </button>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // -----------------------------------------------------------------------
+      // D. HOOK INTO RENDER QUIZ TAB + NEW-USER SURVEY LEVEL SELECTION (A2-C2)
+      // -----------------------------------------------------------------------
+      if (typeof window.renderQuizTab === 'function') {
+        const _prevRenderQPE = window.renderQuizTab;
+        window.renderQuizTab = function(container) {
+          if (pe.active) {
+            renderPlacementEvalScreen(container);
+            return;
+          }
+          return _prevRenderQPE(container);
+        };
+      }
+
+      // Intercept Home Page Inline Survey finish: if new user picks A2..C2, launch standardized Placement Exam!
+      if (typeof window.homeSurveyFinish === 'function') {
+        const _origHomeFinish = window.homeSurveyFinish;
+        window.homeSurveyFinish = function(...args) {
+          // Inspect selected level cleanly via openStudyRoute intercept
+          let captured = null;
+          const _tmpOpen = window.openStudyRoute;
+          window.openStudyRoute = function(langId, level, tab, replace) {
+            captured = { langId, level, tab, replace };
+          };
+          try {
+            _origHomeFinish.apply(this, args);
+          } finally {
+            window.openStudyRoute = _tmpOpen;
+          }
+          if (captured) {
+            const tgt = String(captured.level || 'A1').toUpperCase();
+            const map = ensureUnlockedMap();
+            const alreadyUnlocked = LEVEL_ORDER.indexOf(map[captured.langId] || 'A1') >= LEVEL_ORDER.indexOf(tgt);
+            if (tgt !== 'A1' && !alreadyUnlocked) {
+              window.startPlacementEval(captured.langId, tgt);
+            } else {
+              window.openStudyRoute(captured.langId, tgt, captured.tab, captured.replace);
+            }
+          }
+        };
+      }
+
+      // Also intercept Onboarding Modal finish for new learners selecting A2..C2 with no prior progress in that language
+      if (typeof window.finishOnboarding === 'function') {
+        const _origModalFinish = window.finishOnboarding;
+        window.finishOnboarding = function(...args) {
+          const prevLang = state.langId;
+          const out = _origModalFinish.apply(this, args);
+          const tgt = String(state.level || 'A1').toUpperCase();
+          const hasLangSRS = Object.keys(srsStore || {}).some(k => k.startsWith(`${state.langId}-`));
+          const map = ensureUnlockedMap();
+          const alreadyUnlocked = LEVEL_ORDER.indexOf(map[state.langId] || 'A1') >= LEVEL_ORDER.indexOf(tgt);
+          if (tgt !== 'A1' && !hasLangSRS && !alreadyUnlocked) {
+            window.startPlacementEval(state.langId, tgt);
+          }
+          return out;
+        };
+      }
+
+      // Stop timer cleanly if user switches language/home
+      if (typeof window.navigateToHome === 'function') {
+        const _origNavHomePE = window.navigateToHome;
+        window.navigateToHome = function(...args) {
+          stopPlacementTimer();
+          pe.active = false;
+          return _origNavHomePE.apply(this, args);
+        };
+      }
+      if (typeof window.openStudyRoute === 'function') {
+        const _origOpenRoutePE = window.openStudyRoute;
+        window.openStudyRoute = function(...args) {
+          stopPlacementTimer();
+          pe.active = false;
+          return _origOpenRoutePE.apply(this, args);
+        };
+      }
+    })();
+
+    // =========================================================================
+    // VAKYATRA_PROCESS4_LANG_CHROME_SYNC_V1
+    // =========================================================================
+    (() => {
+      const FOREIGN_LANG_IDS = new Set(['fr', 'de', 'es', 'ar']);
+      const ALLOWED_SET_SIZES = [25, 50, 100, 150];
+
+      function normalizeLangList() {
+        if (!Array.isArray(window.LANGUAGES)) return [];
+        for (let i = window.LANGUAGES.length - 1; i >= 0; i--) {
+          if (window.LANGUAGES[i] && FOREIGN_LANG_IDS.has(window.LANGUAGES[i].id)) {
+            window.LANGUAGES.splice(i, 1);
+          }
+        }
+        if (!window.LANGUAGES.some(l => l && l.id === 'ur')) {
+          const ref = window.LANGUAGES.find(l => l && l.id === 'hi') || window.LANGUAGES[0] || {};
+          window.LANGUAGES.push({
+            ...ref,
+            id: 'ur',
+            name: 'Urdu',
+            native: 'اردو',
+            glyph: 'اُ',
+            family: 'Indo-Aryan',
+            script: 'Nastaliq',
+            dir: 'rtl',
+            comingSoon: false,
+            soon: false,
+            disabled: false
+          });
+        }
+        return window.LANGUAGES;
+      }
+
+      function populateLanguageDropdownList() {
+        const langs = normalizeLangList();
+        if (!langs.length) return;
+        const container =
+          document.getElementById('languageHub') ||
+          document.getElementById('langDropdownList') ||
+          document.querySelector('[data-lang-list]');
+        if (!container) return;
+
+        const html = langs.map(l => {
+          const active = l.id === state.langId;
+          const xp = (state.langStats && state.langStats[l.id] && Number(state.langStats[l.id].xp)) || 0;
+          const mCnt = (typeof countMasteredPrefix === 'function') ? countMasteredPrefix(`${l.id}-`) : 0;
+          return `
+            <button type="button" onclick="selectLanguage('${escapeJS(l.id)}')"
+              class="w-full px-2.5 py-2 rounded-xl border text-left transition flex items-center gap-2.5 ${active ? 'bg-indigo-50 dark:bg-indigo-950/60 border-royal ring-1 ring-royal/30' : 'bg-ivory/70 dark:bg-slate-900/60 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">
+              <span class="script-${l.id} w-8 h-8 rounded-lg ${active ? 'bg-royal text-amber-300' : 'bg-white dark:bg-slate-800 text-royal dark:text-amber-400 border border-editorialBorder dark:border-slate-700'} flex items-center justify-center font-bold text-sm shrink-0">${escapeHTML(l.glyph || '')}</span>
+              <span class="min-w-0 flex-1 block">
+                <span class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHTML(l.name)}</span>
+                  <span class="script-${l.id} text-[11px] font-bold text-saffron dark:text-amber-400 shrink-0">${escapeHTML(l.native || '')}</span>
+                </span>
+                <span class="block text-[10px] font-semibold text-slate-400 truncate">
+                  ${(xp > 0 || mCnt > 0) ? `${xp} XP · ${mCnt}★` : escapeHTML(l.family || 'South Asian')}
+                </span>
+              </span>
+            </button>`;
+        }).join('');
+
+        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${html}</div>`;
+      }
+
+      function enforceSetSize25Options() {
+        if (state && state.setSize === 20) state.setSize = 25;
+        const selects = Array.from(document.querySelectorAll('select'));
+        selects.forEach(sel => {
+          const oc = sel.getAttribute('onchange') || '';
+          const id = sel.id || '';
+          const opts = Array.from(sel.options);
+          const looksLikeSetSize =
+            /setSize/i.test(oc) ||
+            /setSize/i.test(id) ||
+            opts.some(o => ['20', '25'].includes((o.value || '').trim())) &&
+            opts.some(o => (o.textContent || '').trim().toLowerCase() === 'all');
+          if (!looksLikeSetSize) return;
+
+          const allOpt = opts.find(o => /all/i.test((o.textContent || '').trim()) || (o.value || '').toLowerCase() === 'all');
+          const allVal = allOpt ? String(allOpt.value) : 'all';
+          const allTxt = allOpt ? ((allOpt.textContent || 'All').trim() || 'All') : 'All';
+
+          const desired = [
+            ['25', '25'],
+            ['50', '50'],
+            ['100', '100'],
+            ['150', '150'],
+            [allVal, allTxt]
+          ];
+          const curSig = opts.map(o => `${o.value}:${(o.textContent || '').trim()}`).join('|');
+          const desSig = desired.map(([v, l]) => `${v}:${l}`).join('|');
+          if (curSig !== desSig) {
+            sel.innerHTML = desired.map(([v, l]) => `<option value="${escapeHTML(v)}">${escapeHTML(l)}</option>`).join('');
+          }
+          const curVal = String(state.setSize ?? 25);
+          if (curVal === 'all' || curVal === allVal || Number(curVal) >= 9999) {
+            sel.value = allVal;
+          } else {
+            const n = Number(curVal);
+            sel.value = String(ALLOWED_SET_SIZES.includes(n) ? n : 25);
+          }
+        });
+      }
+
+      window.syncLanguageAndChrome = function() {
+        const langs = normalizeLangList();
+        const curLang = langs.find(l => l.id === state.langId) || langs[0];
+        if (curLang) {
+          const topName = document.getElementById('topLangName');
+          if (topName) topName.textContent = curLang.name;
+
+          const topGlyph = document.getElementById('topLangGlyph');
+          if (topGlyph) {
+            topGlyph.textContent = curLang.glyph || '';
+            topGlyph.className = `script-${curLang.id} text-xs font-bold text-royal dark:text-amber-400 leading-none`;
+          }
+
+          const actName = document.getElementById('activeLangName');
+          if (actName) actName.textContent = curLang.name;
+
+          const actNat = document.getElementById('activeLangNative');
+          if (actNat) {
+            actNat.textContent = curLang.native || '';
+            actNat.className = `script-${curLang.id} text-lg sm:text-xl font-bold text-saffron dark:text-amber-400`;
+          }
+
+          const actFam = document.getElementById('activeLangFamily');
+          if (actFam && curLang.family) actFam.textContent = curLang.family;
+
+          const actGlyph = document.getElementById('activeGlyph');
+          if (actGlyph) {
+            actGlyph.textContent = curLang.glyph || '';
+            actGlyph.className = `script-${curLang.id} w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center text-xl sm:text-2xl font-bold shadow-sm shrink-0`;
+          }
+
+          const voiceLbl = document.getElementById('voiceBadgeText') || document.getElementById('voiceStatusText');
+          if (voiceLbl && !/Voice/i.test(voiceLbl.textContent || '')) {
+            voiceLbl.textContent = `${curLang.name} Voice Ready`;
+          }
+        }
+
+        populateLanguageDropdownList();
+        enforceSetSize25Options();
+
+        // Remove stale "Transliteration hidden (Press T)" text if present
+        document.querySelectorAll('#workspace div, #workspace p, #workspace span').forEach(el => {
+          if (el.children.length === 0 && /Transliteration hidden/i.test(el.textContent || '')) {
+            el.textContent = '';
+          }
+        });
+
+        // Keep active tab highlighted
+        const activeTabId = `tab-${state.activeTab || 'vocab'}`;
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          const on = btn.id === activeTabId;
+          btn.classList.toggle('bg-royal', on);
+          btn.classList.toggle('text-white', on);
+          btn.classList.toggle('shadow-sm', on);
+          btn.classList.toggle('text-slate-600', !on);
+          btn.classList.toggle('dark:text-slate-300', !on);
+        });
+      };
+
+      // Wrap key render functions so state.langId & state.level are always reflected immediately
+      ['renderAll', 'renderWorkspace', 'renderVocabTab', 'renderVocabResultsOnly', 'renderCefrStrip', 'renderHeaderControls'].forEach(fnName => {
+        if (typeof window[fnName] === 'function') {
+          const orig = window[fnName];
+          window[fnName] = function(...args) {
+            const res = orig.apply(this, args);
+            window.syncLanguageAndChrome();
+            return res;
+          };
+        }
+      });
+
+      // Also sync whenever the language dropdown button is clicked
+      const langBtn = document.getElementById('langSwitcherBtn') || document.getElementById('btnLangMenu');
+      if (langBtn) {
+        langBtn.addEventListener('click', () => setTimeout(populateLanguageDropdownList, 20));
+      }
+
+      window.syncLanguageAndChrome();
+    })();
+
 </script>
 </body>
 </html>
