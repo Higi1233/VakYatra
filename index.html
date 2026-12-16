@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VakYatra (वाक्यात्रा) — The Journey of Indian Languages</title>
+  <title>VakYatra (वाक्यात्रा) — 9 South Asian Languages · A1 to Classical C2</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233730A3%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%234338CA%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2244%22%20text-anchor%3D%22middle%22%20font-size%3D%2234%22%20font-weight%3D%22700%22%20fill%3D%22%23FCD34D%22%20font-family%3D%22Georgia%2Cserif%22%3E%E0%A4%B5%E0%A4%BE%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="Learn Hindi, Tamil, Telugu, Kannada, Malayalam, Sanskrit, Bengali, and Marathi from A1 to C2 with spaced-repetition flashcards, complete script guides, grammar, and classical poets." />
+  <meta name="description" content="The first free, mastery-enforced platform taking 9 South Asian languages (Hindi, Tamil, Telugu, Kannada, Malayalam, Sanskrit, Bengali, Marathi & Urdu) from your first letter to C2 classical literature — with spaced repetition, compulsory retention exams, milestone reading comprehension, progressive grammar & VakGuru AI." />
   <meta name="theme-color" content="#3730A3" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://vakyatra.pages.dev/" />
-  <meta property="og:title" content="VakYatra — Learn Indian Languages A1 to C2" />
-  <meta property="og:description" content="Free spaced-repetition flashcards, complete scripts, grammar breakdowns, and C2 classical poet readers across 8 Indian languages." />
+  <meta property="og:title" content="VakYatra (वाक्यात्रा) — 9 South Asian Languages · A1 to Classical C2" />
+  <meta property="og:description" content="The first free, mastery-enforced platform taking 9 South Asian languages (Hindi, Tamil, Telugu, Kannada, Malayalam, Sanskrit, Bengali, Marathi & Urdu) from your first letter to C2 classical literature — with spaced repetition, compulsory retention exams, milestone reading comprehension, progressive grammar & VakGuru AI." />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="VakYatra — Learn Indian Languages A1 to C2" />
   <meta name="twitter:description" content="Spaced-repetition flashcards, scripts, grammar, and classical poetry from A1 to C2 across 8 Indian languages." />
@@ -185,6 +185,65 @@
       border-color: rgba(199, 210, 254, 0.55) !important;
       box-shadow: 0 0 0 1px rgba(165, 180, 252, 0.4), 0 2px 10px rgba(99, 102, 241, 0.45) !important;
     }
+
+    /* Milestone RC Interactive Underlined New-Word Glossing */
+    .rc-new-word {
+      position: relative;
+      display: inline;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-decoration-color: #D97706;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 5px;
+      background-color: rgba(245, 158, 11, 0.16);
+      border-radius: 5px;
+      padding: 0 3px;
+      cursor: help;
+      transition: background-color 0.15s ease;
+    }
+    html.dark .rc-new-word {
+      background-color: rgba(251, 191, 36, 0.20);
+      text-decoration-color: #FBBF24;
+    }
+    .rc-new-word:hover, .rc-new-word:focus, .rc-new-word.rc-tip-open {
+      background-color: rgba(245, 158, 11, 0.34);
+      outline: none;
+    }
+    .rc-tip {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      z-index: 60;
+      min-width: 170px;
+      max-width: 260px;
+      width: max-content;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.45);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-style: normal;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: left;
+      direction: ltr;
+      white-space: normal;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .rc-new-word:hover .rc-tip,
+    .rc-new-word:focus .rc-tip,
+    .rc-new-word.rc-tip-open .rc-tip {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
   <!-- Supabase JS v2 SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -204,7 +263,7 @@
             <span id="brandName" class="font-serif text-xl sm:text-2xl tracking-tight text-slate-900 dark:text-white leading-none">VakYatra</span>
             <span id="brandNative" class="hidden md:inline script-hi text-xs font-semibold text-saffron dark:text-amber-400">वाक्यात्रा</span>
           </div>
-          <span id="brandTagline" class="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight">The Journey of Indian Languages</span>
+          <span id="brandTagline" class="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight">First Letter to Classical Mastery</span>
         </div>
       </div>
 
@@ -628,7 +687,7 @@
             <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-royal to-indigo-700 text-amber-300 flex items-center justify-center font-serif font-bold text-lg shadow-sm shrink-0">वा</div>
             <div>
               <div class="text-xs font-extrabold uppercase tracking-wider text-royal dark:text-amber-400" id="obStepLabel">Welcome to VakYatra · Step 1 of 3</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400">Personalize your study path in 15 seconds</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">From first letter to classical mastery — personalized in 15 seconds</div>
             </div>
           </div>
           <button type="button" onclick="closeOnboardingModal(true)" class="px-2.5 py-1 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition">Skip</button>
@@ -7828,7 +7887,7 @@
                 <div class="space-y-1">
                   <div class="text-xs font-extrabold uppercase tracking-wider text-saffron dark:text-amber-400">Anti-Procrastination Gate</div>
                   <h3 class="font-serif text-2xl sm:text-3xl text-slate-900 dark:text-white">${gate.studiedCount} Cards Studied — Checkpoint Time!</h3>
-                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300 max-w-md mx-auto">Pass the 30-question, 4-heart exam (25 MCQ · 3 Match boards · 2-Blank & 3-Blank GRE Completion) on your last ${gate.studiedCount} ${escapeHTML(langObj.name)} ${state.level} cards. Lose all 4 hearts and you must restudy this set.</p>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300 max-w-md mx-auto">Pass the 30-question, 4-heart exam (25 MCQ · 3 Match boards · 2-Blank & 3-Blank Text Completion) on your last ${gate.studiedCount} ${escapeHTML(langObj.name)} ${state.level} cards. Lose all 4 hearts and you must restudy this set.</p>
                 </div>
                 <div class="flex flex-wrap justify-center gap-2.5 pt-1">
                   <button type="button" onclick="startRetentionCheckpoint()" class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">Start 30-Question Checkpoint →</button>
@@ -8883,7 +8942,7 @@
           }
         }
 
-        // 3) Q29 (2-Blank GRE TC) & Q30 (3-Blank GRE TC)
+        // 3) Q29 (2-Blank Text TC) & Q30 (3-Blank Text TC)
         // Prioritize cards with verified examples and lower ease / harder recall from the 25-card set
         const grePool = [...core25].sort((a, b) => {
           const exScore = (b.example && b.example.includes(b.word) ? 1 : 0) - (a.example && a.example.includes(a.word) ? 1 : 0);
@@ -9159,34 +9218,77 @@
         return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 mx-0.5 rounded-lg bg-white dark:bg-slate-800 border-b-2 border-dashed border-royal dark:border-amber-400 text-royal dark:text-amber-300 text-xs font-extrabold tracking-wide align-baseline">${b.label} ________</span>`;
       }
 
-      function renderGREPassageSegment(b, bIdx, framePrefix) {
-        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
-        const blankPill = renderInlineGREBlank(b, bIdx);
+      function ensureEndPunct(s) {
+        const t = String(s || '').trim();
+        if (!t) return '';
+        return /[.!?।\u06D4]$/.test(t) ? t : (t + '.');
+      }
 
-        if (b.scriptSplit) {
-          let sentenceHTML = '';
-          if (mode === 'translit' && b.romanSplit) {
-            sentenceHTML = `<div class="font-sans text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(b.romanSplit.before)}${blankPill}${escapeHTML(b.romanSplit.after)}</div>`;
+      function renderCohesiveCompletionParagraph(q) {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const allNative = q.blanks.every(b => b.scriptSplit);
+        const allRoman = q.blanks.every(b => b.romanSplit);
+
+        // Case 1: All blanks have verified native sentences -> weave into ONE continuous flowing paragraph
+        if (allNative) {
+          const nativePara = q.blanks.map((b, i) => {
+            const afterTxt = ensureEndPunct(b.scriptSplit.after);
+            return `${escapeHTML(b.scriptSplit.before)}${renderInlineGREBlank(b, i)}${escapeHTML(afterTxt)}`;
+          }).join(' ');
+
+          const romanPara = allRoman ? q.blanks.map((b, i) => {
+            const afterTxt = ensureEndPunct(b.romanSplit.after);
+            return `${escapeHTML(b.romanSplit.before)}${mode === 'translit' ? renderInlineGREBlank(b, i) : `<span class="font-extrabold underline">${b.label}</span>`}${escapeHTML(afterTxt)}`;
+          }).join(' ') : '';
+
+          const enPara = q.blanks
+            .map(b => ensureEndPunct(b.exampleMeaning || b.shortM))
+            .filter(Boolean)
+            .join(' ');
+
+          let mainHTML = '';
+          if (mode === 'translit' && romanPara) {
+            mainHTML = `<p class="font-sans text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-loose">${romanPara}</p>`;
           } else if (mode === 'script') {
-            sentenceHTML = `<div class="script-${cp.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(b.scriptSplit.before)}${blankPill}${escapeHTML(b.scriptSplit.after)}</div>`;
+            mainHTML = `<p class="script-${cp.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${nativePara}</p>`;
           } else {
-            sentenceHTML = `<div class="script-${cp.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHTML(b.scriptSplit.before)}${blankPill}${escapeHTML(b.scriptSplit.after)}</div>`
-              + (b.romanSplit ? `<div class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 mt-0.5">${escapeHTML(b.romanSplit.before)}<span class="font-extrabold underline">${b.label}</span>${escapeHTML(b.romanSplit.after)}</div>` : '');
+            mainHTML = `<p class="script-${cp.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${nativePara}</p>`
+              + (romanPara ? `<p class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 leading-relaxed mt-2">${romanPara}</p>` : '');
           }
-          return `
-            <div class="space-y-1">
-              ${sentenceHTML}
-              ${b.exampleMeaning ? `<div class="text-xs text-slate-500 dark:text-slate-400 italic">"${escapeHTML(b.exampleMeaning)}"</div>` : ''}
-            </div>`;
+          return mainHTML + (enPara ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 italic leading-relaxed mt-2.5 pt-2.5 border-t border-editorialBorder/60 dark:border-slate-800">${escapeHTML(enPara)}</p>` : '');
         }
 
-        // GRE-style analytical contextual clue when no native example sentence is attached
-        return `
-          <div class="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed">
-            ${escapeHTML(framePrefix)} <strong class="text-slate-950 dark:text-white">"${escapeHTML(b.shortM)}"</strong>
-            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b.pos)}${b.topic ? ' · ' + escapeHTML(b.topic) : ''})</span>,
-            the precise ${escapeHTML(cp.questions[cp.idx].langName)} choice is ${blankPill}.
-          </div>`;
+        // Case 2: Single cohesive narrative paragraph uniting all 2 or 3 blanks logically
+        const b0 = q.blanks[0], b1 = q.blanks[1], b2 = q.blanks[2];
+        const p0 = renderInlineGREBlank(b0, 0);
+        const p1 = renderInlineGREBlank(b1, 1);
+        const langN = escapeHTML(q.langName || '');
+
+        if (q.numBlanks === 2) {
+          return `<p class="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-loose">
+            During a thoughtful ${langN} conversation, the speaker first frames the notion of
+            <strong class="text-slate-950 dark:text-white">"${escapeHTML(b0.shortM)}"</strong>
+            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b0.pos)})</span>
+            by choosing ${p0}; yet as the dialogue turns toward
+            <strong class="text-slate-950 dark:text-white">"${escapeHTML(b1.shortM)}"</strong>
+            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b1.pos)})</span>,
+            only ${p1} preserves the exact nuance of the thought.
+          </p>`;
+        }
+
+        const p2 = renderInlineGREBlank(b2, 2);
+        return `<p class="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-loose">
+          In a nuanced ${langN} passage, the narrator opens by expressing
+          <strong class="text-slate-950 dark:text-white">"${escapeHTML(b0.shortM)}"</strong>
+          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b0.pos)})</span>
+          through ${p0}. Rather than stopping there, the argument pivots to highlight
+          <strong class="text-slate-950 dark:text-white">"${escapeHTML(b1.shortM)}"</strong>
+          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b1.pos)})</span>
+          with ${p1}, before resolving the entire idea around
+          <strong class="text-slate-950 dark:text-white">"${escapeHTML(b2.shortM)}"</strong>
+          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b2.pos)})</span>
+          by closing with ${p2}.
+        </p>`;
       }
 
       function renderCheckpointScreen(container) {
@@ -9240,11 +9342,11 @@
                   <div class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">${cp.matchPassed}/3</div>
                 </div>
                 <div class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
-                  <div class="text-[10px] font-bold uppercase text-slate-400">2-Blank GRE</div>
+                  <div class="text-[10px] font-bold uppercase text-slate-400">2-Blank Text</div>
                   <div class="text-base font-extrabold ${cp.gre2Correct ? 'text-emerald-600' : 'text-rose-500'}">${cp.gre2Correct ? 'PASS' : 'MISS'}</div>
                 </div>
                 <div class="p-2.5 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
-                  <div class="text-[10px] font-bold uppercase text-slate-400">3-Blank GRE</div>
+                  <div class="text-[10px] font-bold uppercase text-slate-400">3-Blank Text</div>
                   <div class="text-base font-extrabold ${cp.gre3Correct ? 'text-emerald-600' : 'text-rose-500'}">${cp.gre3Correct ? 'PASS' : 'MISS'}</div>
                 </div>
               </div>
@@ -9269,7 +9371,7 @@
           return;
         }
 
-        // 3. ACTIVE QUESTION SCREEN (Q1-Q25 MCQ | Q26-Q28 Match 5 | Q29 2-Blank GRE | Q30 3-Blank GRE)
+        // 3. ACTIVE QUESTION SCREEN (Q1-Q25 MCQ | Q26-Q28 Match 5 | Q29 2-Blank Text | Q30 3-Blank Text)
         const q = cp.questions[cp.idx];
         const total = cp.questions.length;
         const pct = Math.min(100, Math.round(((cp.idx + (cp.answered ? 1 : 0)) / total) * 100));
@@ -9278,8 +9380,8 @@
           : cp.idx < 28
             ? `Part 2 · 5-Card Match (${cp.idx - 24}/3)`
             : cp.idx === 28
-              ? 'Part 3 · GRE 2-Blank TC'
-              : 'Part 4 · GRE 3-Blank Final';
+              ? 'Part 3 · 2-Blank Passage'
+              : 'Part 4 · 3-Blank Passage';
 
         const heartsBar = `<div class="flex items-center gap-0.5 text-sm shrink-0" title="${cp.hearts} of 4 hearts left (0 hearts resets set)">${'❤️'.repeat(cp.hearts)}${'<span class="opacity-25">🖤</span>'.repeat(cp.maxHearts - cp.hearts)}</div>`;
 
@@ -9429,7 +9531,7 @@
                   <div class="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300">${escapeHTML(q.explain)}</div>
                 </div>
                 <button type="button" onclick="nextCheckpointQuestion()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white shrink-0 bg-emerald-600 hover:bg-emerald-500 border-emerald-800">
-                  ${cp.idx === 27 ? 'Enter GRE Text Completion →' : 'Next Match Board →'}
+                  ${cp.idx === 27 ? 'Enter Text Completion →' : 'Next Match Board →'}
                 </button>
               </div>`;
           }
@@ -9447,7 +9549,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-700 pb-3">
                 <div>
                   <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-royal dark:text-indigo-200">
-                    GRE Verbal Format · ${q.numBlanks}-Blank Text Completion
+                    ${q.numBlanks}-Blank Text Completion
                   </span>
                   <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white mt-1">
                     Select one entry for each blank from the corresponding column
@@ -9456,9 +9558,9 @@
                 <span class="text-[11px] font-bold text-slate-400">All-or-nothing · No partial credit</span>
               </div>
 
-              <!-- GRE Passage Box with Live Inline Blanks -->
-              <div class="rounded-2xl bg-ivory/90 dark:bg-slate-900/90 border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-5 space-y-3.5">
-                ${q.blanks.map((b, bIdx) => renderGREPassageSegment(b, bIdx, q.frames[bIdx])).join('<div class="border-t border-editorialBorder/60 dark:border-slate-800"></div>')}
+              <!-- Cohesive Single-Paragraph Passage Box with Live Inline Blanks -->
+              <div class="rounded-2xl bg-ivory/90 dark:bg-slate-900/90 border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-6">
+                ${renderCohesiveCompletionParagraph(q)}
               </div>
 
               <!-- GRE Side-by-Side Choice Columns (2x3 or 3x3) -->
@@ -9530,7 +9632,7 @@
                   </div>
                 </div>
                 <button type="button" onclick="nextCheckpointQuestion()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white shrink-0 ${allCorrect ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-rose-600 hover:bg-rose-500 border-rose-800'}">
-                  ${cp.idx + 1 === total ? 'Finish Checkpoint →' : 'Final 3-Blank GRE →'}
+                  ${cp.idx + 1 === total ? 'Finish Checkpoint →' : 'Final 3-Blank Text →'}
                 </button>
               </div>`;
           }
@@ -10750,7 +10852,7 @@
               }).join('')}
             </div>`;
           footer.innerHTML = `
-            <span class="text-xs text-slate-400 font-semibold">9 South Asian languages · Free forever</span>
+            <span class="text-xs text-slate-400 font-semibold">A1 to Classical C2 · 9 Languages · Zero Paywalls</span>
             <button type="button" onclick="obNextStep()" class="duo-btn px-6 py-2.5 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-xs sm:text-sm font-extrabold">Continue →</button>`;
         } else if (ob.step === 2) {
           const selCount = ob.purposes.length;
@@ -11081,10 +11183,18 @@
       };
 
       function triggerCompulsoryCheckpointNow() {
+        if (typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level)) {
+          if (typeof window.launchPendingMilestoneRCNow === 'function') window.launchPendingMilestoneRCNow();
+          return;
+        }
         if (_autoLaunchScheduled) return;
         _autoLaunchScheduled = true;
         setTimeout(() => {
           _autoLaunchScheduled = false;
+          if (typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level)) {
+            if (typeof window.launchPendingMilestoneRCNow === 'function') window.launchPendingMilestoneRCNow();
+            return;
+          }
           const b = ensureBucket(state.langId, state.level);
           if (b.studiedIds.length >= getTargetCount() && !b.recoveryQueue.length && !hasDueNextDayErrors(state.langId)) {
             if (typeof startRetentionCheckpoint === 'function') {
@@ -11244,7 +11354,7 @@
         const _prevRenderQuiz = window.renderQuizTab;
         window.renderQuizTab = function(container) {
           const b = ensureBucket(state.langId, state.level);
-          const cpDue = b.studiedIds.length >= getTargetCount() && !b.recoveryQueue.length && !hasDueNextDayErrors(state.langId);
+          const cpDue = b.studiedIds.length >= getTargetCount() && !b.recoveryQueue.length && !hasDueNextDayErrors(state.langId) && !(typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level));
           const out = _prevRenderQuiz(container);
           // Deduplicate any banners if recursively triggered
           if (container) {
@@ -11302,7 +11412,13 @@
                       window.advanceToNextNewCard();
                       if (b.studiedIds.length >= tgt) {
                         if (typeof playSfx === 'function') playSfx('gate');
-                        showToast(`Recovery cleared & ${tgt}/${tgt} reached! Starting 30Q Checkpoint...`, '🛡️');
+                        const rcTakesOver = typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level);
+                        showToast(
+                          rcTakesOver
+                            ? 'Milestone reached! Launching Compulsory RC Exam (30Q skipped).'
+                            : `Recovery cleared & ${tgt}/${tgt} reached! Starting 30Q Checkpoint...`,
+                          rcTakesOver ? '📜' : '🛡️'
+                        );
                         triggerCompulsoryCheckpointNow();
                         return;
                       } else {
@@ -11341,7 +11457,13 @@
                 saveRet(false);
                 if (b.studiedIds.length >= target) {
                   if (typeof playSfx === 'function') playSfx('gate');
-                  showToast(`${target} Good/Easy cards done! Launching Compulsory 30Q Exam...`, '🛡️');
+                  const rcTakesOver = typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level);
+                  showToast(
+                    rcTakesOver
+                      ? 'CEFR Milestone reached! Launching Compulsory RC Exam (30Q skipped).'
+                      : `${target} Good/Easy cards done! Launching Compulsory 30Q Exam...`,
+                    rcTakesOver ? '📜' : '🛡️'
+                  );
                   triggerCompulsoryCheckpointNow();
                   return out;
                 }
@@ -11929,6 +12051,827 @@
           return out;
         };
       }
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_RC_PARAGRAPH_BRAND_V1
+    // =========================================================================
+    (() => {
+      const RETENTION_KEY = 'vakyatra_retention_v1';
+      const MILESTONES = [25, 50, 75, 100];
+      const RC_PASS_MIN = 4; // 4 of 5 comprehension questions required to pass
+      let _rcAutoLaunchPending = false;
+
+      // Built-in 9-language high-frequency function-word glossary (ensures hover glosses are always crisp)
+      const FUNC_GLOSS = {
+        hi: { 'मैं':'I','हम':'we','तुम':'you','आप':'you (formal)','वह':'he/she/that','यह':'this','वे':'they','ये':'these','में':'in','पर':'on','से':'from/with','को':'to (obj.)','का':'of (m.)','की':'of (f.)','के':'of (obl./pl.)','ने':'ergative subject marker','है':'is','हैं':'are','हूँ':'am','था':'was (m.)','थी':'was (f.)','थे':'were','और':'and','या':'or','लेकिन':'but','परंतु':'but','कि':'that','तो':'then/so','भी':'also/even','ही':'only/indeed','नहीं':'not','ना':'not/no','एक':'one/a','बहुत':'very/much','सब':'all','कुछ':'some','अब':'now','आज':'today','कल':'tomorrow/yesterday','मेरा':'my (m.)','मेरी':'my (f.)','मेरे':'my (pl.)','अपना':'one’s own','लिए':'for','साथ':'with','बाद':'after','पहले':'before' },
+        ur: { 'میں':'I / in','ہم':'we','تم':'you','آپ':'you (polite)','وہ':'he/she/that','یہ':'this','پر':'on/at','سے':'from/with','کو':'to (obj.)','کا':'of (m.)','کی':'of (f.)','کے':'of (pl./obl.)','نے':'ergative subject marker','ہے':'is','ہیں':'are','ہوں':'am','تھا':'was (m.)','تھی':'was (f.)','تھے':'were','اور':'and','یا':'or','لیکن':'but','مگر':'but','کہ':'that','تو':'then/so','بھی':'also','ہی':'only/emphatic','نہیں':'not','نہ':'not','ایک':'one/a','بہت':'very/much','سب':'all','کچھ':'some','آج':'today','کل':'tomorrow/yesterday','میرا':'my (m.)','میری':'my (f.)','میرے':'my (pl.)','لیے':'for','ساتھ':'with','اس':'this/that (obl.)' },
+        ta: { 'நான்':'I','நாம்':'we (incl.)','நாங்கள்':'we (excl.)','நீ':'you','நீங்கள்':'you (polite)','அவன்':'he','அவள்':'she','அவர்':'he/she (polite)','அது':'it/that','இது':'this','ஒரு':'one/a','மற்றும்':'and','ஆனால்':'but','அல்லது':'or','இல்லை':'no/not','ஆம்':'yes','மிகவும்':'very','எல்லா':'all','இன்று':'today','நாளை':'tomorrow','நேற்று':'yesterday','என்':'my','உன்':'your','அந்த':'that','இந்த':'this','உடன்':'with','இல்':'in','என்று':'that (quotative)' },
+        te: { 'నేను':'I','మనం':'we (incl.)','మేము':'we (excl.)','నువ్వు':'you','మీరు':'you (polite)','అతను':'he','ఆమె':'she','అది':'it/that','ఇది':'this','ఒక':'one/a','మరియు':'and','కానీ':'but','లేదా':'or','లేదు':'no/not','కాదు':'is not','చాలా':'very','అన్ని':'all','ఈరోజు':'today','రేపు':'tomorrow','నిన్న':'yesterday','నా':'my','నీ':'your','ఆ':'that','ఈ':'this','కోసం':'for','తో':'with','లో':'in','అని':'that (quotative)' },
+        kn: { 'ನಾನು':'I','ನಾವು':'we','ನೀನು':'you','ನೀವು':'you (polite)','ಅವನು':'he','ಅವಳು':'she','ಅವರು':'they / polite he/she','ಅದು':'it/that','ಇದು':'this','ಒಂದು':'one/a','ಮತ್ತು':'and','ಆದರೆ':'but','ಅಥವಾ':'or','ಇಲ್ಲ':'no/not','ಅಲ್ಲ':'is not','ತುಂಬಾ':'very','ಎಲ್ಲಾ':'all','ಇಂದು':'today','ನಾಳೆ':'tomorrow','ನಿನ್ನೆ':'yesterday','ನನ್ನ':'my','ನಿಮ್ಮ':'your','ಆ':'that','ಈ':'this','ಎಂದು':'that (quotative)' },
+        ml: { 'ഞാൻ':'I','നമ്മൾ':'we (incl.)','ഞങ്ങൾ':'we (excl.)','നീ':'you','നിങ്ങൾ':'you (polite)','അവൻ':'he','അവൾ':'she','അവർ':'they','അത്':'it/that','ഇത്':'this','ഒരു':'one/a','പക്ഷേ':'but','അല്ലെങ്കിൽ':'or','ഇല്ല':'no/not','അല്ല':'is not','വളരെ':'very','എല്ലാ':'all','ഇന്ന്':'today','നാളെ':'tomorrow','ഇന്നലെ':'yesterday','എന്റെ':'my','ആ':'that','ഈ':'this','ആണ്':'is','ഉണ്ട്':'exists/has','എന്ന്':'that (quotative)' },
+        sa: { 'अहम्':'I','अहं':'I','वयम्':'we','त्वम्':'you','सः':'he','सा':'she','तत्':'that','एतत्':'this','च':'and','वा':'or','किन्तु':'but','तु':'but/however','अपि':'also/even','न':'not','एव':'only/indeed','इति':'thus (quotative)','अस्ति':'is','सन्ति':'are','भवति':'becomes/is','एकः':'one','सर्वम्':'all','अद्य':'today','सह':'with','मम':'my','तव':'your' },
+        bn: { 'আমি':'I','আমরা':'we','তুমি':'you','আপনি':'you (formal)','সে':'he/she','তিনি':'he/she (polite)','এটা':'this','ওটা':'that','একটি':'one/a','একটা':'one/a','এবং':'and','আর':'and','কিন্তু':'but','বা':'or','না':'not','নেই':'there is no','খুব':'very','সব':'all','আজ':'today','কাল':'tomorrow/yesterday','আমার':'my','তোমার':'your','তাঁর':'his/her','আছে':'exists/has','ছিল':'was','হয়':'is/happens','থেকে':'from','জন্য':'for','সাথে':'with' },
+        mr: { 'मी':'I','आम्ही':'we (excl.)','आपण':'we (incl.) / polite you','तू':'you','तुम्ही':'you (polite)','तो':'he','ती':'she','ते':'it/they','हा':'this (m.)','ही':'this (f.)','हे':'this (n.)','एक':'one/a','आणि':'and','पण':'but','किंवा':'or','नाही':'not','आहे':'is','आहेत':'are','होता':'was (m.)','होती':'was (f.)','होते':'were','खूप':'very','सर्व':'all','आज':'today','उद्या':'tomorrow','काल':'yesterday','माझा':'my (m.)','माझी':'my (f.)','माझे':'my (n.)','साठी':'for','बरोबर':'with','मध्ये':'in','वर':'on' }
+      };
+
+      function ensureRCMilestoneStore() {
+        if (!state.retentionState || typeof state.retentionState !== 'object') {
+          state.retentionState = { checkpoints: {}, errorLog: {}, rcMilestones: {} };
+        }
+        if (!state.retentionState.rcMilestones || typeof state.retentionState.rcMilestones !== 'object') {
+          state.retentionState.rcMilestones = {};
+        }
+        return state.retentionState.rcMilestones;
+      }
+
+      function saveRCState(syncCloud = true) {
+        try {
+          localStorage.setItem(RETENTION_KEY, JSON.stringify(state.retentionState));
+        } catch {}
+        if (syncCloud && typeof saveMeta === 'function') saveMeta();
+      }
+
+      // Preserve rcMilestones during Supabase cloud merge
+      if (typeof window.mergeRetentionState === 'function') {
+        const _prevMergeRC = window.mergeRetentionState;
+        window.mergeRetentionState = function(incoming) {
+          _prevMergeRC(incoming);
+          if (incoming && incoming.rcMilestones && typeof incoming.rcMilestones === 'object') {
+            const store = ensureRCMilestoneStore();
+            for (const [k, arr] of Object.entries(incoming.rcMilestones)) {
+              if (!Array.isArray(arr)) continue;
+              const merged = [...new Set([...(Array.isArray(store[k]) ? store[k] : []), ...arr.map(Number).filter(n => MILESTONES.includes(n))])];
+              store[k] = merged.sort((a, b) => a - b);
+            }
+            saveRCState(false);
+          }
+        };
+      }
+
+      function getPassedMilestones(langId = state.langId, level = state.level) {
+        const store = ensureRCMilestoneStore();
+        const key = `${langId}-${level}`;
+        if (!Array.isArray(store[key])) store[key] = [];
+        return store[key];
+      }
+
+      function getLearnedDeckItems(langId = state.langId, level = state.level) {
+        const deck = (typeof getActiveVocabDeck === 'function') ? getActiveVocabDeck() : null;
+        if (!deck || !Array.isArray(deck.items)) return { deck: null, total: 0, learned: [], isExternal: false };
+        const isExternal = deck.source === 'external' && deck.items.length >= 20;
+        const learned = deck.items.filter(it => {
+          const rec = srsStore && srsStore[it.id];
+          return Array.isArray(rec) && ((Number(rec[2]) || 0) >= 1 || (Number(rec[1]) || 0) >= 1);
+        });
+        return { deck, total: deck.items.length, learned, isExternal };
+      }
+
+      function getMilestoneThresholds(total) {
+        return {
+          25: Math.max(5, Math.ceil(total * 0.25)),
+          50: Math.max(10, Math.ceil(total * 0.50)),
+          75: Math.max(15, Math.ceil(total * 0.75)),
+          100: Math.max(20, total)
+        };
+      }
+
+      function getPendingMilestoneRC(langId = state.langId, level = state.level) {
+        const { total, learned, isExternal } = getLearnedDeckItems(langId, level);
+        if (!isExternal || total < 20) return null;
+        const thresholds = getMilestoneThresholds(total);
+        const passed = getPassedMilestones(langId, level);
+        for (const pct of MILESTONES) {
+          if (learned.length >= thresholds[pct] && !passed.includes(pct)) {
+            return { pct, learnedCount: learned.length, total, threshold: thresholds[pct], learnedItems: learned };
+          }
+        }
+        return null;
+      }
+
+      function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function hasDueErrorsNow(langId = state.langId) {
+        const log = (state.retentionState && state.retentionState.errorLog) || {};
+        const today = getTodayStr();
+        return Object.values(log).some(e => e && e.lang === langId && !e.resolved && e.nextDueDate && e.nextDueDate <= today);
+      }
+
+      function isRecoveryOrCheckpointActiveNow(langId = state.langId, level = state.level) {
+        const key = `${langId}-${level}`;
+        const b = state.retentionState && state.retentionState.checkpoints && state.retentionState.checkpoints[key];
+        if (!b) return false;
+        // Only active 2x Recovery blocks RC; a coinciding 25-card 30Q Checkpoint is SKIPPED in favor of RC!
+        if (Array.isArray(b.recoveryQueue) && b.recoveryQueue.length > 0) return true;
+        return false;
+      }
+
+      // VAKYATRA_RC_REPLACES_30Q_V1: Global helpers so 30Q triggers yield cleanly to Milestone RC
+      window.hasPendingMilestoneRC = function(langId = state.langId, level = state.level) {
+        if (hasDueErrorsNow(langId) || isRecoveryOrCheckpointActiveNow(langId, level)) return false;
+        return Boolean(getPendingMilestoneRC(langId, level));
+      };
+
+      window.launchPendingMilestoneRCNow = function() {
+        return maybeAutoLaunchMilestoneRC();
+      };
+
+      // -----------------------------------------------------------------------
+      // TOKENIZER + HOVER/TAP GLOSS RESOLVER FOR NEW/UNLEARNED WORDS
+      // -----------------------------------------------------------------------
+      function normWord(w) {
+        return String(w || '').replace(/[\u093C\u064B-\u065F\u0670]/g, '').trim().toLowerCase();
+      }
+
+      function shortGloss(m) {
+        const c = String(m || '').split(';')[0].trim();
+        return c.length > 56 ? c.slice(0, 54).trim() + '…' : c;
+      }
+
+      function buildLanguageLexicon(langId, deckItems, learnedItems) {
+        const learnedNorm = new Set();
+        const learnedRomanNorm = new Set();
+        const learnedStems = [];
+
+        const addLearned = (it) => {
+          if (!it) return;
+          const nw = normWord(it.word);
+          if (nw) {
+            learnedNorm.add(nw);
+            if (nw.length >= 4) learnedStems.push(nw.slice(0, Math.max(3, nw.length - 1)));
+          }
+          if (it.roman) {
+            String(it.roman).toLowerCase().split(/[\s,;/()]+/).forEach(tok => {
+              if (tok.length >= 2) learnedRomanNorm.add(tok);
+            });
+          }
+        };
+
+        learnedItems.forEach(addLearned);
+        // Also count words learned in any other cached level of the same language
+        if (typeof DECK_CACHE !== 'undefined' && DECK_CACHE && typeof DECK_CACHE.forEach === 'function') {
+          DECK_CACHE.forEach((val, key) => {
+            if (key.startsWith(`${langId}-`) && key.endsWith('-vocab') && val && Array.isArray(val.items)) {
+              val.items.forEach(it => {
+                const rec = srsStore && srsStore[it.id];
+                if (Array.isArray(rec) && ((Number(rec[2]) || 0) >= 1 || (Number(rec[1]) || 0) >= 1)) addLearned(it);
+              });
+            }
+          });
+        }
+
+        const dictByWord = new Map();
+        const dictByRoman = new Map();
+        const dictList = [];
+        const addDict = (it) => {
+          if (!it || !it.word) return;
+          const nw = normWord(it.word);
+          if (nw && !dictByWord.has(nw)) {
+            dictByWord.set(nw, it);
+            dictList.push({ nw, it });
+          }
+          if (it.roman) {
+            const nr = String(it.roman).trim().toLowerCase();
+            if (nr && !dictByRoman.has(nr)) dictByRoman.set(nr, it);
+          }
+        };
+        (deckItems || []).forEach(addDict);
+        if (typeof DECK_CACHE !== 'undefined' && DECK_CACHE && typeof DECK_CACHE.forEach === 'function') {
+          DECK_CACHE.forEach((val, key) => {
+            if (key.startsWith(`${langId}-`) && key.endsWith('-vocab') && val && Array.isArray(val.items)) {
+              val.items.forEach(addDict);
+            }
+          });
+        }
+
+        return { learnedNorm, learnedRomanNorm, learnedStems, dictByWord, dictByRoman, dictList, funcMap: FUNC_GLOSS[langId] || {} };
+      }
+
+      function lookupTokenGloss(rawTok, isRomanMode, sentenceMeaning, lex) {
+        const clean = normWord(rawTok);
+        if (!clean || clean.length < 2) return null;
+
+        if (isRomanMode) {
+          if (lex.learnedRomanNorm.has(clean)) return { learned: true };
+          const hit = lex.dictByRoman.get(clean);
+          if (hit) return { learned: false, title: hit.roman || rawTok, sub: hit.word, meaning: shortGloss(hit.meaning) };
+          return {
+            learned: false,
+            title: rawTok,
+            sub: '',
+            meaning: sentenceMeaning ? `Contextual word in: "${shortGloss(sentenceMeaning)}"` : 'Supporting passage word'
+          };
+        }
+
+        // Native script token check
+        if (lex.learnedNorm.has(clean)) return { learned: true };
+        if (clean.length >= 4 && lex.learnedStems.some(st => clean.startsWith(st) && clean.length <= st.length + 3)) {
+          return { learned: true };
+        }
+
+        // 1. Exact deck dictionary match
+        const exact = lex.dictByWord.get(clean);
+        if (exact) {
+          return { learned: false, title: exact.word, sub: exact.roman || '', meaning: shortGloss(exact.meaning) };
+        }
+        // 2. Function word dictionary match
+        if (lex.funcMap[rawTok] || lex.funcMap[clean]) {
+          return { learned: false, title: rawTok, sub: '', meaning: lex.funcMap[rawTok] || lex.funcMap[clean] };
+        }
+        // 3. Stem match against deck dictionary (handles inflected forms like लड़कों -> लड़का)
+        if (clean.length >= 4) {
+          const pref = clean.slice(0, clean.length - 1);
+          const stemHit = lex.dictList.find(d => d.nw.length >= 3 && (clean.startsWith(d.nw) || (pref.length >= 3 && d.nw.startsWith(pref))));
+          if (stemHit) {
+            return { learned: false, title: rawTok, sub: stemHit.it.roman || '', meaning: `${shortGloss(stemHit.it.meaning)} (inflected)` };
+          }
+        }
+        // 4. Contextual sentence fallback (never leaves a blank tooltip)
+        return {
+          learned: false,
+          title: rawTok,
+          sub: '',
+          meaning: sentenceMeaning ? `In context: "${shortGloss(sentenceMeaning)}"` : 'New contextual word'
+        };
+      }
+
+      function annotateSentenceHTML(sentenceText, isRomanMode, sentenceMeaning, lex) {
+        if (!sentenceText) return '';
+        // Split preserving whitespace & punctuation cleanly across all Indic, Urdu & Latin scripts
+        const parts = String(sentenceText).split(/([\s,.;:!?()"'«»—–\-\u0964\u0965\u060C\u061B\u061F\u06D4]+)/);
+        return parts.map(part => {
+          if (!part || /^[\s,.;:!?()"'«»—–\-\u0964\u0965\u060C\u061B\u061F\u06D40-9]+$/.test(part)) {
+            return escapeHTML(part);
+          }
+          const info = lookupTokenGloss(part, isRomanMode, sentenceMeaning, lex);
+          if (!info || info.learned) return escapeHTML(part);
+
+          const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+          const showSub = mode !== 'script' && info.sub;
+          return `<span class="rc-new-word" tabindex="0" onclick="toggleRcTip(this, event)">${escapeHTML(part)}<span class="rc-tip"><span class="block text-[9px] font-extrabold uppercase tracking-wider text-amber-400 mb-0.5">New Word</span><span class="block font-bold text-white">${escapeHTML(info.title)}${showSub ? ` <span class="text-amber-300 font-semibold">(${escapeHTML(info.sub)})</span>` : ''}</span><span class="block text-slate-200 mt-0.5">${escapeHTML(info.meaning)}</span></span></span>`;
+        }).join('');
+      }
+
+      window.toggleRcTip = function(el, e) {
+        if (e) e.stopPropagation();
+        const wasOpen = el.classList.contains('rc-tip-open');
+        document.querySelectorAll('.rc-new-word.rc-tip-open').forEach(n => n.classList.remove('rc-tip-open'));
+        if (!wasOpen) el.classList.add('rc-tip-open');
+      };
+
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.rc-new-word.rc-tip-open').forEach(n => n.classList.remove('rc-tip-open'));
+      });
+
+      // -----------------------------------------------------------------------
+      // COMPULSORY MILESTONE RC SESSION STATE & BUILDER
+      // -----------------------------------------------------------------------
+      const rc = {
+        active: false,
+        langId: '',
+        level: '',
+        milestonePct: 25,
+        isPreviewTest: false,
+        sentences: [],     // [{ item, native, roman, meaning }]
+        lex: null,
+        questions: [],     // 5 comprehension MCQs
+        qIdx: 0,
+        score: 0,
+        answered: false,
+        selectedOpt: null,
+        finished: false,
+        passed: false,
+        startedAt: 0
+      };
+
+      function buildRCPassageAndQuestions(learnedItems, allDeckItems, langId, level) {
+        const withEx = shuffleArray(learnedItems.filter(it => it && it.example && it.exampleMeaning && it.example.length >= 6));
+        const chosen = [];
+        const usedEx = new Set();
+
+        // Group by dominant topic first for higher thematic cohesion, then fill up to 5 sentences
+        const byTopic = new Map();
+        withEx.forEach(it => {
+          const t = it.topic || 'General';
+          if (!byTopic.has(t)) byTopic.set(t, []);
+          byTopic.get(t).push(it);
+        });
+        const sortedGroups = [...byTopic.values()].sort((a, b) => b.length - a.length);
+        for (const grp of sortedGroups) {
+          for (const it of grp) {
+            if (!usedEx.has(it.example)) {
+              usedEx.add(it.example);
+              chosen.push(it);
+              if (chosen.length >= 5) break;
+            }
+          }
+          if (chosen.length >= 5) break;
+        }
+
+        // Fallback if very few learned words have verified example sentences
+        if (chosen.length < 3) {
+          const extra = shuffleArray(learnedItems).filter(it => !chosen.some(c => c.id === it.id));
+          for (const it of extra) {
+            chosen.push(it);
+            if (chosen.length >= 5) break;
+          }
+        }
+
+        const sentences = chosen.map(it => ({
+          item: it,
+          native: it.example || it.word,
+          roman: it.exampleRoman || it.roman || '',
+          meaning: it.exampleMeaning || it.meaning || ''
+        }));
+
+        const distractorPool = learnedItems.length >= 8 ? learnedItems : allDeckItems;
+        const pickDistMeanings = (exclude, n = 3) => {
+          const out = [], used = new Set([exclude]);
+          for (const cand of shuffleArray([...distractorPool])) {
+            const val = shortGloss(cand.exampleMeaning || cand.meaning);
+            if (val && !used.has(val)) { used.add(val); out.push(val); if (out.length >= n) break; }
+          }
+          return out;
+        };
+        const pickDistWords = (excludeWord, n = 3) => {
+          const out = [], used = new Set([excludeWord]);
+          for (const cand of shuffleArray([...distractorPool])) {
+            if (cand.word && !used.has(cand.word)) { used.add(cand.word); out.push(cand.word); if (out.length >= n) break; }
+          }
+          return out;
+        };
+
+        const qs = [];
+        const s0 = sentences[0], s1 = sentences[1 % sentences.length], s2 = sentences[2 % sentences.length], s3 = sentences[3 % sentences.length];
+
+        // Q1: Word-in-Context (Learned word used in Sentence 1)
+        const m0 = shortGloss(s0.item.meaning);
+        qs.push({
+          tag: 'Word in Context',
+          prompt: `In the opening sentence of the passage, what does the word "${s0.item.word}" convey?`,
+          highlightWord: s0.item.word,
+          highlightRoman: s0.item.roman,
+          isTargetOption: false,
+          correct: m0,
+          options: shuffleArray([m0, ...pickDistMeanings(m0, 3)]),
+          explain: `${s0.item.word}${s0.item.roman ? ' (' + s0.item.roman + ')' : ''} = ${m0}`
+        });
+
+        // Q2: Direct Passage Fact / Detail
+        const detAns = shortGloss(s1.meaning);
+        qs.push({
+          tag: 'Passage Detail',
+          prompt: 'Which of the following statements is directly expressed in the passage?',
+          isTargetOption: false,
+          correct: detAns,
+          options: shuffleArray([detAns, ...pickDistMeanings(detAns, 3)]),
+          explain: `Directly stated in the passage: "${detAns}".`
+        });
+
+        // Q3: Sentence / Idea Identification (Target Language Options)
+        const s2Word = s2.item.word;
+        qs.push({
+          tag: 'Contextual Recall',
+          prompt: `Which word from the passage conveys the idea of "${shortGloss(s2.item.meaning)}"?`,
+          isTargetOption: true,
+          correct: s2Word,
+          options: shuffleArray([s2Word, ...pickDistWords(s2Word, 3)]),
+          explain: `${s2Word}${s2.item.roman ? ' (' + s2.item.roman + ')' : ''} expresses "${shortGloss(s2.item.meaning)}".`
+        });
+
+        // Q4: Second Detail Verification
+        const det2 = shortGloss(s3.meaning);
+        qs.push({
+          tag: 'Reading Inference',
+          prompt: 'Based on the latter half of the passage, which point is true?',
+          isTargetOption: false,
+          correct: det2,
+          options: shuffleArray([det2, ...pickDistMeanings(det2, 3)]),
+          explain: `Confirmed by the passage: "${det2}".`
+        });
+
+        // Q5: Primary Theme / Synthesis
+        const topics = [...new Set(chosen.map(c => c.topic).filter(Boolean))].slice(0, 2);
+        const correctTheme = topics.length >= 2
+          ? `Connected ideas spanning ${topics[0]} and ${topics[1]}`
+          : `Core ${level} themes centered on ${topics[0] || 'everyday expression'}`;
+        const fakeThemes = [
+          'Technical maritime navigation and ship engineering',
+          'Ancient astronomical calculations and eclipse tables',
+          'Medieval metallurgical alloys and mining treaties'
+        ];
+        qs.push({
+          tag: 'Passage Synthesis',
+          prompt: 'Which description best summarizes the core focus of this passage?',
+          isTargetOption: false,
+          correct: correctTheme,
+          options: shuffleArray([correctTheme, ...fakeThemes]),
+          explain: `The passage integrates your learned vocabulary around: ${correctTheme}.`
+        });
+
+        return { sentences, questions: qs };
+      }
+
+      function launchMilestoneRC(milestoneObj, isPreviewTest = false) {
+        const deck = (typeof getActiveVocabDeck === 'function') ? getActiveVocabDeck() : null;
+        if (!deck || !deck.items || !deck.items.length) return;
+        const langId = state.langId;
+        const level = state.level;
+        const learnedItems = (milestoneObj.learnedItems && milestoneObj.learnedItems.length >= 4)
+          ? milestoneObj.learnedItems
+          : deck.items.slice(0, Math.min(25, deck.items.length));
+
+        const built = buildRCPassageAndQuestions(learnedItems, deck.items, langId, level);
+        const lex = buildLanguageLexicon(langId, deck.items, learnedItems);
+
+        rc.active = true;
+        rc.langId = langId;
+        rc.level = level;
+        rc.milestonePct = milestoneObj.pct;
+        rc.isPreviewTest = isPreviewTest;
+        rc.sentences = built.sentences;
+        rc.lex = lex;
+        rc.questions = built.questions;
+        rc.qIdx = 0;
+        rc.score = 0;
+        rc.answered = false;
+        rc.selectedOpt = null;
+        rc.finished = false;
+        rc.passed = false;
+        rc.startedAt = Date.now();
+
+        if (typeof playSfx === 'function') playSfx('gate');
+        setTab('quiz');
+      }
+
+      // Console-only preview hook so owner can test the compulsory RC UI without adding any practice button
+      window._rcTestMilestone = function(pct = 25) {
+        const validPct = MILESTONES.includes(Number(pct)) ? Number(pct) : 25;
+        const { learned } = getLearnedDeckItems(state.langId, state.level);
+        launchMilestoneRC({ pct: validPct, learnedItems: learned }, true);
+      };
+
+      window.speakRCPassage = function(rate = 1.0) {
+        if (!rc.active || !rc.sentences.length) return;
+        const fullNative = rc.sentences.map(s => s.native).join(' ');
+        speakText(fullNative, rc.langId, rate);
+      };
+
+      window.answerMilestoneRC = function(optIdx) {
+        if (!rc.active || rc.answered || rc.finished) return;
+        const q = rc.questions[rc.qIdx];
+        if (!q) return;
+        rc.answered = true;
+        rc.selectedOpt = optIdx;
+        const ok = q.options[optIdx] === q.correct;
+        if (ok) {
+          rc.score++;
+          state.xp += 20;
+          state.todayCount += 1;
+          saveMeta();
+          renderMetrics();
+          if (typeof playSfx === 'function') playSfx('correct');
+        } else {
+          if (typeof playSfx === 'function') playSfx('wrong');
+        }
+        renderWorkspace(true);
+      };
+
+      window.nextMilestoneRC = function() {
+        if (!rc.active) return;
+        if (rc.qIdx + 1 >= rc.questions.length) {
+          rc.finished = true;
+          rc.passed = rc.score >= RC_PASS_MIN;
+          if (rc.passed) {
+            rc.skippedCheckpoint = false;
+            rc.recoveryCount = 0;
+            if (!rc.isPreviewTest) {
+              const store = ensureRCMilestoneStore();
+              const key = `${rc.langId}-${rc.level}`;
+              if (!Array.isArray(store[key])) store[key] = [];
+              if (!store[key].includes(rc.milestonePct)) {
+                store[key].push(rc.milestonePct);
+                store[key].sort((a, b) => a - b);
+              }
+              // Skip the coinciding 30Q Checkpoint batch cleanly & preserve any Hard/Again cards for 2x Recovery
+              const cpMap = (state.retentionState && state.retentionState.checkpoints) || {};
+              const b = cpMap[key];
+              if (b) {
+                if (Array.isArray(b.studiedIds) && b.studiedIds.length > 0) {
+                  rc.skippedCheckpoint = true;
+                  b.studiedIds = [];
+                  b.completedCount = (Number(b.completedCount) || 0) + 1;
+                  b.lastAt = new Date().toISOString();
+                }
+                const hardList = Array.isArray(b.hardAgainIds) ? b.hardAgainIds : [];
+                if (hardList.length > 0) {
+                  const existingIds = new Set((Array.isArray(b.recoveryQueue) ? b.recoveryQueue : []).map(e => e.id));
+                  if (!Array.isArray(b.recoveryQueue)) b.recoveryQueue = [];
+                  hardList.forEach(id => {
+                    if (!existingIds.has(id)) b.recoveryQueue.push({ id, passCount: 0 });
+                  });
+                  b.hardAgainIds = [];
+                  rc.recoveryCount = b.recoveryQueue.length;
+                }
+              }
+              saveRCState(true);
+            }
+            const bonus = rc.milestonePct === 100 ? 150 : 100;
+            state.xp += bonus;
+            saveMeta();
+            renderMetrics();
+            if (typeof playSfx === 'function') playSfx('victory');
+          } else {
+            if (typeof playSfx === 'function') playSfx('fail');
+          }
+        } else {
+          rc.qIdx++;
+          rc.answered = false;
+          rc.selectedOpt = null;
+        }
+        renderWorkspace(true);
+      };
+
+      window.retryMilestoneRC = function() {
+        const pending = getPendingMilestoneRC(rc.langId, rc.level);
+        if (pending) {
+          launchMilestoneRC(pending, rc.isPreviewTest);
+        } else {
+          const { learned } = getLearnedDeckItems(rc.langId, rc.level);
+          launchMilestoneRC({ pct: rc.milestonePct, learnedItems: learned }, rc.isPreviewTest);
+        }
+      };
+
+      window.finishMilestoneRC = function() {
+        const key = `${rc.langId}-${rc.level}`;
+        const b = state.retentionState && state.retentionState.checkpoints && state.retentionState.checkpoints[key];
+        const hasRecovery = Boolean(b && Array.isArray(b.recoveryQueue) && b.recoveryQueue.length > 0);
+        rc.active = false;
+        state.vocabView = 'flashcard';
+        state.vocabFlipped = false;
+        if (!hasRecovery && typeof window.advanceToNextNewCard === 'function') {
+          window.advanceToNextNewCard();
+        }
+        setTab('vocab');
+        renderWorkspace(true);
+      };
+
+      function renderRCPassageCardHTML() {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const nativeAnnotated = rc.sentences.map(s => annotateSentenceHTML(s.native, false, s.meaning, rc.lex)).join(' ');
+        const romanAnnotated = rc.sentences.map(s => annotateSentenceHTML(s.roman, true, s.meaning, rc.lex)).join(' ');
+
+        let passageBody = '';
+        if (mode === 'translit') {
+          passageBody = `<p class="font-sans text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-loose">${romanAnnotated}</p>`;
+        } else if (mode === 'script') {
+          passageBody = `<p class="script-${rc.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${nativeAnnotated}</p>`;
+        } else {
+          passageBody = `<p class="script-${rc.langId} text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-loose">${nativeAnnotated}</p>`
+            + `<p class="text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 leading-relaxed mt-3 pt-2.5 border-t border-editorialBorder/60 dark:border-slate-800">${romanAnnotated}</p>`;
+        }
+
+        return `
+          <div class="bg-ivory/95 dark:bg-slate-900/90 rounded-3xl border-2 border-editorialBorder dark:border-slate-700 p-4 sm:p-6 space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-editorialBorder/70 dark:border-slate-800 pb-2.5">
+              <div class="space-y-0.5">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-royal dark:text-amber-400">Milestone Reading Passage · Learned Vocabulary Only</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Hover (or tap) any <span class="rc-new-word">underlined word</span> to reveal its meaning.</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="speakRCPassage(1.0)" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron">🔊 Listen</button>
+                <button type="button" onclick="speakRCPassage(0.70)" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron">🐢 Slow</button>
+              </div>
+            </div>
+            <div class="pt-1">${passageBody}</div>
+          </div>`;
+      }
+
+      function renderMilestoneRCScreen(container) {
+        const langObj = LANGUAGES.find(l => l.id === rc.langId) || { name: rc.langId.toUpperCase() };
+        const tierName = { 25: 'Quarter (25%)', 50: 'Halfway (50%)', 75: 'Three-Quarter (75%)', 100: 'CEFR Completion (100%)' }[rc.milestonePct] || `${rc.milestonePct}%`;
+
+        if (rc.finished) {
+          container.innerHTML = `
+            <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 ${rc.passed ? 'border-emerald-400 dark:border-emerald-700' : 'border-rose-300 dark:border-rose-700'} p-7 sm:p-9 text-center space-y-5 shadow-xl duo-pop">
+              <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl ${rc.passed ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-300' : 'bg-rose-50 dark:bg-rose-950/50 border-rose-300'} border-2 text-5xl">
+                ${rc.passed ? '📜' : '📖'}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider ${rc.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                  ${escapeHTML(langObj.name)} ${escapeHTML(rc.level)} · ${tierName} Reading Milestone
+                </div>
+                <h3 class="font-serif text-3xl text-slate-900 dark:text-white">
+                  ${rc.passed ? 'Reading Milestone Cleared!' : 'Almost There — Re-read & Retry'}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+                  Score: <strong>${rc.score} / ${rc.questions.length}</strong> (Minimum ${RC_PASS_MIN}/${rc.questions.length} required to unlock the next quarter).
+                </p>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                ${rc.passed
+                  ? `<button type="button" onclick="finishMilestoneRC()" class="duo-btn px-6 py-3 rounded-2xl ${rc.recoveryCount > 0 ? 'bg-royal hover:bg-indigo-700 border-indigo-950' : 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800'} text-white text-sm font-extrabold">${rc.recoveryCount > 0 ? `Start 2x Recovery (${rc.recoveryCount} cards) →` : `Continue ${escapeHTML(rc.level)} Path →`}</button>`
+                  : `<button type="button" onclick="retryMilestoneRC()" class="duo-btn px-6 py-3 rounded-2xl bg-royal hover:bg-indigo-700 border-indigo-950 text-white text-sm font-extrabold">Retry Milestone RC →</button>`}
+              </div>
+            </div>`;
+          return;
+        }
+
+        const q = rc.questions[rc.qIdx];
+        const pct = Math.round(((rc.qIdx + (rc.answered ? 1 : 0)) / rc.questions.length) * 100);
+        const isCorrect = rc.answered && q.options[rc.selectedOpt] === q.correct;
+
+        // Respect Display Mode in Q1 prompt if a native word is referenced
+        let promptTxt = q.prompt;
+        if (q.highlightWord) {
+          const dm = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+          const disp = (dm === 'translit' && q.highlightRoman)
+            ? q.highlightRoman
+            : (dm === 'script' || !q.highlightRoman ? q.highlightWord : `${q.highlightWord} (${q.highlightRoman})`);
+          promptTxt = `In the opening sentence of the passage, what does "${disp}" convey?`;
+        }
+
+        container.innerHTML = `
+          <div class="max-w-3xl mx-auto space-y-4">
+            <!-- Milestone RC HUD (Compulsory, Exclusive) -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-editorialBorder dark:border-slate-700 px-4 py-3 shadow-sm space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+                <span class="text-royal dark:text-amber-400">📜 ${escapeHTML(langObj.name)} ${escapeHTML(rc.level)} · ${tierName} RC Exam</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">Compulsory · Pass ${RC_PASS_MIN}/5</span>
+                  <span class="text-slate-500">Q${rc.qIdx + 1}/${rc.questions.length}</span>
+                  ${rc.isPreviewTest ? `<button type="button" onclick="finishMilestoneRC()" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[10px] font-bold">Close Preview</button>` : ''}
+                </div>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-saffron to-emerald-500" style="width: ${Math.max(8, pct)}%"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Reading Passage with Hover/Tap Glosses -->
+            ${renderRCPassageCardHTML()}
+
+            <!-- Comprehension Question Card -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-6 space-y-4 shadow-lg">
+              <div class="space-y-1">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${escapeHTML(q.tag)}</span>
+                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${escapeHTML(promptTxt)}</h3>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${q.options.map((opt, i) => {
+                  let cls = 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:bg-ivory dark:hover:bg-slate-800 hover:border-sky-400 text-slate-900 dark:text-white';
+                  if (rc.answered) {
+                    if (opt === q.correct) cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 duo-pop';
+                    else if (i === rc.selectedOpt) cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 duo-shake';
+                    else cls = 'bg-ivory/40 dark:bg-slate-900/40 border-editorialBorder dark:border-slate-700 opacity-50';
+                  }
+                  return `
+                    <button type="button" onclick="answerMilestoneRC(${i})" ${rc.answered ? 'disabled' : ''}
+                      class="duo-btn p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 ${cls}">
+                      <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
+                      <div class="min-w-0 flex-1">${renderQuizOptionHTML(opt, q.isTargetOption, rc.langId)}</div>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            ${rc.answered ? `
+              <div class="duo-slide-up rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg ${isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700' : 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-700'}">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="font-extrabold text-sm sm:text-base ${isCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                    ${isCorrect ? '✅ Sharp Reading!' : '❌ Review the Passage Context'}
+                  </div>
+                  <div class="text-xs sm:text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${escapeHTML(q.explain)}</div>
+                </div>
+                <button type="button" onclick="nextMilestoneRC()" class="duo-btn px-6 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-white shrink-0 ${isCorrect ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800' : 'bg-rose-600 hover:bg-rose-500 border-rose-800'}">
+                  ${rc.qIdx + 1 === rc.questions.length ? 'Finish RC Exam →' : 'Next Question →'}
+                </button>
+              </div>` : ''}
+          </div>`;
+      }
+
+      // -----------------------------------------------------------------------
+      // ECOSYSTEM INTEGRATION (AUTO-POP AT 25%/50%/75%/100%, ZERO STANDALONE ACCESS)
+      // -----------------------------------------------------------------------
+      function maybeAutoLaunchMilestoneRC() {
+        if (_rcAutoLaunchPending || rc.active) return false;
+        if (hasDueErrorsNow(state.langId) || isRecoveryOrCheckpointActiveNow(state.langId, state.level)) return false;
+        const pending = getPendingMilestoneRC(state.langId, state.level);
+        if (!pending) return false;
+        _rcAutoLaunchPending = true;
+        setTimeout(() => {
+          _rcAutoLaunchPending = false;
+          if (!rc.active) launchMilestoneRC(pending, false);
+        }, 70);
+        return true;
+      }
+
+      // Build subtle, READ-ONLY milestone track (zero clickable practice button!)
+      function buildRCMilestoneTrackHTML() {
+        const { total, learned, isExternal } = getLearnedDeckItems(state.langId, state.level);
+        if (!isExternal || total < 20) return '';
+        const passed = getPassedMilestones(state.langId, state.level);
+        const pctDone = Math.min(100, Math.round((learned.length / total) * 100));
+        return `
+          <div class="max-w-2xl mx-auto mb-2.5 px-3 py-1.5 rounded-xl bg-ivory/80 dark:bg-slate-900/60 border border-editorialBorder/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold">
+            <span class="text-slate-500 dark:text-slate-400">📜 ${state.level} RC Gates (${learned.length}/${total} · ${pctDone}%)</span>
+            <div class="flex items-center gap-1.5">
+              ${MILESTONES.map(m => {
+                const done = passed.includes(m);
+                return `<span class="px-1.5 py-0.5 rounded-md ${done ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 text-slate-400 border border-editorialBorder/70 dark:border-slate-700'}">${done ? '✓' : '🔒'} ${m}%</span>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (typeof window.buildVocabResultsHTML === 'function') {
+        const _prevBuildV = window.buildVocabResultsHTML;
+        window.buildVocabResultsHTML = function(filtered, setItems, totalSets) {
+          if (state.vocabView === 'flashcard' && !hasDueErrorsNow(state.langId) && !isRecoveryOrCheckpointActiveNow(state.langId, state.level)) {
+            const pending = getPendingMilestoneRC(state.langId, state.level);
+            if (pending) {
+              maybeAutoLaunchMilestoneRC();
+              return `
+                <div class="max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border-2 border-saffron p-7 text-center space-y-3 shadow-lg duo-pop">
+                  <div class="text-4xl">📜</div>
+                  <h3 class="font-serif text-2xl text-slate-900 dark:text-white">${pending.pct}% Milestone Reached — Launching Compulsory RC Exam...</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-300">Reading Comprehension unlocks exclusively at 25%, 50%, 75%, and 100% of each CEFR level.</p>
+                </div>`;
+            }
+          }
+          return buildRCMilestoneTrackHTML() + _prevBuildV(filtered, setItems, totalSets);
+        };
+      }
+
+      if (typeof window.renderQuizTab === 'function') {
+        const _prevRenderQ = window.renderQuizTab;
+        window.renderQuizTab = function(container) {
+          if (rc.active) {
+            renderMilestoneRCScreen(container);
+            return;
+          }
+          if (maybeAutoLaunchMilestoneRC()) return;
+          return _prevRenderQ(container);
+        };
+      }
+
+      if (typeof window.rateSRS === 'function') {
+        const _prevRateRC = window.rateSRS;
+        window.rateSRS = function(...args) {
+          const out = _prevRateRC.apply(this, args);
+          if (state.activeTab === 'vocab') maybeAutoLaunchMilestoneRC();
+          return out;
+        };
+      }
+
+      if (typeof window.finishCheckpointAndContinue === 'function') {
+        const _prevFinCP = window.finishCheckpointAndContinue;
+        window.finishCheckpointAndContinue = function(...args) {
+          const out = _prevFinCP.apply(this, args);
+          maybeAutoLaunchMilestoneRC();
+          return out;
+        };
+      }
+
+      if (typeof window.selectLanguage === 'function') {
+        const _prevSelL = window.selectLanguage;
+        window.selectLanguage = function(...args) {
+          rc.active = false;
+          return _prevSelL.apply(this, args);
+        };
+      }
+      if (typeof window.selectLevel === 'function') {
+        const _prevSelLv = window.selectLevel;
+        window.selectLevel = function(...args) {
+          rc.active = false;
+          return _prevSelLv.apply(this, args);
+        };
+      }
+
+      // Keyboard shortcuts (1-4 & Enter/Space) inside Milestone RC Exam
+      window.addEventListener('keydown', (e) => {
+        if (!rc.active || rc.finished || state.activeTab !== 'quiz') return;
+        if (typeof isAnyModalOpen === 'function' && isAnyModalOpen()) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (!rc.answered && ['1', '2', '3', '4'].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const q = rc.questions[rc.qIdx];
+          if (q && q.options && idx < q.options.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            answerMilestoneRC(idx);
+          }
+        } else if (rc.answered && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          e.stopPropagation();
+          nextMilestoneRC();
+        }
+      }, true);
     })();
 
 switchAndRender();
