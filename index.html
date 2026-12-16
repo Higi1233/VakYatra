@@ -45,6 +45,7 @@
     };
   </script>
 
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Naskh+Arabic:wght@500;700&display=swap" />
   <style>
     :root {
       --bg-page: #FAF8F4;
@@ -83,6 +84,12 @@
     .script-kn { font-family: 'Noto Sans Kannada', sans-serif; }
     .script-ml { font-family: 'Noto Sans Malayalam', sans-serif; }
     .script-bn { font-family: 'Noto Sans Bengali', sans-serif; }
+    .script-ur {
+      font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 2.15 !important;
+    }
 
     /* 3D Perspective Flashcard (60fps GPU-accelerated, zero backface ghost clicks) */
     .perspective-1200 { perspective: 1200px; }
@@ -193,7 +200,7 @@
           <div id="langMenu" class="hidden fixed inset-x-3 top-[3.9rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[25rem] rounded-2xl bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 shadow-2xl p-3.5 z-50 space-y-3">
             <div class="flex items-center justify-between px-1">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Select Language</span>
-              <span class="text-[10px] text-slate-400">8 Active · 5 Soon</span>
+              <span class="text-[10px] text-slate-400">9 Active · South Asian</span>
             </div>
             <div id="languageHub" class="space-y-3 max-h-[68vh] overflow-y-auto pr-0.5"></div>
           </div>
@@ -212,6 +219,11 @@
           <button id="btnAudioSpeed" type="button" onclick="toggleGlobalAudioSpeed()" title="Toggle Audio Speed"
             class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron transition">
             1.0x
+          </button>
+
+          <button id="btnGlobalSfx" type="button" onclick="toggleGlobalSfx()" title="Toggle UI Sound Effects"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-saffron transition">
+            🔔
           </button>
 
           <button type="button" onclick="openDataModal()" title="Export or Import Study Progress"
@@ -253,6 +265,12 @@
               class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition">
               <span>Audio Speed</span>
               <span id="mSpeedState" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-slate-700 dark:text-slate-200">1.0x</span>
+            </button>
+
+            <button type="button" onclick="toggleGlobalSfx()"
+              class="w-full px-3 py-2.5 rounded-xl hover:bg-ivory dark:hover:bg-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition">
+              <span>Sound Effects</span>
+              <span id="mSfxState" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">ON</span>
             </button>
 
             <button type="button" onclick="toggleTheme()"
@@ -8807,7 +8825,7 @@
         const bucket = getBucket(cp.langId, cp.level);
         bucket.studiedIds = [];
         persistRetention(true);
-        if (typeof playSfx === 'function') playSfx('wrong');
+        if (typeof playSfx === 'function') playSfx('fail');
       }
 
       window.startRetentionCheckpoint = function() {
@@ -9568,6 +9586,734 @@
           nextCheckpointQuestion();
         }
       }, true);
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_FUNDAMENTAL_SFX_V1
+    // =========================================================================
+    (() => {
+      const SFX_KEY = 'vakyatra_sfx_v1';
+      let ctx = null;
+      let comboStep = 0;
+      let suppressNavUntil = 0;
+      let lastTapAt = 0;
+
+      // Load persistent SFX preference (default ON)
+      try {
+        const saved = localStorage.getItem(SFX_KEY);
+        window.sfxEnabled = saved === null ? true : saved !== '0';
+      } catch {
+        window.sfxEnabled = true;
+      }
+
+      function ensureCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) ctx = new AC();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      // Unlock Web Audio on first user gesture (critical for iOS Safari & mobile Chrome)
+      const unlockOnce = () => {
+        const c = ensureCtx();
+        if (c && c.state === 'suspended') c.resume().catch(() => {});
+        window.removeEventListener('pointerdown', unlockOnce, true);
+        window.removeEventListener('touchstart', unlockOnce, true);
+        window.removeEventListener('keydown', unlockOnce, true);
+      };
+      window.addEventListener('pointerdown', unlockOnce, true);
+      window.addEventListener('touchstart', unlockOnce, true);
+      window.addEventListener('keydown', unlockOnce, true);
+
+      function tone(c, freq, start, dur, type = 'sine', peak = 0.11, endFreq = null) {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + dur);
+        }
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(peak, start + Math.min(0.014, dur * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      }
+
+      function noiseBurst(c, start, dur, peak = 0.045, filterFreq = 1800) {
+        const len = Math.max(1, Math.floor(c.sampleRate * dur));
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        }
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const flt = c.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(filterFreq, start);
+        flt.Q.setValueAtTime(1.1, start);
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(peak, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        src.connect(flt);
+        flt.connect(gain);
+        gain.connect(c.destination);
+        src.start(start);
+      }
+
+      window.playSfx = function(kind) {
+        if (!window.sfxEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+
+        switch (kind) {
+          // --- FLASHCARD INTERACTIONS ---
+          case 'flip':
+            noiseBurst(c, t, 0.055, 0.038, 1900);
+            tone(c, 320, t, 0.065, 'sine', 0.05, 510);
+            break;
+
+          case 'nav':
+            tone(c, 460, t, 0.045, 'triangle', 0.04, 540);
+            break;
+
+          case 'srs-again':
+            comboStep = 0;
+            tone(c, 330.0, t, 0.11, 'triangle', 0.095, 290);
+            tone(c, 246.94, t + 0.095, 0.17, 'triangle', 0.09, 220);
+            break;
+
+          case 'srs-hard':
+            comboStep = 0;
+            tone(c, 415.30, t, 0.09, 'triangle', 0.085);
+            tone(c, 440.00, t + 0.08, 0.13, 'sine', 0.085);
+            break;
+
+          case 'srs-good':
+            tone(c, 523.25, t, 0.10, 'triangle', 0.11);        // C5
+            tone(c, 659.25, t + 0.075, 0.17, 'triangle', 0.12); // E5
+            break;
+
+          case 'srs-easy':
+            tone(c, 587.33, t, 0.09, 'triangle', 0.11);         // D5
+            tone(c, 739.99, t + 0.065, 0.10, 'triangle', 0.12); // F#5
+            tone(c, 880.00, t + 0.13, 0.22, 'sine', 0.13);      // A5
+            tone(c, 1174.66, t + 0.13, 0.18, 'sine', 0.05);     // D6 shimmer
+            break;
+
+          // --- QUIZ & CHECKPOINT INTERACTIONS ---
+          case 'select':
+            tone(c, 520, t, 0.045, 'sine', 0.055, 640);
+            break;
+
+          case 'correct': {
+            // Subtle Duolingo-style ascending pitch lift as combo grows (capped at +6 semitones)
+            const lift = Math.pow(2, Math.min(6, comboStep) / 12);
+            comboStep = Math.min(12, comboStep + 1);
+            tone(c, 523.25 * lift, t, 0.11, 'triangle', 0.12);
+            tone(c, 783.99 * lift, t + 0.08, 0.20, 'triangle', 0.13);
+            break;
+          }
+
+          case 'wrong':
+            comboStep = 0;
+            tone(c, 220.00, t, 0.14, 'sawtooth', 0.055, 196);
+            tone(c, 164.81, t + 0.10, 0.20, 'sawtooth', 0.055, 146.8);
+            break;
+
+          case 'match':
+            tone(c, 659.25, t, 0.09, 'sine', 0.10);
+            tone(c, 987.77, t + 0.065, 0.15, 'sine', 0.11);
+            break;
+
+          case 'victory':
+            comboStep = 0;
+            [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+              tone(c, f, t + i * 0.085, 0.26, 'triangle', 0.125);
+            });
+            tone(c, 1318.51, t + 0.30, 0.34, 'sine', 0.07);
+            break;
+
+          case 'fail':
+            comboStep = 0;
+            [392.00, 349.23, 311.13, 261.63].forEach((f, i) => {
+              tone(c, f, t + i * 0.11, 0.20, 'triangle', 0.095);
+            });
+            break;
+
+          // --- MILESTONES & GLOBAL UI ---
+          case 'gate':
+            tone(c, 440.00, t, 0.11, 'triangle', 0.11);
+            tone(c, 554.37, t + 0.09, 0.11, 'triangle', 0.11);
+            tone(c, 659.25, t + 0.18, 0.22, 'triangle', 0.12);
+            break;
+
+          case 'goal':
+            [587.33, 739.99, 880.00, 1174.66].forEach((f, i) => {
+              tone(c, f, t + i * 0.075, 0.22, 'sine', 0.10);
+            });
+            break;
+
+          case 'chat':
+            tone(c, 698.46, t, 0.07, 'sine', 0.055);
+            tone(c, 880.00, t + 0.055, 0.10, 'sine', 0.055);
+            break;
+
+          case 'tap':
+          default: {
+            const nowMs = Date.now();
+            if (nowMs - lastTapAt < 45) return;
+            lastTapAt = nowMs;
+            tone(c, 580, t, 0.032, 'sine', 0.038, 690);
+            break;
+          }
+        }
+      };
+
+      function syncSfxControlUI() {
+        const on = Boolean(window.sfxEnabled);
+        const btn = document.getElementById('btnGlobalSfx');
+        if (btn) {
+          btn.textContent = on ? '🔔' : '🔕';
+          btn.title = on ? 'UI Sound Effects: ON (Click to mute)' : 'UI Sound Effects: OFF (Click to unmute)';
+          btn.className = on
+            ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 dark:bg-amber-900/30 border border-saffron/70 text-amber-800 dark:text-amber-300 transition'
+            : 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-slate-400 transition';
+        }
+        const mSt = document.getElementById('mSfxState');
+        if (mSt) {
+          mSt.textContent = on ? 'ON' : 'OFF';
+          mSt.className = on
+            ? 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
+            : 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300';
+        }
+      }
+
+      window.toggleGlobalSfx = function() {
+        window.sfxEnabled = !window.sfxEnabled;
+        try { localStorage.setItem(SFX_KEY, window.sfxEnabled ? '1' : '0'); } catch {}
+        syncSfxControlUI();
+        if (window.sfxEnabled) window.playSfx('srs-good');
+        if (typeof showToast === 'function') {
+          showToast(window.sfxEnabled ? 'Sound Effects: ON' : 'Sound Effects: Muted', window.sfxEnabled ? '🔔' : '🔕');
+        }
+        if (state.activeTab === 'quiz' && typeof renderWorkspace === 'function') renderWorkspace(true);
+      };
+
+      // Unify Quiz bell button with Global SFX toggle
+      window.toggleQuizSfx = window.toggleGlobalSfx;
+
+      if (typeof window.renderHeaderControls === 'function') {
+        const _origRenderHdr = window.renderHeaderControls;
+        window.renderHeaderControls = function(...args) {
+          const out = _origRenderHdr.apply(this, args);
+          syncSfxControlUI();
+          return out;
+        };
+      }
+
+      // --- WIRE FUNDAMENTAL HOOKS ACROSS THE ENTIRE APP ---
+
+      // 1. Flashcard Flip
+      if (typeof window.flipVocab === 'function') {
+        const _origFlip = window.flipVocab;
+        window.flipVocab = function(...args) {
+          window.playSfx('flip');
+          return _origFlip.apply(this, args);
+        };
+      }
+
+      // 2. Flashcard Navigation (suppressed right after SRS rating so chimes don't clash)
+      if (typeof window.navVocab === 'function') {
+        const _origNav = window.navVocab;
+        window.navVocab = function(...args) {
+          if (Date.now() > suppressNavUntil) window.playSfx('nav');
+          return _origNav.apply(this, args);
+        };
+      }
+
+      // 3. SRS Rating Buttons (Again / Hard / Good / Easy + Daily Goal + 25-Card Gate)
+      if (typeof window.rateSRS === 'function') {
+        const _origRateSRS = window.rateSRS;
+        window.rateSRS = function(cardId, quality, ...rest) {
+          const prevToday = Number(state.todayCount) || 0;
+          const bucketKey = `${state.langId}-${state.level}`;
+          const prevStudied = (state.retentionState && state.retentionState.checkpoints && state.retentionState.checkpoints[bucketKey] && state.retentionState.checkpoints[bucketKey].studiedIds)
+            ? state.retentionState.checkpoints[bucketKey].studiedIds.length
+            : 0;
+
+          suppressNavUntil = Date.now() + 260;
+          const srsMap = { 1: 'srs-again', 2: 'srs-hard', 3: 'srs-good', 4: 'srs-easy' };
+          window.playSfx(srsMap[Number(quality)] || 'srs-good');
+
+          const out = _origRateSRS.call(this, cardId, quality, ...rest);
+
+          const nextToday = Number(state.todayCount) || 0;
+          const nextStudied = (state.retentionState && state.retentionState.checkpoints && state.retentionState.checkpoints[bucketKey] && state.retentionState.checkpoints[bucketKey].studiedIds)
+            ? state.retentionState.checkpoints[bucketKey].studiedIds.length
+            : 0;
+
+          if (prevToday < 20 && nextToday >= 20) {
+            setTimeout(() => window.playSfx('goal'), 260);
+          } else if (prevStudied < 25 && nextStudied >= 25) {
+            setTimeout(() => window.playSfx('gate'), 260);
+          }
+          return out;
+        };
+      }
+
+      // 4. Match Tile & GRE Blank Selection Pops
+      if (typeof window.selectMatchTile === 'function') {
+        const _origSelM = window.selectMatchTile;
+        window.selectMatchTile = function(side, pairId, ...rest) {
+          if (side === 'right') window.playSfx('select');
+          return _origSelM.call(this, side, pairId, ...rest);
+        };
+      }
+      if (typeof window.selectCheckpointMatch === 'function') {
+        const _origSelCpM = window.selectCheckpointMatch;
+        window.selectCheckpointMatch = function(side, pairId, ...rest) {
+          if (side === 'right') window.playSfx('select');
+          return _origSelCpM.call(this, side, pairId, ...rest);
+        };
+      }
+      if (typeof window.selectGREChoice === 'function') {
+        const _origSelGre = window.selectGREChoice;
+        window.selectGREChoice = function(...args) {
+          window.playSfx('select');
+          return _origSelGre.apply(this, args);
+        };
+      }
+
+      // 5. Grammar Mastery Toggle
+      if (typeof window.toggleGrammarMastered === 'function') {
+        const _origTogGram = window.toggleGrammarMastered;
+        window.toggleGrammarMastered = function(ruleId, ...rest) {
+          const willMaster = !(state.grammarMastered && state.grammarMastered[ruleId]);
+          window.playSfx(willMaster ? 'srs-good' : 'tap');
+          return _origTogGram.call(this, ruleId, ...rest);
+        };
+      }
+
+      // 6. Subtle Tactile UI Feedback (Tabs, CEFR Levels, Display Mode, Vocab View, Theme)
+      ['setTab', 'selectLevel', 'setDisplayMode', 'setVocabView', 'toggleTheme'].forEach(fnName => {
+        if (typeof window[fnName] === 'function') {
+          const orig = window[fnName];
+          window[fnName] = function(...args) {
+            window.playSfx('tap');
+            return orig.apply(this, args);
+          };
+        }
+      });
+
+      // 7. VakGuru Chat Drawer Open & Reply Chime
+      if (typeof window.toggleChatDrawer === 'function') {
+        const _origChatTog = window.toggleChatDrawer;
+        window.toggleChatDrawer = function(...args) {
+          window.playSfx('tap');
+          return _origChatTog.apply(this, args);
+        };
+      }
+      if (typeof window.sendChatMessage === 'function') {
+        const _origSendChat = window.sendChatMessage;
+        window.sendChatMessage = async function(...args) {
+          const out = await _origSendChat.apply(this, args);
+          window.playSfx('chat');
+          return out;
+        };
+      }
+
+      syncSfxControlUI();
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_PROCESS2_URDU_RTL
+    // =========================================================================
+    (() => {
+      // 1) Register Urdu in LANGUAGES & drop the 4 foreign placeholders (fr, de, es, ar)
+      const FOREIGN_IDS = new Set(['fr', 'de', 'es', 'ar']);
+      if (Array.isArray(LANGUAGES)) {
+        for (let i = LANGUAGES.length - 1; i >= 0; i--) {
+          if (LANGUAGES[i] && FOREIGN_IDS.has(LANGUAGES[i].id)) {
+            LANGUAGES.splice(i, 1);
+          }
+        }
+        const hiRef = LANGUAGES.find(l => l && l.id === 'hi') || LANGUAGES[0] || {};
+        const urEntry = {
+          ...hiRef,
+          id: 'ur',
+          name: 'Urdu',
+          native: 'اردو',
+          glyph: 'اُ',
+          family: 'Indo-Aryan',
+          script: 'Nastaliq',
+          dir: 'rtl'
+        };
+        // Match whatever speech/locale keys Hindi uses on this build
+        for (const k of Object.keys(hiRef)) {
+          const val = hiRef[k];
+          if (typeof val === 'string' && /^hi([-_]|$)/i.test(val)) {
+            urEntry[k] = val.length > 2 ? 'ur-PK' : 'ur';
+          }
+        }
+        if ('comingSoon' in urEntry) urEntry.comingSoon = false;
+        if ('soon' in urEntry) urEntry.soon = false;
+        if ('disabled' in urEntry) urEntry.disabled = false;
+        if ('active' in urEntry) urEntry.active = true;
+        if ('status' in urEntry) urEntry.status = 'active';
+        if ('tagline' in urEntry) urEntry.tagline = 'Nastaliq script, Tahzīb registers & classical Ghazals (Ghalib, Iqbal)';
+        if ('desc' in urEntry) urEntry.desc = 'Nastaliq script, Tahzīb registers & classical Ghazals (Ghalib, Iqbal)';
+
+        const existingIdx = LANGUAGES.findIndex(l => l && l.id === 'ur');
+        if (existingIdx >= 0) {
+          LANGUAGES[existingIdx] = urEntry;
+        } else {
+          LANGUAGES.push(urEntry);
+        }
+      }
+
+      // 2) Clean any leftover foreign/Coming Soon badges from #languageHub after render
+      const FOREIGN_RX = /\b(French|German|Spanish|Arabic|Fran\u00e7ais|Deutsch|Espa\u00f1ol)\b|\u0627\u0644\u0639\u0631\u0628\u064a\u0629/i;
+      if (typeof window.renderLanguageHub === 'function') {
+        const _origRenderHub = window.renderLanguageHub;
+        window.renderLanguageHub = function(...args) {
+          const out = _origRenderHub.apply(this, args);
+          const hub = document.getElementById('languageHub');
+          if (hub) {
+            // Remove foreign language buttons & any duplicate "Soon" card for Urdu
+            hub.querySelectorAll('button, [data-soon], .soon-card').forEach(el => {
+              const txt = (el.textContent || '').trim();
+              const isForeign = FOREIGN_RX.test(txt);
+              const isDisabledSoon = (el.disabled || /soon/i.test(txt)) && !/Active/i.test(txt);
+              if (isForeign || isDisabledSoon) el.remove();
+            });
+            // Remove any Coming Soon section wrapper that now has no language buttons left
+            Array.from(hub.children).forEach(sec => {
+              const txt = (sec.textContent || '').trim();
+              const hasBtn = sec.querySelector('button');
+              if (!hasBtn && (/coming soon|upcoming|global|foreign|soon/i.test(txt) || txt === '')) {
+                sec.remove();
+              }
+            });
+          }
+          return out;
+        };
+      }
+
+      // 3) Offline Starter Fallback for Urdu (real decks load from ./data/ur/a1..c2.json)
+      if (typeof STARTER_VOCAB === 'object' && STARTER_VOCAB && !STARTER_VOCAB.ur) {
+        STARTER_VOCAB.ur = {
+          A1: [
+            ['سلام', 'salām', 'peace; hello', 'Expression', '', 'Standard', 'Greetings', 'آپ کو سلام!', 'āp ko salām!', 'Peace / greetings to you!', 'Standard · Expression'],
+            ['شکریہ', 'śukriyā', 'thank you', 'Expression', '', 'Standard', 'Greetings', 'آپ کا بہت شکریہ۔', 'āp kā bahut śukriyā.', 'Thank you very much.', 'Standard · Expression'],
+            ['پانی', 'pānī', 'water', 'Noun', 'm.', 'Hindustani', 'Food & Drink', 'مجھے ٹھنڈا پانی چاہیے۔', 'mujhe ṭhaṇḍā pānī cāhiye.', 'I need cold water.', 'Hindustani · Noun (m.)'],
+            ['کتاب', 'kitāb', 'book', 'Noun', 'f.', 'Perso-Arabic', 'Education & Mind', 'یہ میری نئی کتاب ہے۔', 'yah merī naī kitāb hai.', 'This is my new book.', 'Perso-Arabic · Noun (f.)']
+          ]
+        };
+      }
+      if (typeof STARTER_GRAMMAR === 'object' && STARTER_GRAMMAR && !STARTER_GRAMMAR.ur) {
+        STARTER_GRAMMAR.ur = { A1: [] };
+      }
+
+      // 4) Complete Urdu Script Guide (38 Abjad Letters + 11 Do-Chashmi He Aspirates + Vowels/Diacritics)
+      if (typeof SCRIPT_GUIDES === 'object' && SCRIPT_GUIDES) {
+        const hiGuide = SCRIPT_GUIDES.hi || {};
+        const urSections = [
+          {
+            title: 'Full Urdu Abjad (حروفِ تہجی — 38 Letters)',
+            subtitle: 'Grouped by visual dot-families. Read Right-to-Left; non-connectors (ا د ڈ ذ ر ڑ ز ژ و) never join to the left.',
+            desc: 'Grouped by visual dot-families. Tap any letter to hear its name and inspect mouth placement.',
+            kind: 'consonant',
+            groups: [
+              {
+                title: 'Alif & Be Family',
+                name: 'Alif & Be Family',
+                items: [
+                  ['ا', 'alif · a/ā', 'Non-connector · vowel carrier'],
+                  ['آ', 'alif madd · ā', 'Initial long ā'],
+                  ['ب', 'be · b', '1 dot below'],
+                  ['پ', 'pe · p', '3 dots below'],
+                  ['ت', 'te · t', 'Dental t · 2 dots above'],
+                  ['ٹ', 'ṭe · ṭ', 'Retroflex ṭ · tiny ط above'],
+                  ['ث', 'se · s', '3 dots above (Arabic loans)']
+                ]
+              },
+              {
+                title: 'Jīm & Dāl / Re Families',
+                name: 'Jīm & Dāl / Re Families',
+                items: [
+                  ['ج', 'jīm · j', '1 dot inside'],
+                  ['چ', 'ce · ch', '3 dots inside'],
+                  ['ح', 'baṛī he · h', 'No dots (Arabic loans)'],
+                  ['خ', 'xe · kh', 'Uvular fricative · 1 dot above'],
+                  ['د', 'dāl · d', 'Dental d · non-connector'],
+                  ['ڈ', 'ḍāl · ḍ', 'Retroflex ḍ · non-connector'],
+                  ['ذ', 'zāl · z', '1 dot above · non-connector'],
+                  ['ر', 're · r', 'Tapped r · non-connector'],
+                  ['ڑ', 'ṛe · ṛ', 'Retroflex flap ṛ · non-connector'],
+                  ['ز', 'ze · z', '1 dot above · non-connector'],
+                  ['ژ', 'že · zh', '3 dots above (Persian loans)']
+                ]
+              },
+              {
+                title: 'Sīn, Swād, To’e & Ain Families',
+                name: 'Sīn, Swād, To’e & Ain Families',
+                items: [
+                  ['س', 'sīn · s', 'Crisp dental s'],
+                  ['ش', 'śīn · sh', '3 dots above'],
+                  ['ص', 'swād · s', 'Arabic loan s'],
+                  ['ض', 'zwād · z', 'Arabic loan z'],
+                  ['ط', 'to’e · t', 'Arabic loan dental t'],
+                  ['ظ', 'zo’e · z', 'Arabic loan z'],
+                  ['ع', 'ain · ’', 'Glottal/vowel pause (Arabic)'],
+                  ['غ', 'ġain · gh', 'Voiced uvular fricative']
+                ]
+              },
+              {
+                title: 'Fe, Qāf, Kāf, Lām to Ye',
+                name: 'Fe, Qāf, Kāf, Lām to Ye',
+                items: [
+                  ['ف', 'fe · f', '1 dot above'],
+                  ['ق', 'qāf · q', 'Deep uvular q · 2 dots'],
+                  ['ک', 'kāf · k', 'Unaspirated k'],
+                  ['گ', 'gāf · g', 'Double stroke above'],
+                  ['ل', 'lām · l', 'Clear light l'],
+                  ['م', 'mīm · m', 'Bilabial m'],
+                  ['ن', 'nūn · n', '1 dot inside'],
+                  ['ں', 'nūn ġunna · ̃', 'Final nasalization (no dot)'],
+                  ['و', 'wāo · v / o / ū', 'Non-connector · consonant/vowel'],
+                  ['ہ', 'choṭī he · h / ā', 'Final -h or -ā sound'],
+                  ['ھ', 'do-caśmī he · h', 'Aspiration marker ONLY'],
+                  ['ء', 'hamza · ’', 'Separates adjacent vowels'],
+                  ['ی', 'choṭī ye · ī / y', 'Long ee or y'],
+                  ['ے', 'baṛī ye · e / ai', 'Word-final e / ai vowel']
+                ]
+              }
+            ]
+          },
+          {
+            title: 'Aspirated Consonants (دو چشمی ھ Digraphs)',
+            subtitle: 'Attach Do-Chashmi He (ھ) to 11 stops/flaps to add a strong puff of breath — just like Hindi महाप्राण.',
+            desc: 'Attach Do-Chashmi He (ھ) to create the 11 aspirated Hindustani consonants.',
+            kind: 'consonant',
+            items: [
+              ['بھ', 'bha', 'Aspirated b (ب + ھ)'],
+              ['پھ', 'pha', 'Aspirated p (پ + ھ)'],
+              ['تھ', 'tha', 'Dental aspirated t (ت + ھ)'],
+              ['ٹھ', 'ṭha', 'Retroflex aspirated ṭ (ٹ + ھ)'],
+              ['جھ', 'jha', 'Aspirated j (ج + ھ)'],
+              ['چھ', 'cha', 'Aspirated ch (چ + ھ)'],
+              ['دھ', 'dha', 'Dental aspirated d (د + ھ)'],
+              ['ڈھ', 'ḍha', 'Retroflex aspirated ḍ (ڈ + ھ)'],
+              ['ڑھ', 'ṛha', 'Aspirated retroflex flap (ڑ + ھ)'],
+              ['کھ', 'kha', 'Aspirated k (ک + ھ)'],
+              ['گھ', 'gha', 'Aspirated g (گ + ھ)']
+            ]
+          },
+          {
+            title: 'Vowel Connectors & Short Diacritics (اعراب)',
+            subtitle: 'Tap a consonant above, then tap a connector below to hear live Urdu syllable joining (کا · کی · کے · کو · کھ).',
+            desc: 'Long vowel letters and optional short-vowel marks (Aerab).',
+            kind: 'matra',
+            items: [
+              ['ا', 'ā', 'Long ā (کا = kā)'],
+              ['ی', 'ī', 'Long ī (کی = kī)'],
+              ['ے', 'e / ai', 'Final e/ai (کے = ke)'],
+              ['و', 'o / ū', 'Long o/ū (کو = ko)'],
+              ['ھ', 'h (asp.)', 'Aspiration (کھ = kh)'],
+              ['َ', 'zabar · a', 'Short a above letter'],
+              ['ِ', 'zer · i / -e-', 'Short i / Izāfat below'],
+              ['ُ', 'peś · u', 'Short u above letter'],
+              ['ّ', 'taśdīd', 'Doubles consonant']
+            ]
+          }
+        ];
+
+        SCRIPT_GUIDES.ur = {
+          ...hiGuide,
+          langId: 'ur',
+          name: 'Urdu Nastaliq Script (نستعلیق)',
+          title: 'Urdu Nastaliq Script (نستعلیق)',
+          scriptName: 'Perso-Arabic Nastaliq (RTL)',
+          subtitle: '38 Abjad letters · 11 Do-Chashmi He aspirates · Right-to-Left cursive flow',
+          summary: 'Urdu adapts the Perso-Arabic script into flowing Nastaliq calligraphy, adding retroflex letters (ٹ ڈ ڑ), aspirated digraphs (ھ), and final ے / ں to represent every Hindustani sound.',
+          intro: 'Urdu adapts the Perso-Arabic script into flowing Nastaliq calligraphy, adding retroflex letters (ٹ ڈ ڑ), aspirated digraphs (ھ), and final ے / ں.',
+          baseConsonant: 'ک',
+          matras: [
+            ['ا', 'ā', 'کا'], ['ی', 'ī', 'کی'], ['ے', 'e', 'کے'], ['و', 'o/ū', 'کو'], ['ھ', 'h (asp.)', 'کھ']
+          ],
+          sections: urSections
+        };
+      }
+
+      // 5) Urdu Classical Poets C2 Reader (Schema-adaptive to match CLASSICAL_READER.hi exactly)
+      if (typeof CLASSICAL_READER === 'object' && CLASSICAL_READER) {
+        const hiSample = (CLASSICAL_READER.hi && CLASSICAL_READER.hi[0]) ? CLASSICAL_READER.hi[0] : {};
+        const tokKey = Array.isArray(hiSample.tokens) ? 'tokens' : (Array.isArray(hiSample.words) ? 'words' : 'tokens');
+        const tokSample = (hiSample[tokKey] && hiSample[tokKey][0]) ? hiSample[tokKey][0] : {};
+        const tokIsArray = Array.isArray(tokSample);
+
+        const buildToken = (w, r, m, g) => {
+          if (tokIsArray) return [w, r, m, g];
+          const t = {};
+          const keys = Object.keys(tokSample);
+          const setIf = (cands, val, fallbackKey) => {
+            let hit = false;
+            cands.forEach(k => { if (keys.includes(k)) { t[k] = val; hit = true; } });
+            if (!hit) t[fallbackKey] = val;
+          };
+          setIf(['word', 'w', 'text', 'native', 'script', 'token'], w, 'word');
+          setIf(['roman', 'r', 'translit', 'iast', 'iso'], r, 'roman');
+          setIf(['meaning', 'm', 'gloss', 'en', 'english'], m, 'meaning');
+          setIf(['grammar', 'g', 'note', 'pos', 'role', 'tag'], g, 'grammar');
+          return t;
+        };
+
+        const buildPoem = (cfg) => {
+          const obj = {
+            id: cfg.id,
+            poet: cfg.poet,
+            author: cfg.poet,
+            title: cfg.title,
+            work: cfg.work,
+            source: cfg.work,
+            era: cfg.era,
+            period: cfg.era,
+            meter: cfg.meter,
+            form: cfg.meter,
+            verse: cfg.native,
+            text: cfg.native,
+            native: cfg.native,
+            script: cfg.native,
+            original: cfg.native,
+            roman: cfg.roman,
+            translit: cfg.roman,
+            translation: cfg.translation,
+            meaning: cfg.translation,
+            english: cfg.translation,
+            note: cfg.note,
+            commentary: cfg.note,
+            context: cfg.note
+          };
+          obj[tokKey] = cfg.tokens.map(([w, r, m, g]) => buildToken(w, r, m, g));
+          if (tokKey !== 'tokens') obj.tokens = obj[tokKey];
+          return obj;
+        };
+
+        CLASSICAL_READER.ur = [
+          buildPoem({
+            id: 'ur-c2-ghalib-1',
+            poet: 'Mirza Ghalib (مرزا غالب)',
+            title: 'Hazārõ Xwāhiśẽ Aisī (ہزاروں خواہشیں ایسی)',
+            work: 'Dīwān-e-Ġālib · Ghazal',
+            era: '19th c. Delhi',
+            meter: 'Ghazal · Bahr-e-Hazaj',
+            native: 'ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے — بہت نکلے مرے ارمان لیکن پھر بھی کم نکلے',
+            roman: 'hazārõ xwāhiśẽ aisī ki har xwāhiś pe dam nikle — bahut nikle mire armān lekin phir bhī kam nikle',
+            translation: 'A thousand desires, each so intense one could die for it; many of my longings were fulfilled, yet still too few came out.',
+            note: 'Masterclass in Ghazal architecture: Qāfiya = دم / کم (rhyming core), Radīf = نکلے (exact refrain). Notice metrical shortenings پہ (for پر) and مرے (for میرے).',
+            tokens: [
+              ['ہزاروں', 'hazārõ', 'thousands of', 'Numeral (oblique pl.)'],
+              ['خواہشیں', 'xwāhiśẽ', 'desires, longings', 'Noun f.pl. (Persian)'],
+              ['ایسی', 'aisī', 'such, of this kind', 'Adj. f.'],
+              ['کہ', 'ki', 'that', 'Subordinating conj.'],
+              ['ہر', 'har', 'every, each', 'Determiner'],
+              ['پہ', 'pe', 'on, upon (poetic پر)', 'Poetic postposition'],
+              ['دم', 'dam', 'breath, life (Qāfiya)', 'Noun m. · Rhyme'],
+              ['نکلے', 'nikle', 'may depart / come out (Radīf)', 'Verb subj./past · Refrain'],
+              ['بہت', 'bahut', 'many, much', 'Quantifier'],
+              ['مرے', 'mire', 'my (poetic میرے)', 'Possessive (metrical)'],
+              ['ارمان', 'armān', 'yearnings, aspirations', 'Noun m. (Persian)'],
+              ['لیکن', 'lekin', 'but, however', 'Conjunction'],
+              ['پھر بھی', 'phir bhī', 'even still, yet', 'Concessive adverb'],
+              ['کم', 'kam', 'few, little (Qāfiya)', 'Adj. · Rhyme']
+            ]
+          }),
+          buildPoem({
+            id: 'ur-c2-ghalib-2',
+            poet: 'Mirza Ghalib (مرزا غالب)',
+            title: 'Dil-e-Nādā̃ Tujhe Huā Kyā Hai (دلِ ناداں)',
+            work: 'Dīwān-e-Ġālib · Matla',
+            era: '19th c. Delhi',
+            meter: 'Ghazal · Bahr-e-Khafīf',
+            native: 'دلِ ناداں تجھے ہوا کیا ہے — آخر اس درد کی دوا کیا ہے',
+            roman: 'dil-e-nādā̃ tujhe huā kyā hai — āxir is dard kī dawā kyā hai',
+            translation: 'O naive heart, what has happened to you? What, after all, is the cure for this ache?',
+            note: 'Classic opening Matla featuring Persian Izāfat (دلِ ناداں = naive heart), intimate address تجھے (to you), and haunting simplicity.',
+            tokens: [
+              ['دلِ', 'dil-e', 'heart of / heart (with Izāfat)', 'Noun m. + Izāfat (-e-)'],
+              ['ناداں', 'nādā̃', 'naive, innocent, unknowing', 'Adj. (Persian)'],
+              ['تجھے', 'tujhe', 'to you (intimate)', 'Pronoun (dative)'],
+              ['ہوا', 'huā', 'happened, became', 'Verb past m.sg.'],
+              ['کیا ہے', 'kyā hai', 'what is (Radīf)', 'Interrogative + copula'],
+              ['آخر', 'āxir', 'after all, ultimately', 'Adverb (Arabic)'],
+              ['اس', 'is', 'this (oblique of یہ)', 'Demonstrative obl.'],
+              ['درد', 'dard', 'pain, ache', 'Noun m. (Persian)'],
+              ['کی', 'kī', 'of (agrees w/ fem. دوا)', 'Postposition f.'],
+              ['دوا', 'dawā', 'medicine, cure (Qāfiya)', 'Noun f. · Rhyme']
+            ]
+          }),
+          buildPoem({
+            id: 'ur-c2-iqbal-1',
+            poet: 'Allama Iqbal (علامہ اقبال)',
+            title: 'Xudī Ko Kar Buland Itnā (خودی کو کر بلند اتنا)',
+            work: 'Bāl-e-Jibrīl · Philosophical Ghazal',
+            era: '20th c. Lahore',
+            meter: 'Ghazal · Bahr-e-Hazaj',
+            native: 'خودی کو کر بلند اتنا کہ ہر تقدیر سے پہلے — خدا بندے سے خود پوچھے بتا تیری رضا کیا ہے',
+            roman: 'xudī ko kar buland itnā ki har taqdīr se pahle — xudā bande se xud pūche batā terī razā kyā hai',
+            translation: 'Elevate your selfhood so high that before writing every destiny, God Himself asks the seeker: "Tell Me, what is your will?"',
+            note: 'Iqbal’s signature concept of خودی (selfhood / inner agency) paired with crisp Perso-Arabic philosophical nouns (تقدیر، رضا) and pure Hindustani imperatives (کر، بتا).',
+            tokens: [
+              ['خودی', 'xudī', 'selfhood, inner dignity', 'Noun f. (Iqbalian key term)'],
+              ['کو', 'ko', 'object marker', 'Postposition'],
+              ['کر', 'kar', 'make! (imperative)', 'Verb imp.'],
+              ['بلند', 'buland', 'lofty, elevated, high', 'Adj. (Persian)'],
+              ['اتنا', 'itnā', 'so much, to this degree', 'Intensifier'],
+              ['تقدیر', 'taqdīr', 'destiny, decree', 'Noun f. (Arabic)'],
+              ['سے پہلے', 'se pahle', 'before', 'Compound postposition'],
+              ['خدا', 'xudā', 'God', 'Noun m. (Persian)'],
+              ['بندے', 'bande', 'devotee, human being (obl.)', 'Noun m. oblique'],
+              ['خود', 'xud', 'Himself, personally', 'Reflexive pronoun'],
+              ['پوچھے', 'pūche', 'may ask', 'Verb subjunctive'],
+              ['بتا', 'batā', 'tell!', 'Verb imp.'],
+              ['تیری', 'terī', 'your (f. agreeing w/ رضا)', 'Possessive f.'],
+              ['رضا', 'razā', 'will, pleasure, consent', 'Noun f. (Arabic)']
+            ]
+          })
+        ];
+      }
+
+      // 6) Urdu Spoken Letter Names for Accurate Script Tab TTS
+      const URDU_LETTER_SPEECH = {
+        'ا':'الف', 'آ':'الف مد آ', 'ب':'بے', 'پ':'پے', 'ت':'تے', 'ٹ':'ٹے', 'ث':'ثے',
+        'ج':'جیم', 'چ':'چے', 'ح':'بڑی ہے', 'خ':'خے', 'د':'دال', 'ڈ':'ڈال', 'ذ':'ذال',
+        'ر':'رے', 'ڑ':'ڑے', 'ز':'زے', 'ژ':'ژے', 'س':'سین', 'ش':'شین', 'ص':'صاد', 'ض':'ضاد',
+        'ط':'طوئے', 'ظ':'ظوئے', 'ع':'عین', 'غ':'غین', 'ف':'فے', 'ق':'قاف', 'ک':'کاف', 'گ':'گاف',
+        'ل':'لام', 'م':'میم', 'ن':'نون', 'ں':'نون غنہ', 'و':'واؤ', 'ہ':'چھوٹی ہے',
+        'ھ':'دو چشمی ہے', 'ء':'ہمزہ', 'ی':'چھوٹی یے', 'ے':'بڑی یے',
+        'بھ':'بھا', 'پھ':'پھا', 'تھ':'تھا', 'ٹھ':'ٹھا', 'جھ':'جھا', 'چھ':'چھا',
+        'دھ':'دھا', 'ڈھ':'ڈھا', 'ڑھ':'ڑھا', 'کھ':'کھا', 'گھ':'گھا',
+        'َ':'زبر', 'ِ':'زیر', 'ُ':'پیش', 'ّ':'تشدید'
+      };
+
+      if (typeof window.speakText === 'function') {
+        const _origSpeakUr = window.speakText;
+        window.speakText = function(txt, langId = state.langId, customRate = null) {
+          if (langId === 'ur' && txt && URDU_LETTER_SPEECH[txt]) {
+            return _origSpeakUr(URDU_LETTER_SPEECH[txt], 'ur', customRate);
+          }
+          return _origSpeakUr(txt, langId, customRate);
+        };
+      }
     })();
 
 switchAndRender();
