@@ -495,7 +495,7 @@
       </div>
 
       <!-- CEFR A1-C2 Selector (Always 1 clean row on mobile & desktop) -->
-      <div id="cefrStrip" class="grid grid-cols-6 gap-1 sm:gap-2"></div>
+      <div id="cefrStrip" class="grid grid-cols-3 sm:grid-cols-[repeat(6,minmax(0,1fr))_minmax(88px,0.78fr)] gap-1.5 sm:gap-2"></div>
 
       <!-- 5 Study Mode Tabs (Vocab, Quiz, Script, Grammar, Classics) -->
       <div class="flex overflow-x-auto no-scrollbar snap-x gap-1 sm:gap-1.5 p-1 sm:p-1.5 bg-ivory dark:bg-slate-900/80 rounded-2xl border border-editorialBorder dark:border-slate-700" role="tablist">
@@ -726,6 +726,20 @@
         <button type="button" onclick="closeMasteryBadgeModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">✕</button>
       </div>
       <div id="masteryBadgeBody" class="p-5 sm:p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DECK MASTERY INSPECTOR ==================== -->
+  <div id="deckMasteryModal" onclick="if(event.target===this) closeDeckMasteryModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden duo-pop">
+      <div class="px-5 sm:px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/70">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Deck Progress Breakdown</div>
+          <h3 id="deckMasteryTitle" class="font-serif text-2xl text-slate-900 dark:text-white leading-none mt-0.5">Mastered & Not Mastered Cards</h3>
+        </div>
+        <button type="button" onclick="closeDeckMasteryModal()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500">✕</button>
+      </div>
+      <div id="deckMasteryBody" class="p-5 sm:p-6 overflow-y-auto space-y-4"></div>
     </div>
   </div>
 
@@ -3217,7 +3231,7 @@
       searchQuery: '',
       topicFilter: 'ALL',
       srsFilter: 'ALL', // 'ALL' | 'DUE' | 'NEW' | 'LEARNING' | 'MASTERED'
-      setSize: 25,      // 20 | 50 | 100 | 0 (All)
+      setSize: 0,      // 20 | 50 | 100 | 0 (All)
       setIndex: 0,
       cardIndexInSet: 0,
       vocabFlipped: false,
@@ -3464,7 +3478,7 @@
 
     function getCurrentStudySet(filtered) {
       if (filtered.length === 0) return { setItems: [], totalSets: 1, startIdx: 0, endIdx: 0 };
-      const size = state.setSize === 0 ? filtered.length : state.setSize;
+      const size = filtered.length;
       const totalSets = Math.max(1, Math.ceil(filtered.length / size));
       if (state.setIndex >= totalSets) state.setIndex = 0;
       const startIdx = state.setIndex * size;
@@ -3850,22 +3864,13 @@
       if (filtered.length === 0) return '';
       return `
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="text-[11px] font-bold text-slate-400">Set Size:</span>
-          <select onchange="setBatchSize(Number(this.value))" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 font-bold text-xs">
-            ${[25, 50, 100, 150, 0].map(sz => `<option value="${sz}" ${state.setSize === sz ? 'selected' : ''}>${sz === 0 ? 'All' : sz}</option>`).join('')}
-          </select>
-
-          <button onclick="stepStudySet(-1, ${totalSets})" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 font-bold hover:border-saffron">◀</button>
-          <select onchange="jumpStudySet(Number(this.value))" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 font-bold text-xs">
-            ${Array.from({ length: totalSets }, (_, i) => {
-              const s = i * (state.setSize || filtered.length) + 1;
-              const e = Math.min(filtered.length, (i + 1) * (state.setSize || filtered.length));
-              return `<option value="${i}" ${state.setIndex === i ? 'selected' : ''}>Set ${i + 1} (${s}–${e})</option>`;
-            }).join('')}
-          </select>
-          <button onclick="stepStudySet(1, ${totalSets})" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 font-bold hover:border-saffron">▶</button>
-
-          <button onclick="shuffleCurrentSet()" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold hover:bg-indigo-100 transition">
+          <span class="px-2.5 py-1 rounded-lg bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
+            Showing All (${filtered.length.toLocaleString()})
+          </span>
+          <button type="button" onclick="openDeckMasteryModal()" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
+            📋 Mastered & Remaining
+          </button>
+          <button type="button" onclick="shuffleCurrentSet()" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold hover:bg-indigo-100 transition">
             🔀 Shuffle Set
           </button>
         </div>
@@ -4453,15 +4458,19 @@
         const item = pool[idx];
         const isReverse = mode === 'en-script';
         const correctVal = isReverse ? item.word : item.meaning;
-        const dist = [];
-        const used = new Set([correctVal]);
-        let guard = 0;
-        while (dist.length < 3 && dist.length < deck.length - 1 && guard < 40) {
-          guard++;
-          const cand = deck[Math.floor(Math.random() * deck.length)];
-          const candVal = isReverse ? cand.word : cand.meaning;
-          if (!used.has(candVal)) { used.add(candVal); dist.push(candVal); }
-        }
+        const dist = (typeof window.__vkPickTrapDistractors === 'function')
+          ? window.__vkPickTrapDistractors(item, deck, isReverse, 3)
+          : (() => {
+              const out = [], used = new Set([correctVal]);
+              let guard = 0;
+              while (out.length < 3 && out.length < deck.length - 1 && guard < 40) {
+                guard++;
+                const cand = deck[Math.floor(Math.random() * deck.length)];
+                const candVal = isReverse ? cand.word : cand.meaning;
+                if (!used.has(candVal)) { used.add(candVal); out.push(candVal); }
+              }
+              return out;
+            })();
         return {
           word: item.word, roman: item.roman, meaning: item.meaning,
           correct: correctVal,
@@ -4986,6 +4995,7 @@
         if (typeof closeChatDrawer === 'function') closeChatDrawer();
         if (typeof closeErrorLogModal === 'function') closeErrorLogModal();
         if (typeof closeOnboardingModal === 'function') closeOnboardingModal(true);
+        if (typeof closeDeckMasteryModal === 'function') closeDeckMasteryModal();
         if (typeof closeMasteryBadgeModal === 'function') closeMasteryBadgeModal();
         closeLangMenu();
         closeDataModal();
@@ -8890,6 +8900,61 @@
         startedAt: 0
       };
 
+      window.__vkGetCheckpointSnap = function() {
+        if (!cp.active || cp.finished || cp.failed || !Array.isArray(cp.questions) || !cp.questions.length) return null;
+        return {
+          kind: 'checkpoint',
+          langId: cp.langId,
+          level: cp.level,
+          idx: cp.idx,
+          hearts: cp.hearts,
+          maxHearts: cp.maxHearts,
+          answered: cp.answered,
+          selectedOpt: cp.selectedOpt,
+          matchLeftSel: cp.matchLeftSel,
+          matchRightSel: cp.matchRightSel,
+          matchSolvedIds: Array.from(cp.matchSolvedIds || []),
+          matchWrongPair: cp.matchWrongPair,
+          greSelections: Array.isArray(cp.greSelections) ? [...cp.greSelections] : [],
+          greResults: Array.isArray(cp.greResults) ? [...cp.greResults] : [],
+          mcqCorrect: cp.mcqCorrect,
+          matchCorrect: cp.matchCorrect,
+          greCorrect: cp.greCorrect,
+          streakAtStart: cp.streakAtStart || 0,
+          xpEarned: cp.xpEarned || 0,
+          startedAt: cp.startedAt || Date.now(),
+          questions: cp.questions
+        };
+      };
+      window.__vkRestoreCheckpointSnap = function(snap) {
+        if (!snap || !Array.isArray(snap.questions) || !snap.questions.length) return false;
+        cp.active = true;
+        cp.langId = snap.langId || state.langId;
+        cp.level = snap.level || state.level;
+        cp.questions = snap.questions;
+        cp.idx = Math.max(0, Math.min(snap.questions.length - 1, Number(snap.idx) || 0));
+        cp.hearts = Number.isFinite(Number(snap.hearts)) ? Number(snap.hearts) : MAX_HEARTS;
+        cp.maxHearts = Number(snap.maxHearts) || MAX_HEARTS;
+        cp.failed = false;
+        cp.finished = false;
+        cp.answered = Boolean(snap.answered);
+        cp.selectedOpt = snap.selectedOpt ?? null;
+        cp.matchLeftSel = snap.matchLeftSel ?? null;
+        cp.matchRightSel = snap.matchRightSel ?? null;
+        cp.matchSolvedIds = new Set(Array.isArray(snap.matchSolvedIds) ? snap.matchSolvedIds : []);
+        cp.matchWrongPair = snap.matchWrongPair ?? null;
+        cp.greSelections = Array.isArray(snap.greSelections) ? [...snap.greSelections] : [];
+        cp.greResults = Array.isArray(snap.greResults) ? [...snap.greResults] : [];
+        cp.mcqCorrect = Number(snap.mcqCorrect) || 0;
+        cp.matchCorrect = Number(snap.matchCorrect) || 0;
+        cp.greCorrect = Number(snap.greCorrect) || 0;
+        cp.streakAtStart = Number(snap.streakAtStart) || 0;
+        cp.xpEarned = Number(snap.xpEarned) || 0;
+        cp.startedAt = Number(snap.startedAt) || Date.now();
+        state.activeTab = 'quiz';
+        return true;
+      };
+
       function resetSubStateForQuestion() {
         cp.answered = false;
         cp.selectedOpt = null;
@@ -9310,28 +9375,22 @@
 
         if (q.numBlanks === 2) {
           return `<p class="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-loose">
-            During a thoughtful ${langN} conversation, the speaker first frames the notion of
-            <strong class="text-slate-950 dark:text-white">"${escapeHTML(b0.shortM)}"</strong>
-            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b0.pos)})</span>
-            by choosing ${p0}; yet as the dialogue turns toward
-            <strong class="text-slate-950 dark:text-white">"${escapeHTML(b1.shortM)}"</strong>
-            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b1.pos)})</span>,
-            only ${p1} preserves the exact nuance of the thought.
+            Although the opening claim seemed to rely solely on ${p0}
+            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b0.pos || 'term')} · "${escapeHTML(b0.shortM)}")</span>,
+            the speaker unexpectedly pivoted; consequently, only ${p1}
+            <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b1.pos || 'term')} · "${escapeHTML(b1.shortM)}")</span>
+            sustains the contrast without contradicting the first clause.
           </p>`;
         }
 
         const p2 = renderInlineGREBlank(b2, 2);
         return `<p class="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-loose">
-          In a nuanced ${langN} passage, the narrator opens by expressing
-          <strong class="text-slate-950 dark:text-white">"${escapeHTML(b0.shortM)}"</strong>
-          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b0.pos)})</span>
-          through ${p0}. Rather than stopping there, the argument pivots to highlight
-          <strong class="text-slate-950 dark:text-white">"${escapeHTML(b1.shortM)}"</strong>
-          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b1.pos)})</span>
-          with ${p1}, before resolving the entire idea around
-          <strong class="text-slate-950 dark:text-white">"${escapeHTML(b2.shortM)}"</strong>
-          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b2.pos)})</span>
-          by closing with ${p2}.
+          Far from being a mere aside, the narrator’s emphasis on ${p0}
+          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b0.pos || 'term')} · "${escapeHTML(b0.shortM)}")</span>
+          anchors the opening premise. Yet instead of conceding to that expectation, the next clause introduces ${p1}
+          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b1.pos || 'term')} · "${escapeHTML(b1.shortM)}")</span>,
+          thereby preparing the final synthesis around ${p2}
+          <span class="text-xs font-semibold text-slate-400">(${escapeHTML(b2.pos || 'term')} · "${escapeHTML(b2.shortM)}")</span>.
         </p>`;
       }
 
@@ -12529,6 +12588,45 @@
         return { sentences, questions: qs };
       }
 
+      window.__vkGetMilestoneRCSnap = function() {
+        if (!rc.active || rc.finished || !Array.isArray(rc.questions) || !rc.questions.length) return null;
+        return {
+          kind: 'rc',
+          langId: rc.langId,
+          level: rc.level,
+          milestonePct: rc.milestonePct,
+          isPreviewTest: Boolean(rc.isPreviewTest),
+          sentences: rc.sentences,
+          lex: rc.lex,
+          questions: rc.questions,
+          qIdx: rc.qIdx,
+          score: rc.score,
+          answered: rc.answered,
+          selectedOpt: rc.selectedOpt,
+          startedAt: rc.startedAt
+        };
+      };
+      window.__vkRestoreMilestoneRCSnap = function(snap) {
+        if (!snap || !Array.isArray(snap.questions) || !snap.questions.length) return false;
+        rc.active = true;
+        rc.langId = snap.langId || state.langId;
+        rc.level = snap.level || state.level;
+        rc.milestonePct = Number(snap.milestonePct) || 25;
+        rc.isPreviewTest = Boolean(snap.isPreviewTest);
+        rc.sentences = Array.isArray(snap.sentences) ? snap.sentences : [];
+        rc.lex = snap.lex || null;
+        rc.questions = snap.questions;
+        rc.qIdx = Math.max(0, Math.min(snap.questions.length - 1, Number(snap.qIdx) || 0));
+        rc.score = Number(snap.score) || 0;
+        rc.answered = Boolean(snap.answered);
+        rc.selectedOpt = snap.selectedOpt ?? null;
+        rc.finished = false;
+        rc.passed = false;
+        rc.startedAt = Number(snap.startedAt) || Date.now();
+        state.activeTab = 'quiz';
+        return true;
+      };
+
       function launchMilestoneRC(milestoneObj, isPreviewTest = false) {
         const deck = (typeof getActiveVocabDeck === 'function') ? getActiveVocabDeck() : null;
         if (!deck || !deck.items || !deck.items.length) return;
@@ -12781,7 +12879,7 @@
             <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-6 space-y-4 shadow-lg">
               <div class="space-y-1">
                 <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${escapeHTML(q.tag)}</span>
-                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${escapeHTML(promptTxt)}</h3>
+                <div class="text-slate-900 dark:text-white">${typeof window.__vkFmtExamText === 'function' && q.promptRoman ? window.__vkFmtExamText(q.prompt, q.promptRoman, rc.langId, 'prompt') : `<h3 class="font-serif text-xl sm:text-2xl leading-snug">${escapeHTML(promptTxt)}</h3>`}</div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -12796,7 +12894,7 @@
                     <button type="button" onclick="answerMilestoneRC(${i})" ${rc.answered ? 'disabled' : ''}
                       class="duo-btn p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 ${cls}">
                       <span class="w-7 h-7 rounded-lg bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 text-slate-500">${i + 1}</span>
-                      <div class="min-w-0 flex-1">${renderQuizOptionHTML(opt, q.isTargetOption, rc.langId)}</div>
+                      <div class="min-w-0 flex-1">${typeof window.__vkFmtExamText === 'function' && Array.isArray(q.optionsRoman) && q.optionsRoman[i] ? window.__vkFmtExamText(opt, q.optionsRoman[i], rc.langId, 'option') : renderQuizOptionHTML(opt, q.isTargetOption, rc.langId)}</div>
                     </button>`;
                 }).join('')}
               </div>
@@ -14261,7 +14359,7 @@ switchAndRender();
             native: pick.segmentsNative || [],
             roman: pick.segmentsRoman || [],
             topic: pick.topic || '',
-            contextEn: pick.contextEn || ''
+            contextEn: (['A1','A2'].includes(String(level || '').toUpperCase()) ? (pick.contextEn || '') : '')
           },
           blanks: adaptedBlanks,
           frames: [],
@@ -14298,10 +14396,13 @@ switchAndRender();
         const qList = chosen.questions.slice(0, 5).map(q => ({
           tag: q.tag || 'Comprehension',
           prompt: q.prompt,
-          isTargetOption: Boolean(q.isTargetOption),
+          promptRoman: q.promptRoman || '',
+          isTargetOption: Boolean(q.isTargetOption || (Array.isArray(q.optionsRoman) && q.optionsRoman.length)),
           correct: q.options[q.answerIdx],
           options: [...q.options],
-          explain: q.explain || ''
+          optionsRoman: Array.isArray(q.optionsRoman) ? [...q.optionsRoman] : null,
+          explain: q.explain || '',
+          explainRoman: q.explainRoman || ''
         }));
 
         return {
@@ -14374,6 +14475,48 @@ switchAndRender();
         timerHandle: null,
         passScore: 11,
         results: null
+      };
+
+      window.__vkGetPlacementSnap = function() {
+        if (!pe.active || pe.phase === 'finished') return null;
+        return {
+          kind: 'placement',
+          phase: pe.phase,
+          langId: pe.langId,
+          targetLevel: pe.targetLevel,
+          evalLevel: pe.evalLevel,
+          data: pe.data,
+          qIdx: pe.qIdx,
+          answers: pe.answers,
+          matchDraft: pe.matchDraft,
+          matchPendingLeft: pe.matchPendingLeft,
+          matchPendingRight: pe.matchPendingRight,
+          timeLeftSec: pe.timeLeftSec,
+          timeLimitSec: pe.timeLimitSec,
+          passScore: pe.passScore
+        };
+      };
+      window.__vkRestorePlacementSnap = function(snap) {
+        if (!snap || !snap.data || !Array.isArray(snap.data.questions)) return false;
+        stopPlacementTimer();
+        pe.active = true;
+        pe.phase = snap.phase || 'running';
+        pe.langId = snap.langId || state.langId;
+        pe.targetLevel = snap.targetLevel || 'A2';
+        pe.evalLevel = snap.evalLevel || 'A1';
+        pe.data = snap.data;
+        pe.qIdx = Math.max(0, Math.min(snap.data.questions.length - 1, Number(snap.qIdx) || 0));
+        pe.answers = Array.isArray(snap.answers) ? snap.answers : new Array(snap.data.questions.length).fill(null);
+        pe.matchDraft = (snap.matchDraft && typeof snap.matchDraft === 'object') ? { ...snap.matchDraft } : {};
+        pe.matchPendingLeft = snap.matchPendingLeft ?? null;
+        pe.matchPendingRight = snap.matchPendingRight ?? null;
+        pe.timeLimitSec = Number(snap.timeLimitSec) || 900;
+        pe.timeLeftSec = Math.max(1, Math.min(pe.timeLimitSec, Number(snap.timeLeftSec) || pe.timeLimitSec));
+        pe.passScore = Number(snap.passScore) || 11;
+        pe.results = null;
+        state.activeTab = 'quiz';
+        if (pe.phase === 'running') startPlacementTimer();
+        return true;
       };
 
       function stopPlacementTimer() {
@@ -14834,7 +14977,7 @@ switchAndRender();
                     <button type="button" onclick="peTapMatch5Plus1('right', '${escapeJS(id)}')"
                       class="duo-btn w-full min-h-[58px] px-3 py-2.5 rounded-2xl border text-left transition flex items-center gap-2.5 ${cls}">
                       <span class="text-base font-extrabold shrink-0 ${slot >= 0 ? '' : 'opacity-30'}">${slot >= 0 ? PAIR_BADGES[slot] : '○'}</span>
-                      <span class="text-xs sm:text-sm font-bold leading-snug">${escapeHTML(it.meaning)}</span>
+                      <div class="min-w-0 flex-1">${typeof window.__vkFmtExamText === 'function' && it.meaningRoman ? window.__vkFmtExamText(it.meaning, it.meaningRoman, pe.langId, 'option') : `<span class="text-xs sm:text-sm font-bold leading-snug">${escapeHTML(it.meaning)}</span>`}</div>
                     </button>`;
                 }).join('')}
               </div>
@@ -14882,16 +15025,17 @@ switchAndRender();
             <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-6 space-y-4 shadow-lg">
               <div class="space-y-1">
                 <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300">${escapeHTML(q.tag || 'Reading Comprehension')}</span>
-                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${escapeHTML(q.prompt)}</h3>
+                <div class="text-slate-900 dark:text-white">${typeof window.__vkFmtExamText === 'function' && q.promptRoman ? window.__vkFmtExamText(q.prompt, q.promptRoman, pe.langId, 'prompt') : `<h3 class="font-serif text-xl sm:text-2xl leading-snug">${escapeHTML(q.prompt)}</h3>`}</div>
               </div>
               <div class="space-y-2">
                 ${q.options.map((opt, oIdx) => {
                   const sel = chosen === oIdx;
+                  const optR = (Array.isArray(q.optionsRoman) && q.optionsRoman[oIdx]) ? q.optionsRoman[oIdx] : '';
                   return `
                     <button type="button" onclick="peSelectRC(${oIdx})"
                       class="duo-btn w-full p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 transition ${sel ? 'bg-royal/10 dark:bg-indigo-500/25 border-royal text-royal dark:text-indigo-100' : 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-sky-400 text-slate-900 dark:text-white'}">
                       <span class="w-7 h-7 rounded-lg border ${sel ? 'bg-royal border-royal text-white' : 'bg-ivory dark:bg-slate-800 border-editorialBorder dark:border-slate-600 text-slate-500'} text-xs font-extrabold flex items-center justify-center shrink-0">${String.fromCharCode(65 + oIdx)}</span>
-                      <span class="text-xs sm:text-sm leading-snug">${escapeHTML(opt)}</span>
+                      <div class="min-w-0 flex-1">${typeof window.__vkFmtExamText === 'function' && optR ? window.__vkFmtExamText(opt, optR, pe.langId, 'option') : `<span class="text-xs sm:text-sm leading-snug">${escapeHTML(opt)}</span>`}</div>
                     </button>`;
                 }).join('')}
               </div>
@@ -15550,6 +15694,50 @@ switchAndRender();
         results: null
       };
 
+      window.__vkGetFinalExamSnap = function() {
+        if (!fe.active || fe.phase === 'finished' || !Array.isArray(fe.questions) || !fe.questions.length) return null;
+        return {
+          kind: 'final',
+          phase: fe.phase,
+          langId: fe.langId,
+          isPreview: Boolean(fe.isPreview),
+          meta: fe.meta,
+          passages: fe.passages,
+          questions: fe.questions,
+          qIdx: fe.qIdx,
+          answers: fe.answers,
+          matchDraft: fe.matchDraft,
+          matchPendingLeft: fe.matchPendingLeft,
+          matchPendingRight: fe.matchPendingRight,
+          timeLimitSec: fe.timeLimitSec,
+          timeLeftSec: fe.timeLeftSec
+        };
+      };
+      window.__vkRestoreFinalExamSnap = function(snap) {
+        if (!snap || !Array.isArray(snap.questions) || !snap.questions.length) return false;
+        stopFinalTimer();
+        fe.active = true;
+        fe.phase = snap.phase || 'running';
+        fe.langId = snap.langId || state.langId;
+        fe.isPreview = Boolean(snap.isPreview);
+        fe.meta = snap.meta || {};
+        fe.passages = snap.passages || {};
+        fe.questions = snap.questions;
+        fe.qIdx = Math.max(0, Math.min(snap.questions.length - 1, Number(snap.qIdx) || 0));
+        fe.answers = Array.isArray(snap.answers) ? snap.answers : new Array(snap.questions.length).fill(null);
+        fe.matchDraft = (snap.matchDraft && typeof snap.matchDraft === 'object') ? { ...snap.matchDraft } : {};
+        fe.matchPendingLeft = snap.matchPendingLeft ?? null;
+        fe.matchPendingRight = snap.matchPendingRight ?? null;
+        fe.timeLimitSec = Number(snap.timeLimitSec) || 3600;
+        fe.timeLeftSec = Math.max(1, Math.min(fe.timeLimitSec, Number(snap.timeLeftSec) || fe.timeLimitSec));
+        fe.results = null;
+        state.langId = fe.langId;
+        state.level = 'C2';
+        state.activeTab = 'quiz';
+        if (fe.phase === 'running') startFinalTimer();
+        return true;
+      };
+
       function stopFinalTimer() {
         if (fe.timerHandle) {
           clearInterval(fe.timerHandle);
@@ -15683,24 +15871,27 @@ switchAndRender();
           questions.push({ ...q, section: 'Part 1 · Language-Unique Criteria' });
         });
 
-        // Part 2 (10 Qs): Cumulative Cohesive Text Completions (A1:1, A2:1, B1:2, B2:2, C1:2, C2:2)
-        const scQuota = [1, 1, 2, 2, 2, 2];
+        // Part 2 (10 Qs): 100% Target-Language Cohesive Text Completions from B1..C2 (B1:2, B2:2, C1:3, C2:3)
+        const scQuota = [0, 0, 2, 2, 3, 3];
         evals.forEach((ev, idx) => {
-          if (!ev || !Array.isArray(ev.questions)) return;
+          const need = scQuota[idx];
+          if (!need || !ev || !Array.isArray(ev.questions)) return;
           const scs = ev.questions.filter(q => q.kind === 'sc1' || q.kind === 'sc2' || q.kind === 'sc3');
-          // Pick harder multi-blank ones first for upper levels
-          const picks = scQuota[idx] === 1 ? [scs[scs.length - 1]] : [scs[2] || scs[0], scs[4] || scs[1]];
-          picks.filter(Boolean).slice(0, scQuota[idx]).forEach(q => {
+          const picks = need === 2 ? [scs[2] || scs[0], scs[4] || scs[1]] : [scs[1] || scs[0], scs[2] || scs[1], scs[4] || scs[3]];
+          picks.filter(Boolean).slice(0, need).forEach(q => {
             questions.push({ ...q, section: `Part 2 · Text Completion (${lvls[idx].toUpperCase()})` });
           });
         });
 
-        // Part 3 (6 Qs): Cumulative 5+1 Precision Match (1 per CEFR level A1..C2)
+        // Part 3 (6 Qs): 100% Target-Language Monolingual 5+1 Precision Match from B1..C2 (B1:1, B2:1, C1:2, C2:2)
+        const mQuota = [0, 0, 1, 1, 2, 2];
         evals.forEach((ev, idx) => {
-          if (!ev || !Array.isArray(ev.questions)) return;
+          const need = mQuota[idx];
+          if (!need || !ev || !Array.isArray(ev.questions)) return;
           const ms = ev.questions.filter(q => q.kind === 'match5plus1');
-          const pick = ms[idx % ms.length] || ms[0];
-          if (pick) questions.push({ ...pick, section: `Part 3 · 5+1 Precision Match (${lvls[idx].toUpperCase()})` });
+          ms.slice(0, need).forEach(pick => {
+            questions.push({ ...pick, section: `Part 3 · 5+1 Precision Match (${lvls[idx].toUpperCase()})` });
+          });
         });
 
         // Part 4 (9 Qs): 3 Cogent Reading Comprehension Passages (B2, C1, C2 — 3 Qs each)
@@ -15721,8 +15912,14 @@ switchAndRender();
           });
         });
 
-        // Part 5 (5 Qs): Classical Poet Decoding + C1/C2 Listening Synthesis
-        buildClassicalAndAudioPart5(langId, c1Vocab, c2Vocab).forEach(q => questions.push(q));
+        // Part 5 (5 Qs): Curated Target-Language Classical & Listening Synthesis (fallback if not yet curated)
+        if (Array.isArray(masteryJson.part5Questions) && masteryJson.part5Questions.length >= 5) {
+          masteryJson.part5Questions.slice(0, 5).forEach(q => {
+            questions.push({ ...q, section: 'Part 5 · Classical & Listening' });
+          });
+        } else {
+          buildClassicalAndAudioPart5(langId, c1Vocab, c2Vocab).forEach(q => questions.push(q));
+        }
 
         return {
           meta: masteryJson.meta || {},
@@ -15828,6 +16025,14 @@ switchAndRender();
         setTab('vocab');
         renderWorkspace(true);
         window.renderC2MasteryBanner();
+      };
+
+      window.__vkIsFinalExamActive = function() { return Boolean(fe.active); };
+      window.__vkRenderFinalDirect = function(targetEl) {
+        const ws = targetEl || document.getElementById('workspace');
+        if (!ws || !fe.active) return false;
+        renderFinalMasteryScreen(ws);
+        return true;
       };
 
       window.feGoTo = function(idx) {
@@ -16090,7 +16295,8 @@ switchAndRender();
                     const slot = rSlot.has(id) ? rSlot.get(id) : -1;
                     const pend = fe.matchPendingRight === id;
                     const cls = slot >= 0 ? PAIR_COLORS[slot % 5] : pend ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 ring-2 ring-sky-400/40' : 'bg-ivory/70 dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-saffron';
-                    return `<button type="button" onclick="feTapMatch('right','${escapeJS(id)}')" class="duo-btn w-full min-h-[56px] px-3 py-2 rounded-2xl border text-left transition flex items-center gap-2 ${cls}"><span class="text-base font-extrabold shrink-0 ${slot >= 0 ? '' : 'opacity-30'}">${slot >= 0 ? PAIR_BADGES[slot] : '○'}</span><span class="text-xs sm:text-sm font-bold leading-snug">${escapeHTML(it.meaning)}</span></button>`;
+                    const rBody = (typeof window.__vkFmtExamText === 'function' && it.meaningRoman) ? window.__vkFmtExamText(it.meaning, it.meaningRoman, fe.langId, 'option') : `<span class="text-xs sm:text-sm font-bold leading-snug">${escapeHTML(it.meaning)}</span>`;
+                    return `<button type="button" onclick="feTapMatch('right','${escapeJS(id)}')" class="duo-btn w-full min-h-[56px] px-3 py-2 rounded-2xl border text-left transition flex items-center gap-2 ${cls}"><span class="text-base font-extrabold shrink-0 ${slot >= 0 ? '' : 'opacity-30'}">${slot >= 0 ? PAIR_BADGES[slot] : '○'}</span><div class="min-w-0 flex-1">${rBody}</div></button>`;
                   }).join('')}
                 </div>
               </div>
@@ -16144,16 +16350,17 @@ switchAndRender();
             <div class="bg-white dark:bg-slate-800 rounded-3xl border border-editorialBorder dark:border-slate-700 p-5 sm:p-6 space-y-4 shadow-lg">
               <div class="space-y-1">
                 <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${q.kind === 'unique' ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-indigo-50 dark:bg-indigo-900/40 text-royal dark:text-indigo-300'}">${escapeHTML(q.criterion || q.tag || q.section)}</span>
-                <h3 class="font-serif text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${escapeHTML(q.prompt)}</h3>
+                <div class="text-slate-900 dark:text-white">${typeof window.__vkFmtExamText === 'function' && q.promptRoman ? window.__vkFmtExamText(q.prompt, q.promptRoman, fe.langId, 'prompt') : `<h3 class="font-serif text-xl sm:text-2xl leading-snug">${escapeHTML(q.prompt)}</h3>`}</div>
               </div>
               <div class="space-y-2">
                 ${(q.options || []).map((opt, oIdx) => {
                   const sel = chosen === oIdx;
+                  const optR = (Array.isArray(q.optionsRoman) && q.optionsRoman[oIdx]) ? q.optionsRoman[oIdx] : '';
                   return `
                     <button type="button" onclick="feSelectMCQ(${oIdx})"
                       class="duo-btn w-full p-3.5 sm:p-4 rounded-2xl border text-left font-bold flex items-center gap-3 transition ${sel ? 'bg-royal/10 dark:bg-indigo-500/25 border-royal text-royal dark:text-indigo-100' : 'bg-white dark:bg-slate-900 border-editorialBorder dark:border-slate-700 hover:border-sky-400 text-slate-900 dark:text-white'}">
                       <span class="w-7 h-7 rounded-lg border ${sel ? 'bg-royal border-royal text-white' : 'bg-ivory dark:bg-slate-800 border-editorialBorder dark:border-slate-600 text-slate-500'} text-xs font-extrabold flex items-center justify-center shrink-0">${String.fromCharCode(65 + oIdx)}</span>
-                      <span class="text-xs sm:text-sm leading-snug script-${fe.langId}">${escapeHTML(opt)}</span>
+                      <div class="min-w-0 flex-1">${typeof window.__vkFmtExamText === 'function' && optR ? window.__vkFmtExamText(opt, optR, fe.langId, 'option') : `<span class="text-xs sm:text-sm leading-snug script-${fe.langId}">${escapeHTML(opt)}</span>`}</div>
                     </button>`;
                 }).join('')}
               </div>
@@ -17055,6 +17262,548 @@ switchAndRender();
       }
 
       decorateCefrLocksV3();
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_EXAM_IMMERSION_ENGINE_V1
+    // =========================================================================
+    (() => {
+      window.__vkFmtExamText = function(nativeText, romanText, langId, variant = 'option') {
+        const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
+        const nat = String(nativeText || '');
+        const rom = String(romanText || '').trim();
+        const isUrdu = langId === 'ur';
+        const rtlAlign = isUrdu ? 'text-right' : '';
+
+        if (variant === 'prompt') {
+          if (mode === 'translit' && rom) {
+            return `<h3 class="font-sans text-lg sm:text-xl font-bold leading-snug">${escapeHTML(rom)}</h3>`;
+          }
+          if (mode === 'script' || !rom) {
+            return `<h3 class="script-${langId} ${rtlAlign} text-xl sm:text-2xl font-bold leading-relaxed">${escapeHTML(nat)}</h3>`;
+          }
+          return `<h3 class="script-${langId} ${rtlAlign} text-xl sm:text-2xl font-bold leading-relaxed">${escapeHTML(nat)}</h3>`
+            + `<p class="font-sans text-xs sm:text-sm font-medium text-saffron dark:text-amber-400 leading-snug mt-1">${escapeHTML(rom)}</p>`;
+        }
+
+        // option / monolingual match cell
+        if (mode === 'translit' && rom) {
+          return `<div class="font-sans text-xs sm:text-sm font-bold leading-snug">${escapeHTML(rom)}</div>`;
+        }
+        if (mode === 'script' || !rom) {
+          return `<div class="script-${langId} ${rtlAlign} text-sm sm:text-base font-bold leading-relaxed">${escapeHTML(nat)}</div>`;
+        }
+        return `<div class="script-${langId} ${rtlAlign} text-sm sm:text-base font-bold leading-relaxed">${escapeHTML(nat)}</div>`
+          + `<div class="font-sans text-[11px] font-medium text-saffron dark:text-amber-400 leading-tight mt-0.5">${escapeHTML(rom)}</div>`;
+      };
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_FINAL_ICON_AND_TRAP_ENGINE_V1
+    // =========================================================================
+    (() => {
+      // 1) Smart Trap Distractor Picker (same POS + same topic + similar length -> no easy length giveaways)
+      window.__vkPickTrapDistractors = function(targetItem, deckItems, isTargetScript = false, count = 3) {
+        const correctVal = isTargetScript ? (targetItem.word || '') : (targetItem.meaning || '');
+        const targetLen = correctVal.length || 8;
+        const targetPos = String(targetItem.pos || '').trim().toLowerCase();
+        const targetTopic = String(targetItem.topic || '').trim().toLowerCase();
+
+        const scored = [];
+        const seen = new Set([correctVal]);
+        for (let i = 0; i < deckItems.length; i++) {
+          const cand = deckItems[i];
+          if (!cand || cand.id === targetItem.id) continue;
+          const val = isTargetScript ? (cand.word || '') : (cand.meaning || '');
+          if (!val || seen.has(val)) continue;
+          seen.add(val);
+
+          let score = 0;
+          if (targetPos && String(cand.pos || '').trim().toLowerCase() === targetPos) score += 35;
+          if (targetTopic && String(cand.topic || '').trim().toLowerCase() === targetTopic) score += 25;
+          const lenDiff = Math.abs(val.length - targetLen);
+          score += Math.max(0, 22 - lenDiff * 2);
+          // Slight tie-breaker jitter so quizzes vary while staying trap-rich
+          score += Math.random() * 8;
+          scored.push({ val, score });
+        }
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, count).map(s => s.val);
+      };
+
+      // 2) Subtle Yet Noticeable Final Mastery Exam Icon Tile Right Beside C2
+      function getFinalTileState(langId) {
+        const ret = (state && state.retentionState) || {};
+        const badges = ret.masteryBadges || {};
+        if (badges[langId]) return 'certified';
+        const rcm = ret.rcMilestones || {};
+        const c2Passed = Array.isArray(rcm[`${langId}-C2`]) ? rcm[`${langId}-C2`] : [];
+        if (c2Passed.includes(100)) return 'unlocked';
+        return 'locked';
+      }
+
+      window.handleFinalExamIconClick = function() {
+        const lid = state.langId || 'hi';
+        const st = getFinalTileState(lid);
+        const lObj = (LANGUAGES || []).find(l => l.id === lid) || { name: lid.toUpperCase() };
+
+        if (st === 'certified') {
+          if (typeof playSfx === 'function') playSfx('select');
+          if (typeof window.openMasteryBadgeModal === 'function') {
+            window.openMasteryBadgeModal(lid);
+          }
+          return;
+        }
+        if (st === 'unlocked') {
+          if (typeof playSfx === 'function') playSfx('gate');
+          if (typeof window.startFinalMasteryExam === 'function') {
+            window.startFinalMasteryExam(lid, false);
+          }
+          return;
+        }
+        if (typeof playSfx === 'function') playSfx('tap');
+        if (typeof showToast === 'function') {
+          showToast(`${lObj.name} 60-Min Final Mastery Exam — Clear C2 (100% Milestone RC) to unlock VakYatra’s hardest exam.`, '🏛️');
+        }
+      };
+
+      function appendFinalExamTileToCefrStrip() {
+        const strip = document.getElementById('cefrStrip');
+        if (!strip) return;
+        const oldTile = document.getElementById('btnFinalMasteryTile');
+        if (oldTile) oldTile.remove();
+
+        const lid = state.langId || 'hi';
+        const st = getFinalTileState(lid);
+        const lObj = (LANGUAGES || []).find(l => l.id === lid) || { name: lid.toUpperCase() };
+        const isActive = typeof window.__vkIsFinalExamActive === 'function' && window.__vkIsFinalExamActive();
+
+        const btn = document.createElement('button');
+        btn.id = 'btnFinalMasteryTile';
+        btn.type = 'button';
+        btn.setAttribute('onclick', 'handleFinalExamIconClick()');
+
+        if (st === 'certified') {
+          btn.title = `${lObj.name} C2 Certified! Click to view or download your Mastery Badge.`;
+          btn.className = 'col-span-3 sm:col-span-1 p-2.5 rounded-2xl border text-left transition-all flex flex-col justify-between bg-gradient-to-br from-amber-50 to-indigo-50 dark:from-amber-950/50 dark:to-indigo-950/60 border-amber-400 dark:border-amber-500 ring-1 ring-amber-400/40 shadow-sm hover:brightness-105';
+        } else if (st === 'unlocked' || isActive) {
+          btn.title = `Unlocked! Take the 60-Minute ${lObj.name} Final Mastery Exam (Hardest Exam on VakYatra).`;
+          btn.className = 'col-span-3 sm:col-span-1 p-2.5 rounded-2xl border text-left transition-all flex flex-col justify-between bg-amber-50/90 dark:bg-amber-950/40 border-saffron ring-1 ring-saffron/40 shadow-sm hover:bg-amber-100/80 dark:hover:bg-amber-950/60';
+        } else {
+          btn.title = `${lObj.name} Final Mastery Exam (60 min · Hardest Exam) — Unlocks after C2 100% Milestone RC.`;
+          btn.className = 'col-span-3 sm:col-span-1 p-2.5 rounded-2xl border border-dashed text-left transition-all flex flex-col justify-between bg-gradient-to-br from-ivory/80 to-amber-50/40 dark:from-slate-900/75 dark:to-amber-950/20 border-amber-400/50 dark:border-amber-600/45 hover:border-saffron dark:hover:border-amber-400';
+        }
+
+        // Crisp subtle exam-crest SVG icon
+        const sealSvg = `<svg class="w-4 h-4 shrink-0 ${st === 'certified' || st === 'unlocked' ? 'text-amber-500 dark:text-amber-400' : 'text-amber-600/80 dark:text-amber-400/80'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.2 2.4 3.2-.3.9 3.1 2.9 1.4-1 3.1 1 3.1-2.9 1.4-.9 3.1-3.2-.3L12 22l-2.2-2.4-3.2.3-.9-3.1-2.9-1.4 1-3.1-1-3.1 2.9-1.4.9-3.1 3.2.3L12 2z"/><path d="M9 12l2 2 4-4"/></svg>`;
+
+        const statusMark = st === 'certified'
+          ? '<span class="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">🏅</span>'
+          : st === 'unlocked'
+            ? '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" title="Unlocked"></span>'
+            : '<span class="text-[10px] font-bold text-amber-600/80 dark:text-amber-400/80">🔒</span>';
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span class="inline-flex items-center gap-1 font-extrabold text-xs sm:text-sm ${st === 'locked' ? 'text-amber-800 dark:text-amber-300' : 'text-saffron dark:text-amber-300'}">
+              ${sealSvg}
+              <span>Final</span>
+            </span>
+            ${statusMark}
+          </div>
+          <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            ${st === 'certified' ? 'Certified' : '60m Exam'}
+          </div>`;
+
+        strip.appendChild(btn);
+      }
+
+      // 3) Guarantee Final Mastery Exam renders directly into #workspace without interception
+      if (typeof window.renderWorkspace === 'function') {
+        const _prevWSFinal = window.renderWorkspace;
+        window.renderWorkspace = function(...args) {
+          if (typeof window.__vkIsFinalExamActive === 'function' && window.__vkIsFinalExamActive()) {
+            const ws = document.getElementById('workspace');
+            if (ws && typeof window.__vkRenderFinalDirect === 'function') {
+              window.__vkRenderFinalDirect(ws);
+              return;
+            }
+          }
+          return _prevWSFinal.apply(this, args);
+        };
+      }
+
+      if (typeof window.startFinalMasteryExam === 'function') {
+        const _prevStartFE = window.startFinalMasteryExam;
+        window.startFinalMasteryExam = async function(...args) {
+          const out = await _prevStartFE.apply(this, args);
+          const ws = document.getElementById('workspace');
+          if (ws && typeof window.__vkRenderFinalDirect === 'function') {
+            window.__vkRenderFinalDirect(ws);
+            ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          appendFinalExamTileToCefrStrip();
+          return out;
+        };
+      }
+
+      if (typeof window.renderCefrStrip === 'function') {
+        const _prevCefrIcon = window.renderCefrStrip;
+        window.renderCefrStrip = function(...args) {
+          const res = _prevCefrIcon.apply(this, args);
+          appendFinalExamTileToCefrStrip();
+          return res;
+        };
+      }
+
+      appendFinalExamTileToCefrStrip();
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_AUTOSAVE_ALL_MASTERY_V1
+    // =========================================================================
+    (() => {
+      const SNAP_KEY = 'vakyatra_active_exam_v1';
+      const MAX_SNAP_AGE_MS = 24 * 60 * 60 * 1000;
+
+      // --- 1) Enforce "All" (setSize = 0, setIndex = 0) across deck helpers ---
+      state.setSize = 0;
+      state.setIndex = 0;
+      if (typeof window.setBatchSize === 'function') {
+        window.setBatchSize = function() {
+          state.setSize = 0;
+          state.setIndex = 0;
+          state.cardIndexInSet = 0;
+          state.shuffledIds = null;
+          if (typeof renderWorkspace === 'function') renderWorkspace();
+        };
+      }
+      if (typeof window.jumpStudySet === 'function') {
+        window.jumpStudySet = function() {
+          state.setIndex = 0;
+          state.cardIndexInSet = 0;
+          state.vocabFlipped = false;
+          state.shuffledIds = null;
+          if (typeof renderWorkspace === 'function') renderWorkspace();
+        };
+      }
+      if (typeof window.stepStudySet === 'function') {
+        window.stepStudySet = function() {
+          window.jumpStudySet(0);
+        };
+      }
+      if (typeof window.enforceSetSize25Options === 'function') {
+        window.enforceSetSize25Options = function() {
+          state.setSize = 0;
+          state.setIndex = 0;
+        };
+      }
+      if (typeof window.syncSetSizeDropdown === 'function') {
+        window.syncSetSizeDropdown = function() {
+          state.setSize = 0;
+          state.setIndex = 0;
+        };
+      }
+
+      // --- 2) Per-Deck Mastered vs. Not Mastered Inspector ---
+      function isVocabCardMastered(item) {
+        if (!item) return false;
+        if (typeof window.getCardStatus === 'function') {
+          return window.getCardStatus(item.id) === 'MASTERED';
+        }
+        try {
+          const rec = (typeof srsStore !== 'undefined' && srsStore) ? srsStore[item.id] : null;
+          if (Array.isArray(rec)) {
+            const [, intD = 0, reps = 0] = rec;
+            return reps >= 2 || intD >= 7;
+          }
+        } catch {}
+        return false;
+      }
+
+      let _dmTab = 'unmastered';
+      let _dmSearch = '';
+      let _dmLevel = null;
+
+      function renderDeckMasteryContent() {
+        const body = document.getElementById('deckMasteryBody');
+        const titleEl = document.getElementById('deckMasteryTitle');
+        if (!body) return;
+
+        const lid = state.langId || 'hi';
+        const lv = _dmLevel || state.level || 'A1';
+        const lObj = (typeof LANGUAGES !== 'undefined' ? LANGUAGES : []).find(l => l.id === lid) || { name: lid.toUpperCase() };
+        if (titleEl) {
+          titleEl.textContent = `${lObj.name} · ${lv} Mastered vs. Not Mastered`;
+        }
+
+        const cObj = (typeof VOCAB_CACHE !== 'undefined' && VOCAB_CACHE && VOCAB_CACHE[`${lid}_${lv}`]) || null;
+        const deck = (lv === (state.level || 'A1') && lid === state.langId && typeof getActiveVocabDeck === 'function')
+          ? getActiveVocabDeck()
+          : (cObj || { items: [] });
+        const allItems = Array.isArray(deck.items) ? deck.items : [];
+
+        const masteredList = [];
+        const unmasteredList = [];
+        for (const it of allItems) {
+          if (isVocabCardMastered(it)) masteredList.push(it);
+          else unmasteredList.push(it);
+        }
+
+        const q = _dmSearch.trim().toLowerCase();
+        const filterFn = (it) => !q
+          || String(it.word || '').toLowerCase().includes(q)
+          || String(it.roman || '').toLowerCase().includes(q)
+          || String(it.meaning || '').toLowerCase().includes(q)
+          || String(it.topic || '').toLowerCase().includes(q);
+
+        const activeList = (_dmTab === 'mastered' ? masteredList : unmasteredList).filter(filterFn);
+        const pct = allItems.length ? Math.round((masteredList.length / allItems.length) * 100) : 0;
+
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${['A1','A2','B1','B2','C1','C2'].map(code => {
+                const active = code === lv;
+                return `<button type="button" onclick="__vkSwitchMasteryLevel('${code}')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border transition ${active ? 'bg-royal text-white border-royal' : 'bg-ivory dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-editorialBorder dark:border-slate-700 hover:border-saffron'}">${code}</button>`;
+              }).join('')}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300">Mastered</div>
+                <div class="text-xl font-extrabold text-emerald-800 dark:text-emerald-200">${masteredList.length.toLocaleString()}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                <div class="text-[10px] font-extrabold uppercase text-amber-700 dark:text-amber-300">Not Mastered</div>
+                <div class="text-xl font-extrabold text-amber-800 dark:text-amber-200">${unmasteredList.length.toLocaleString()}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700">
+                <div class="text-[10px] font-extrabold uppercase text-slate-400">Deck Mastery</div>
+                <div class="text-xl font-extrabold text-slate-900 dark:text-white">${pct}% <span class="text-xs font-semibold text-slate-400">(${allItems.length})</span></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+              <div class="flex gap-1.5">
+                <button type="button" onclick="__vkSetMasteryTab('unmastered')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition ${_dmTab === 'unmastered' ? 'bg-amber-500 text-slate-950 border-amber-600' : 'bg-ivory dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-editorialBorder dark:border-slate-700'}">
+                  Not Mastered (${unmasteredList.length})
+                </button>
+                <button type="button" onclick="__vkSetMasteryTab('mastered')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition ${_dmTab === 'mastered' ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-ivory dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-editorialBorder dark:border-slate-700'}">
+                  Mastered (${masteredList.length})
+                </button>
+              </div>
+              <input type="text" value="${escapeAttr(_dmSearch)}" oninput="__vkSetMasterySearch(this.value)" placeholder="Filter word, roman, meaning..."
+                class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-saffron/40" />
+            </div>
+
+            <div class="max-h-80 overflow-y-auto divide-y divide-editorialBorder/60 dark:divide-slate-700/70 rounded-2xl border border-editorialBorder dark:border-slate-700 bg-white dark:bg-slate-900/50">
+              ${!allItems.length
+                ? `<div class="p-6 text-center text-xs text-slate-500">Deck ${escapeHTML(lv)} is still loading or has no cards cached yet.</div>`
+                : !activeList.length
+                  ? `<div class="p-6 text-center text-xs text-slate-500">No ${_dmTab === 'mastered' ? 'mastered' : 'unmastered'} cards match your filter in ${escapeHTML(lv)}.</div>`
+                  : activeList.slice(0, 200).map(it => `
+                      <div class="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-ivory/60 dark:hover:bg-slate-800/50">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-baseline gap-2 flex-wrap">
+                            <span class="script-${escapeAttr(lid)} text-base font-bold text-slate-900 dark:text-white">${escapeHTML(it.word || '')}</span>
+                            ${it.roman ? `<span class="text-xs font-semibold text-saffron dark:text-amber-400">${escapeHTML(it.roman)}</span>` : ''}
+                            ${it.topic ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-ivory dark:bg-slate-800 text-slate-500 font-bold">${escapeHTML(it.topic)}</span>` : ''}
+                          </div>
+                          <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHTML(it.meaning || '')}</div>
+                        </div>
+                        <button type="button" onclick="speakText('${escapeJS(it.word || '')}','${escapeJS(lid)}')" class="px-2.5 py-1.5 rounded-xl bg-ivory dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 text-xs font-bold hover:border-saffron shrink-0">🔊</button>
+                      </div>
+                    `).join('')}
+            </div>
+            ${activeList.length > 200 ? `<div class="text-[11px] text-center text-slate-400">Showing first 200 of ${activeList.length} cards — refine the search box to narrow down.</div>` : ''}
+          </div>`;
+      }
+
+      window.openDeckMasteryModal = function(initialTab = 'unmastered') {
+        _dmTab = initialTab;
+        _dmSearch = '';
+        _dmLevel = state.level || 'A1';
+        const m = document.getElementById('deckMasteryModal');
+        if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+        renderDeckMasteryContent();
+        const key = `${state.langId}_${_dmLevel}`;
+        if ((!VOCAB_CACHE || !VOCAB_CACHE[key]) && typeof window.loadDeck === 'function') {
+          window.loadDeck(state.langId, _dmLevel).then(() => renderDeckMasteryContent()).catch(() => {});
+        }
+      };
+
+      window.closeDeckMasteryModal = function() {
+        const m = document.getElementById('deckMasteryModal');
+        if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      };
+
+      window.__vkSetMasteryTab = function(t) { _dmTab = t; renderDeckMasteryContent(); };
+      window.__vkSetMasterySearch = function(v) { _dmSearch = v; renderDeckMasteryContent(); };
+      window.__vkSwitchMasteryLevel = async function(code) {
+        _dmLevel = code;
+        renderDeckMasteryContent();
+        const key = `${state.langId}_${code}`;
+        if ((!VOCAB_CACHE || !VOCAB_CACHE[key]) && typeof window.loadDeck === 'function') {
+          await window.loadDeck(state.langId, code);
+          renderDeckMasteryContent();
+        }
+      };
+
+      // --- 3) Auto-Save & Resume on Refresh Across All 4 Exam Types ---
+      let _restoreAttempted = false;
+
+      function writeExamSnapshot(snap) {
+        try {
+          if (!snap) {
+            localStorage.removeItem(SNAP_KEY);
+            return;
+          }
+          localStorage.setItem(SNAP_KEY, JSON.stringify({ ...snap, savedAt: Date.now() }));
+        } catch {}
+      }
+
+      function readExamSnapshot() {
+        try {
+          const raw = localStorage.getItem(SNAP_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.savedAt || (Date.now() - Number(parsed.savedAt)) > MAX_SNAP_AGE_MS) {
+            localStorage.removeItem(SNAP_KEY);
+            return null;
+          }
+          return parsed;
+        } catch {
+          return null;
+        }
+      }
+
+      function captureAnyActiveExamSnapshot() {
+        if (typeof window.__vkGetPlacementSnap === 'function') {
+          const s = window.__vkGetPlacementSnap();
+          if (s) return s;
+        }
+        if (typeof window.__vkGetFinalExamSnap === 'function') {
+          const s = window.__vkGetFinalExamSnap();
+          if (s) return s;
+        }
+        if (typeof window.__vkGetMilestoneRCSnap === 'function') {
+          const s = window.__vkGetMilestoneRCSnap();
+          if (s) return s;
+        }
+        if (typeof window.__vkGetCheckpointSnap === 'function') {
+          const s = window.__vkGetCheckpointSnap();
+          if (s) return s;
+        }
+        return null;
+      }
+
+      function syncSnapshotNow() {
+        const cur = captureAnyActiveExamSnapshot();
+        if (cur) {
+          writeExamSnapshot(cur);
+        } else if (_restoreAttempted) {
+          writeExamSnapshot(null);
+        }
+      }
+
+      setInterval(syncSnapshotNow, 3000);
+      window.addEventListener('beforeunload', () => {
+        syncSnapshotNow();
+      });
+
+      const exitOrCompleteHooks = [
+        'exitRetentionQuiz', 'finishCheckpointAndContinue', 'restudyFailedCheckpointSet',
+        'finishMilestoneRC', 'retryMilestoneRC',
+        'abortPlacementToA1', 'finishPlacementEvalNow', 'completePlacementOutcome',
+        'exitFinalMasteryExam', 'finishFinalMasteryExam',
+        'selectLanguage', 'selectLevel', 'navigateToHome'
+      ];
+      exitOrCompleteHooks.forEach(fnName => {
+        if (typeof window[fnName] === 'function') {
+          const orig = window[fnName];
+          window[fnName] = function(...args) {
+            const res = orig.apply(this, args);
+            setTimeout(syncSnapshotNow, 0);
+            return res;
+          };
+        }
+      });
+
+      ['renderWorkspace', 'renderQuizTab'].forEach(fnName => {
+        if (typeof window[fnName] === 'function') {
+          const orig = window[fnName];
+          window[fnName] = function(...args) {
+            const res = orig.apply(this, args);
+            syncSnapshotNow();
+            return res;
+          };
+        }
+      });
+
+      function tryRestoreSavedExam() {
+        if (_restoreAttempted) return;
+        _restoreAttempted = true;
+
+        const snap = readExamSnapshot();
+        if (!snap || !snap.kind) return;
+
+        const lid = snap.langId || state.langId || 'hi';
+        const lv = snap.level || snap.targetLevel || state.level || 'A1';
+        state.langId = lid;
+        state.level = lv;
+        state.activeTab = 'quiz';
+
+        const homeEl = document.getElementById('homePageView');
+        const studyEl = document.getElementById('studyAppView');
+        if (homeEl) homeEl.classList.add('hidden');
+        if (studyEl) studyEl.classList.remove('hidden');
+
+        let ok = false;
+        let label = '';
+        if (snap.kind === 'placement' && typeof window.__vkRestorePlacementSnap === 'function') {
+          ok = window.__vkRestorePlacementSnap(snap);
+          label = `Placement Exam (Q${(Number(snap.qIdx) || 0) + 1})`;
+        } else if (snap.kind === 'final' && typeof window.__vkRestoreFinalExamSnap === 'function') {
+          ok = window.__vkRestoreFinalExamSnap(snap);
+          label = `60-Min Final Exam (Q${(Number(snap.qIdx) || 0) + 1})`;
+        } else if (snap.kind === 'rc' && typeof window.__vkRestoreMilestoneRCSnap === 'function') {
+          ok = window.__vkRestoreMilestoneRCSnap(snap);
+          label = `Milestone RC (Q${(Number(snap.qIdx) || 0) + 1})`;
+        } else if (snap.kind === 'checkpoint' && typeof window.__vkRestoreCheckpointSnap === 'function') {
+          ok = window.__vkRestoreCheckpointSnap(snap);
+          label = `30Q Checkpoint (Q${(Number(snap.idx) || 0) + 1})`;
+        }
+
+        if (ok) {
+          try {
+            if (typeof renderActiveBanner === 'function') renderActiveBanner();
+            if (typeof renderCefrStrip === 'function') renderCefrStrip();
+            if (typeof renderTabs === 'function') renderTabs();
+            if (typeof syncActiveTabUI === 'function') syncActiveTabUI();
+            if (typeof renderWorkspace === 'function') renderWorkspace(true);
+            if (typeof window.loadDeck === 'function') window.loadDeck(lid, lv).catch(() => {});
+          } catch {}
+          if (typeof showToast === 'function' && label) {
+            showToast(`Resumed ${label} from your saved progress!`, '💾');
+          }
+        } else {
+          writeExamSnapshot(null);
+        }
+      }
+
+      if (typeof window.vkBootApp === 'function') {
+        const _origBootAS = window.vkBootApp;
+        window.vkBootApp = async function(...args) {
+          const out = await _origBootAS.apply(this, args);
+          setTimeout(tryRestoreSavedExam, 120);
+          return out;
+        };
+      }
+      setTimeout(tryRestoreSavedExam, 450);
     })();
 </script>
 </body>
