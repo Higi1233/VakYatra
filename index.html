@@ -8800,18 +8800,80 @@
         };
       }
 
-      function splitAroundTerm(sentence, term) {
-        if (!sentence || !term) return null;
-        const idx = sentence.indexOf(term);
-        if (idx !== -1) {
-          return { before: sentence.slice(0, idx), after: sentence.slice(idx + term.length) };
+      function stripPitchAccents(s) {
+        return String(s || '').normalize('NFD').replace(/[\u0300\u0301\u0951\u0952]/g, '').normalize('NFC');
+      }
+
+      function isWordChar(ch) {
+        if (!ch) return false;
+        return /[\p{L}\p{M}\p{N}_]/u.test(ch);
+      }
+
+      function maskRemainingOccurrences(text, term, isRoman) {
+        if (!text || !term) return text || '';
+        const cleanTerm = isRoman ? stripPitchAccents(term).trim() : String(term).trim();
+        if (!cleanTerm) return text;
+        let cur = isRoman ? stripPitchAccents(text) : String(text);
+        const hay = isRoman ? cur.toLowerCase() : cur;
+        const ndl = isRoman ? cleanTerm.toLowerCase() : cleanTerm;
+        let out = '';
+        let pos = 0;
+        while (pos < cur.length) {
+          const idx = hay.indexOf(ndl, pos);
+          if (idx === -1) {
+            out += cur.slice(pos);
+            break;
+          }
+          const prevCh = idx > 0 ? cur[idx - 1] : '';
+          const nextCh = (idx + ndl.length) < cur.length ? cur[idx + ndl.length] : '';
+          if (!isWordChar(prevCh) && !isWordChar(nextCh)) {
+            out += cur.slice(pos, idx) + '____';
+            pos = idx + ndl.length;
+          } else {
+            out += cur.slice(pos, idx + 1);
+            pos = idx + 1;
+          }
         }
-        const lowIdx = sentence.toLowerCase().indexOf(term.toLowerCase());
-        if (lowIdx !== -1) {
-          return { before: sentence.slice(0, lowIdx), after: sentence.slice(lowIdx + term.length) };
+        return out;
+      }
+
+      function splitAroundTerm(sentence, term, isRoman = false) {
+        if (!sentence || !term) return null;
+        const cleanSent = isRoman ? stripPitchAccents(sentence) : String(sentence);
+        const cleanTerm = isRoman ? stripPitchAccents(term).trim() : String(term).trim();
+        if (!cleanTerm) return null;
+        const hay = isRoman ? cleanSent.toLowerCase() : cleanSent;
+        const ndl = isRoman ? cleanTerm.toLowerCase() : cleanTerm;
+        let start = 0;
+        while (start < cleanSent.length) {
+          const idx = hay.indexOf(ndl, start);
+          if (idx === -1) return null;
+          const prevCh = idx > 0 ? cleanSent[idx - 1] : '';
+          const nextCh = (idx + ndl.length) < cleanSent.length ? cleanSent[idx + ndl.length] : '';
+          if (!isWordChar(prevCh) && !isWordChar(nextCh)) {
+            const before = cleanSent.slice(0, idx);
+            const after = maskRemainingOccurrences(cleanSent.slice(idx + ndl.length), cleanTerm, isRoman);
+            return { before, after };
+          }
+          start = idx + 1;
         }
         return null;
       }
+
+      window.__vkSanitizeRomanSegs = function(segs, blanks) {
+        if (!Array.isArray(segs) || !Array.isArray(blanks)) return segs || [];
+        return segs.map(seg => {
+          let s = stripPitchAccents(seg || '');
+          for (const b of blanks) {
+            const ansOpt = (b && Array.isArray(b.options) && Number.isInteger(b.answerIdx)) ? b.options[b.answerIdx] : null;
+            const ansRoman = (ansOpt && ansOpt.roman) ? ansOpt.roman : (b && b.roman ? b.roman : '');
+            if (ansRoman && ansRoman.trim().length >= 3) {
+              s = maskRemainingOccurrences(s, ansRoman, true);
+            }
+          }
+          return s;
+        });
+      };
 
       function buildGRETextCompletion(targetItems, pool, numBlanks, langName, langId) {
         const blanks = targetItems.slice(0, numBlanks).map((it, idx) => {
@@ -8820,8 +8882,8 @@
             { word: it.word, roman: it.roman || '', isCorrect: true },
             ...distItems.map(d => ({ word: d.word, roman: d.roman || '', isCorrect: false }))
           ]);
-          const scriptSplit = (it.example && it.example.includes(it.word)) ? splitAroundTerm(it.example, it.word) : null;
-          const romanSplit = (scriptSplit && it.exampleRoman && it.roman) ? splitAroundTerm(it.exampleRoman, it.roman) : null;
+          const scriptSplit = (it.example && it.word) ? splitAroundTerm(it.example, it.word, false) : null;
+          const romanSplit = (scriptSplit && it.exampleRoman && it.roman) ? splitAroundTerm(it.exampleRoman, it.roman, true) : null;
 
           return {
             blankIdx: idx,
@@ -14278,7 +14340,7 @@ switchAndRender();
       window.__vkRenderCuratedSCParagraph = function(q, renderBlankFn) {
         const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
         const segN = q.curatedSegments.native || [];
-        const segR = q.curatedSegments.roman || [];
+        const segR = (typeof window.__vkSanitizeRomanSegs === 'function') ? window.__vkSanitizeRomanSegs(q.curatedSegments.roman || [], q.blanks || []) : (q.curatedSegments.roman || []);
         const hasR = segR.length === segN.length && segR.some(Boolean);
 
         const buildPara = (segs, isRomanSide) => {
@@ -14839,7 +14901,7 @@ switchAndRender();
       function renderPESCQuestion(q) {
         const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
         const segN = q.segmentsNative || [];
-        const segR = q.segmentsRoman || [];
+        const segR = (typeof window.__vkSanitizeRomanSegs === 'function') ? window.__vkSanitizeRomanSegs(q.segmentsRoman || [], q.blanks || []) : (q.segmentsRoman || []);
         const hasR = segR.length === segN.length && segR.some(Boolean);
         const buildPara = (segs, isRomanSide) => {
           let html = '';
@@ -16221,7 +16283,7 @@ switchAndRender();
         const mode = (typeof getDisplayMode === 'function') ? getDisplayMode() : 'both';
 
         if (q.kind === 'sc1' || q.kind === 'sc2' || q.kind === 'sc3') {
-          const segN = q.segmentsNative || [], segR = q.segmentsRoman || [];
+          const segN = q.segmentsNative || [], segR = (typeof window.__vkSanitizeRomanSegs === 'function') ? window.__vkSanitizeRomanSegs(q.segmentsRoman || [], q.blanks || []) : (q.segmentsRoman || []);
           const hasR = segR.length === segN.length && segR.some(Boolean);
           const inlineBlank = (bIdx) => {
             const cIdx = (a && Array.isArray(a.picks)) ? a.picks[bIdx] : null;
@@ -17855,7 +17917,7 @@ switchAndRender();
             te: [`సంభాషణలో మనం తరచుగా «${w}» అని అంటాము.`, `sambhāṣaṇalō manam taracugā "${r}" ani aṇṭāmu.`, `In conversation, we often say "${mFull}".`],
             kn: [`ಸಂಭಾಷಣೆಯಲ್ಲಿ ನಾವು ಸಾಮಾನ್ಯವಾಗಿ «${w}» ಎನ್ನುತ್ತೇವೆ.`, `sambhāṣaṇeyalli nāvu sāmānyavāgi "${r}" ennuttēve.`, `In conversation, we normally say "${mFull}".`],
             ml: [`സംഭാഷണത്തിൽ നമ്മൾ സാധാരണയായി «${w}» എന്ന് പറയാറുണ്ട്.`, `sambhāṣaṇattil nammaḷ sādhāraṇayāyi "${r}" ennu paṟayāṟuṇṭu.`, `In conversation, we usually say "${mFull}".`],
-            sa: [`संवादे वयं प्रायः «${w}» इति वदामः।`, `saṁvāde vayaṁ prāyaḥ "${r}" iti vadāmaḥ.`, `In conversation, we often say "${mFull}".`],
+            sa: [`संवादे वयं प्रायः «${w}» इति वदामः।`, `saṃvāde vayaṃ prāyaḥ "${r}" iti vadāmaḥ.`, `In conversation, we often say "${mFull}".`],
             bn: [`কথাবার্তায় আমরা প্রায়ই «${w}» বলে থাকি।`, `kothābārtāẏ āmrā prāẏi "${r}" bole thāki.`, `In conversation, we often say "${mFull}".`],
             mr: [`संभाषणात आपण सहसा «${w}» असे म्हणतो.`, `sambhāṣaṇāt āpaṇ sahasā "${r}" ase mhaṇto.`, `In conversation, we usually say "${mFull}".`],
           };
@@ -17873,7 +17935,7 @@ switchAndRender();
             te: [`సరైన సమయంలో «${w}» చాలా ఉపయోగకరంగా ఉంటుంది.`, `saraina samayamlō "${r}" cālā upayōgakaraṅgā uṇṭundi.`, `To ${v} at the right time is very helpful.`],
             kn: [`ಸರಿಯಾದ ಸಂದರ್ಭದಲ್ಲಿ «${w}» ಎಂಬ ಕ್ರಿಯೆಯನ್ನು ಬಳಸುತ್ತೇವೆ.`, `sariyāda sandarbhadalli "${r}" emba kriyeyannu baḷasuttēve.`, `We use the verb "${mFull}" in the right context.`],
             ml: [`ശരിയായ സമയത്ത് ${w} വളരെ പ്രയോജനകരമാണ്.`, `śariyāya samayattu ${r} vaḷare prayōjanakaramāṇu.`, `To ${v} at the right time is very useful.`],
-            sa: [`उचितसमये «${w}» इति क्रियापदं प्रयुज्यते।`, `ucitasamaye "${r}" iti kriyāpadaṁ prayujyate.`, `The verb "${mFull}" is used at the proper moment.`],
+            sa: [`उचितसमये «${w}» इति क्रियापदं प्रयुज्यते।`, `ucitasamaye "${r}" iti kriyāpadaṃ prayujyate.`, `The verb "${mFull}" is used at the proper moment.`],
             bn: [`সঠিক সময়ে ${w} খুবই উপকারী।`, `soṭhik somoẏe ${r} khubi upokārī.`, `To ${v} at the right time is very helpful.`],
             mr: [`योग्य वेळी ${w} खूप उपयुक्त ठरते.`, `yogya veḷī ${r} khūp upayukta ṭharte.`, `To ${v} at the right time is very useful.`],
           };
@@ -17907,7 +17969,7 @@ switchAndRender();
             te: [`వారు ఈ పనిని ${w} పూర్తి చేశారు.`, `vāru ī panini ${r} pūrti cēśāru.`, `They completed this work ${mLow}.`],
             kn: [`ಅವರು ಈ ಕೆಲಸವನ್ನು ${w} ಮುಗಿಸಿದರು.`, `avaru ī kelasavannu ${r} mugisidaru.`, `They finished this work ${mLow}.`],
             ml: [`അവർ ഈ ജോലി ${w} പൂർത്തിയാക്കി.`, `avar ī jōli ${r} pūrttiyākki.`, `They completed this work ${mLow}.`],
-            sa: [`ते इदं कार्यं ${w} समापितवन्तः।`, `te idaṁ kāryaṁ ${r} samāpitavantaḥ.`, `They completed this work ${mLow}.`],
+            sa: [`ते इदं कार्यं ${w} समापितवन्तः।`, `te idaṃ kāryaṃ ${r} samāpitavantaḥ.`, `They completed this work ${mLow}.`],
             bn: [`তারা এই কাজটি ${w} সম্পন্ন করল।`, `tārā ei kājṭi ${r} somponno korlo.`, `They completed this work ${mLow}.`],
             mr: [`त्यांनी हे काम ${w} पूर्ण केले.`, `tyāṁnī he kām ${r} pūrṇa kele.`, `They completed this work ${mLow}.`],
           };
@@ -17925,7 +17987,7 @@ switchAndRender();
             te: [`${w} మనకు చాలా ముఖ్యమైనది.`, `${r} manaku cālā mukhyamainadi.`, `${cap} is very important to us.`],
             kn: [`${w} ನಮಗೆ ತುಂಬಾ ಮುಖ್ಯವಾಗಿದೆ.`, `${r} namage tumbā mukhyavāgide.`, `${cap} is very important to us.`],
             ml: [`${w} നമുക്ക് വളരെ പ്രധാനമാണ്.`, `${r} namukku vaḷare pradhānamāṇu.`, `${cap} is very important to us.`],
-            sa: [`${w} अस्माकं कृते अतीव महत्त्वपूर्णम् अस्ति।`, `${r} asmākaṁ kr̥te atīva mahattvapūrṇam asti.`, `${cap} is very important for us.`],
+            sa: [`${w} अस्माकं कृते अतीव महत्त्वपूर्णम् अस्ति।`, `${r} asmākaṃ kṛte atīva mahattvapūrṇam asti.`, `${cap} is very important for us.`],
             bn: [`${w} আমাদের জন্য খুবই গুরুত্বপূর্ণ।`, `${r} āmāder jonno khubi gurutvopūrṇo.`, `${cap} is very important for us.`],
             mr: [`${w} आपल्यासाठी खूप महत्त्वाचे आहे.`, `${r} āpalyāsāṭhī khūp mahattvāce āhe.`, `${cap} is very important for us.`],
           };
