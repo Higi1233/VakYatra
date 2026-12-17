@@ -5527,7 +5527,7 @@
       const btnSp = document.getElementById('btnAudioSpeed');
       if (btnSp) btnSp.textContent = speedTxt;
       const btnTh = document.getElementById('btnTheme');
-      if (btnTh) btnTh.textContent = state.theme === 'dark' ? '\u2600\ufe0f' : '\U0001f319';
+      if (btnTh) btnTh.textContent = state.theme === 'dark' ? '\u2600\ufe0f' : '🌙';
 
       const mTr = document.getElementById('mTranslitState');
       if (mTr) {
@@ -5873,7 +5873,7 @@
                     ${!isReverse ? `
                       <button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')"
                         class="px-3 py-1.5 rounded-xl bg-ivory dark:bg-slate-700 hover:bg-amber-50 border border-editorialBorder dark:border-slate-600 text-xs font-bold transition">
-                        \U0001f50a Listen
+                        🔊 Listen
                       </button>
                     ` : `<span class="text-[11px] font-bold text-royal dark:text-indigo-300">Active Recall</span>`}
                   </div>
@@ -5895,8 +5895,8 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-amber-400">${isReverse ? 'Target Word' : 'Meaning & Usage'}</span>
                     <div class="flex items-center gap-1.5">
-                      <button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">\U0001f50a Word</button>
-                      ${card.example ? `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.example)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 text-xs font-bold">\U0001f50a Sentence</button>` : ''}
+                      <button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.word)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">🔊 Word</button>
+                      ${card.example ? `<button type="button" onclick="event.stopPropagation(); speakText('${escapeJS(card.example)}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 text-xs font-bold">🔊 Sentence</button>` : ''}
                     </div>
                   </div>
 
@@ -5985,7 +5985,7 @@
                         <td class="py-2.5 px-3 sm:px-4 text-xs sm:text-sm text-slate-700 dark:text-slate-200 max-w-[180px] sm:max-w-none break-words">${escapeHTML(it.meaning)}</td>
                         <td class="py-2.5 px-4 hidden md:table-cell text-xs text-slate-500">${escapeHTML(it.topic)}</td>
                         <td class="py-2.5 px-3 sm:px-4 text-right whitespace-nowrap space-x-1">
-                          <button type="button" onclick="speakText('${escapeJS(it.word)}')" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs hover:border-saffron" title="Listen">\U0001f50a</button>
+                          <button type="button" onclick="speakText('${escapeJS(it.word)}')" class="px-2 py-1 rounded-lg bg-ivory dark:bg-slate-700 border border-editorialBorder dark:border-slate-600 text-xs hover:border-saffron" title="Listen">🔊</button>
                           <button type="button" onclick="jumpFromListToCard(${globalFilteredIdx})" class="px-2.5 py-1 rounded-lg bg-royal hover:bg-indigo-800 text-white text-xs font-bold">Study</button>
                         </td>
                       </tr>
@@ -6090,7 +6090,7 @@
       saveMeta();
 
       const labels = { 1: 'Again (10m)', 2: `Hard (${intD}d)`, 3: `Good (${intD}d)`, 4: `Easy (${intD}d)` };
-      showToast(`${labels[quality]} \u00b7 +${xpGain} XP`, quality === 4 ? '\U0001f3c6' : '\u2728');
+      showToast(`${labels[quality]} \u00b7 +${xpGain} XP`, quality === 4 ? '🏆' : '\u2728');
 
       if (wasInVocabFlashcard) {
         const filteredAfter = getFilteredVocab();
@@ -17804,6 +17804,181 @@ switchAndRender();
         };
       }
       setTimeout(tryRestoreSavedExam, 450);
+    })();
+
+
+    // =========================================================================
+    // VAKYATRA_EXAMPLE_FALLBACK_V1
+    // =========================================================================
+    (() => {
+      function primaryGloss(m) {
+        const clean = String(m || '').split(/[;/]/)[0].replace(/\([^)]*\)/g, '').trim();
+        return clean || String(m || '').trim();
+      }
+
+      function stripTo(m) {
+        return primaryGloss(m).replace(/^to\s+/i, '').trim();
+      }
+
+      function buildContextualExample(item, langId) {
+        const w = String(item.word || '').trim();
+        const r = String(item.roman || w).trim();
+        const mFull = primaryGloss(item.meaning || '');
+        if (!w || !mFull) return null;
+
+        const mLow = mFull.toLowerCase();
+        const pos = String(item.pos || '').toLowerCase();
+        const topic = String(item.topic || '').toLowerCase();
+
+        // 1) Polite / conversational high-frequency words (please, thank you, sorry, hello)
+        if (/\bplease\b/.test(mLow)) {
+          const map = {
+            hi: [`${w}, इसे थोड़ा समझाइए।`, `${r}, ise thoṛā samjhāie.`, `Please explain this a little.`],
+            ur: [`${w}، اسے ذرا سمجھائیے۔`, `${r}, ise zarā samjhāiye.`, `Please explain this a little.`],
+            ta: [`${w}, இதைச் சற்று விளக்குங்கள்.`, `${r}, idaic caṟṟu viḷakkuṅgaḷ.`, `Please explain this a little.`],
+            te: [`${w}, దీనిని కొంచెం వివరించండి.`, `${r}, dīnini koñcem vivariñcaṇḍi.`, `Please explain this a little.`],
+            kn: [`${w}, ಇದನ್ನು ಸ್ವಲ್ಪ ವಿವರಿಸಿ.`, `${r}, idannu svalpa vivarisi.`, `Please explain this a little.`],
+            ml: [`${w}, ഇത് ഒന്ന് വിശദീകരിക്കൂ.`, `${r}, itu onnu viśadīkarikkū.`, `Please explain this a little.`],
+            sa: [`${w}, एतत् किञ्चित् स्पष्टयतु।`, `${r}, etat kiñcit spaṣṭayatu.`, `Please explain this a little.`],
+            bn: [`${w}, এটি একটু বুঝিয়ে দিন।`, `${r}, eṭi ekṭu bujhiẏe din.`, `Please explain this a little.`],
+            mr: [`${w}, हे जरा समजावून सांगा.`, `${r}, he jarā samjāvūn sāṅgā.`, `Please explain this a little.`],
+          };
+          const hit = map[langId] || map.hi;
+          return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+        }
+
+        if (/\b(hello|hi|greetings|namaste|good morning|good evening|welcome|thank|thanks|sorry|excuse me|goodbye|bye)\b/.test(mLow) || pos.includes('interj') || pos.includes('phrase') || pos.includes('expr') || topic.includes('greet')) {
+          const map = {
+            hi: [`बातचीत में हम अक्सर «${w}» कहते हैं।`, `bātcīt meṁ ham aksar "${r}" kahte haiṁ.`, `In conversation, we often say "${mFull}".`],
+            ur: [`گفتگو میں ہم اکثر «${w}» کہتے ہیں۔`, `guftagū mẽ ham aksar "${r}" kahte haĩ.`, `In conversation, we often say "${mFull}".`],
+            ta: [`உரையாடலில் நாம் அடிக்கடி «${w}» என்று கூறுகிறோம்.`, `uraiyāḍalil nām aḍikkaḍi "${r}" eṉṟu kūṟugiṟōm.`, `In conversation, we often say "${mFull}".`],
+            te: [`సంభాషణలో మనం తరచుగా «${w}» అని అంటాము.`, `sambhāṣaṇalō manam taracugā "${r}" ani aṇṭāmu.`, `In conversation, we often say "${mFull}".`],
+            kn: [`ಸಂಭಾಷಣೆಯಲ್ಲಿ ನಾವು ಸಾಮಾನ್ಯವಾಗಿ «${w}» ಎನ್ನುತ್ತೇವೆ.`, `sambhāṣaṇeyalli nāvu sāmānyavāgi "${r}" ennuttēve.`, `In conversation, we normally say "${mFull}".`],
+            ml: [`സംഭാഷണത്തിൽ നമ്മൾ സാധാരണയായി «${w}» എന്ന് പറയാറുണ്ട്.`, `sambhāṣaṇattil nammaḷ sādhāraṇayāyi "${r}" ennu paṟayāṟuṇṭu.`, `In conversation, we usually say "${mFull}".`],
+            sa: [`संवादे वयं प्रायः «${w}» इति वदामः।`, `saṁvāde vayaṁ prāyaḥ "${r}" iti vadāmaḥ.`, `In conversation, we often say "${mFull}".`],
+            bn: [`কথাবার্তায় আমরা প্রায়ই «${w}» বলে থাকি।`, `kothābārtāẏ āmrā prāẏi "${r}" bole thāki.`, `In conversation, we often say "${mFull}".`],
+            mr: [`संभाषणात आपण सहसा «${w}» असे म्हणतो.`, `sambhāṣaṇāt āpaṇ sahasā "${r}" ase mhaṇto.`, `In conversation, we usually say "${mFull}".`],
+          };
+          const hit = map[langId] || map.hi;
+          return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+        }
+
+        // 2) Verbs
+        if (pos.includes('verb') && !pos.includes('adverb')) {
+          const v = stripTo(mFull);
+          const map = {
+            hi: [`सही समय पर ${w} बहुत उपयोगी होता है।`, `sahī samay par ${r} bahut upyogī hotā hai.`, `To ${v} at the right time is very useful.`],
+            ur: [`صحیح وقت پر ${w} بہت مفید ہوتا ہے۔`, `sahīh waqt par ${r} bahut mufīd hotā hai.`, `To ${v} at the right time is very useful.`],
+            ta: [`தகுந்த நேரத்தில் «${w}» என்ற வினையைப் பயன்படுத்துகிறோம்.`, `tagunda nērattil "${r}" eṉṟa viṉaiyaip payaṉbaḍuttugiṟōm.`, `We use the action "${mFull}" at the right moment.`],
+            te: [`సరైన సమయంలో «${w}» చాలా ఉపయోగకరంగా ఉంటుంది.`, `saraina samayamlō "${r}" cālā upayōgakaraṅgā uṇṭundi.`, `To ${v} at the right time is very helpful.`],
+            kn: [`ಸರಿಯಾದ ಸಂದರ್ಭದಲ್ಲಿ «${w}» ಎಂಬ ಕ್ರಿಯೆಯನ್ನು ಬಳಸುತ್ತೇವೆ.`, `sariyāda sandarbhadalli "${r}" emba kriyeyannu baḷasuttēve.`, `We use the verb "${mFull}" in the right context.`],
+            ml: [`ശരിയായ സമയത്ത് ${w} വളരെ പ്രയോജനകരമാണ്.`, `śariyāya samayattu ${r} vaḷare prayōjanakaramāṇu.`, `To ${v} at the right time is very useful.`],
+            sa: [`उचितसमये «${w}» इति क्रियापदं प्रयुज्यते।`, `ucitasamaye "${r}" iti kriyāpadaṁ prayujyate.`, `The verb "${mFull}" is used at the proper moment.`],
+            bn: [`সঠিক সময়ে ${w} খুবই উপকারী।`, `soṭhik somoẏe ${r} khubi upokārī.`, `To ${v} at the right time is very helpful.`],
+            mr: [`योग्य वेळी ${w} खूप उपयुक्त ठरते.`, `yogya veḷī ${r} khūp upayukta ṭharte.`, `To ${v} at the right time is very useful.`],
+          };
+          const hit = map[langId] || map.hi;
+          return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+        }
+
+        // 3) Adjectives
+        if (pos.includes('adj')) {
+          const map = {
+            hi: [`यह अनुभव वास्तव में बहुत ${w} है।`, `yah anubhav vāstav meṁ bahut ${r} hai.`, `This experience is truly very ${mLow}.`],
+            ur: [`یہ تجربہ واقعی بہت ${w} ہے۔`, `yah tajriba wāqi'ī bahut ${r} hai.`, `This experience is truly very ${mLow}.`],
+            ta: [`இது மிகவும் ${w} விஷயம்.`, `idu migavum ${r} viṣayam.`, `This is a very ${mLow} matter.`],
+            te: [`ఇది చాలా ${w} విషయం.`, `idi cālā ${r} viṣayam.`, `This is a very ${mLow} matter.`],
+            kn: [`ಇದು ತುಂಬಾ ${w} ವಿಷಯ.`, `idu tumbā ${r} viṣaya.`, `This is a very ${mLow} matter.`],
+            ml: [`ഇത് വളരെ ${w} കാര്യമാണ്.`, `itu vaḷare ${r} kāryamāṇu.`, `This is a very ${mLow} matter.`],
+            sa: [`एषः अनुभवः अतीव ${w} अस्ति।`, `eṣaḥ anubhavaḥ atīva ${r} asti.`, `This experience is very ${mLow}.`],
+            bn: [`এই অভিজ্ঞতাটি সত্যিই খুব ${w}।`, `ei obhijñotāṭi sotyi-i khub ${r}.`, `This experience is truly very ${mLow}.`],
+            mr: [`हा अनुभव खरोखरच खूप ${w} आहे.`, `hā anubhav kharokharac khūp ${r} āhe.`, `This experience is truly very ${mLow}.`],
+          };
+          const hit = map[langId] || map.hi;
+          return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+        }
+
+        // 4) Adverbs
+        if (pos.includes('adv')) {
+          const map = {
+            hi: [`उन्होंने यह काम ${w} पूरा किया।`, `unhõne yah kām ${r} pūrā kiyā.`, `They completed this work ${mLow}.`],
+            ur: [`انہوں نے یہ کام ${w} مکمل کیا۔`, `unhõ ne yah kām ${r} mukammal kiyā.`, `They completed this work ${mLow}.`],
+            ta: [`அவர்கள் இந்த வேலையை ${w} முடித்தார்கள்.`, `avargaḷ inda vēlaiyai ${r} muḍittārgaḷ.`, `They finished this work ${mLow}.`],
+            te: [`వారు ఈ పనిని ${w} పూర్తి చేశారు.`, `vāru ī panini ${r} pūrti cēśāru.`, `They completed this work ${mLow}.`],
+            kn: [`ಅವರು ಈ ಕೆಲಸವನ್ನು ${w} ಮುಗಿಸಿದರು.`, `avaru ī kelasavannu ${r} mugisidaru.`, `They finished this work ${mLow}.`],
+            ml: [`അവർ ഈ ജോലി ${w} പൂർത്തിയാക്കി.`, `avar ī jōli ${r} pūrttiyākki.`, `They completed this work ${mLow}.`],
+            sa: [`ते इदं कार्यं ${w} समापितवन्तः।`, `te idaṁ kāryaṁ ${r} samāpitavantaḥ.`, `They completed this work ${mLow}.`],
+            bn: [`তারা এই কাজটি ${w} সম্পন্ন করল।`, `tārā ei kājṭi ${r} somponno korlo.`, `They completed this work ${mLow}.`],
+            mr: [`त्यांनी हे काम ${w} पूर्ण केले.`, `tyāṁnī he kām ${r} pūrṇa kele.`, `They completed this work ${mLow}.`],
+          };
+          const hit = map[langId] || map.hi;
+          return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+        }
+
+        // 5) Pronouns & Determiners
+        if (pos.includes('pron') || pos.includes('det')) {
+          const cap = mFull.charAt(0).toUpperCase() + mFull.slice(1);
+          const map = {
+            hi: [`${w} हमारे लिए बहुत महत्वपूर्ण है।`, `${r} hamāre lie bahut mahattvapūrṇ hai.`, `${cap} is very important for us.`],
+            ur: [`${w} ہمارے لیے بہت اہم ہے۔`, `${r} hamāre lie bahut aham hai.`, `${cap} is very important for us.`],
+            ta: [`${w} நமக்கு மிகவும் முக்கியமானது.`, `${r} namakku migavum mukkiyamāṉadu.`, `${cap} is very important to us.`],
+            te: [`${w} మనకు చాలా ముఖ్యమైనది.`, `${r} manaku cālā mukhyamainadi.`, `${cap} is very important to us.`],
+            kn: [`${w} ನಮಗೆ ತುಂಬಾ ಮುಖ್ಯವಾಗಿದೆ.`, `${r} namage tumbā mukhyavāgide.`, `${cap} is very important to us.`],
+            ml: [`${w} നമുക്ക് വളരെ പ്രധാനമാണ്.`, `${r} namukku vaḷare pradhānamāṇu.`, `${cap} is very important to us.`],
+            sa: [`${w} अस्माकं कृते अतीव महत्त्वपूर्णम् अस्ति।`, `${r} asmākaṁ kr̥te atīva mahattvapūrṇam asti.`, `${cap} is very important for us.`],
+            bn: [`${w} আমাদের জন্য খুবই গুরুত্বপূর্ণ।`, `${r} āmāder jonno khubi gurutvopūrṇo.`, `${cap} is very important for us.`],
+            mr: [`${w} आपल्यासाठी खूप महत्त्वाचे आहे.`, `${r} āpalyāsāṭhī khūp mahattvāce āhe.`, `${cap} is very important for us.`],
+          };
+          const hit = map[langId] || map.hi;
+          return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+        }
+
+        // 6) Default (Nouns, Conjunctions, Particles — agreement-safe frame)
+        const map = {
+          hi: [`इस संदर्भ में «${w}» का विशेष महत्व है।`, `is sandarbh meṁ "${r}" kā viśeṣ mahattva hai.`, `In this context, "${mFull}" holds special importance.`],
+          ur: [`اس تناظر میں «${w}» کی خاص اہمیت ہے۔`, `is tanāzur mẽ "${r}" kī xās ahmiyat hai.`, `In this context, "${mFull}" holds special importance.`],
+          ta: [`இந்தச் சூழலில் «${w}» மிகவும் முக்கியமானது.`, `indac cūḻalil "${r}" migavum mukkiyamāṉadu.`, `In this context, "${mFull}" is very important.`],
+          te: [`ఈ సందర్భంలో «${w}» చాలా ముఖ్యమైనది.`, `ī sandarbhamlō "${r}" cālā mukhyamainadi.`, `In this context, "${mFull}" is very important.`],
+          kn: [`ಈ ಸಂದರ್ಭದಲ್ಲಿ «${w}» ತುಂಬಾ ಮುಖ್ಯವಾಗಿದೆ.`, `ī sandarbhadalli "${r}" tumbā mukhyavāgide.`, `In this context, "${mFull}" is very important.`],
+          ml: [`ഈ സാഹചര്യത്തിൽ «${w}» വളരെ പ്രധാനമാണ്.`, `ī sāhacaryattil "${r}" vaḷare pradhānamāṇu.`, `In this context, "${mFull}" is very important.`],
+          sa: [`अस्मिन् प्रसङ्गे «${w}» अतीव महत्त्वपूर्णम् अस्ति।`, `asmin prasaṅge "${r}" atīva mahattvapūrṇam asti.`, `In this context, "${mFull}" is very important.`],
+          bn: [`এই প্রসঙ্গে «${w}» অত্যন্ত গুরুত্বপূর্ণ।`, `ei prosoṅge "${r}" otyonto gurutvopūrṇo.`, `In this context, "${mFull}" is very important.`],
+          mr: [`या संदर्भात «${w}» अत्यंत महत्त्वाचे आहे.`, `yā sandarbhāt "${r}" atyanta mahattvāce āhe.`, `In this context, "${mFull}" is very important.`],
+        };
+        const hit = map[langId] || map.hi;
+        return { example: hit[0], exampleRoman: hit[1], exampleMeaning: hit[2] };
+      }
+
+      function ensureCardExample(item, langId) {
+        if (!item || typeof item !== 'object') return item;
+        if (!String(item.example || '').trim()) {
+          const gen = buildContextualExample(item, langId || state.langId || 'hi');
+          if (gen) {
+            item.example = gen.example;
+            item.exampleRoman = gen.exampleRoman;
+            item.exampleMeaning = gen.exampleMeaning;
+          }
+        }
+        return item;
+      }
+
+      if (typeof window.normalizeVocabItem === 'function') {
+        const _origNorm = window.normalizeVocabItem;
+        window.normalizeVocabItem = function(raw, lang, level, idx) {
+          const item = _origNorm.apply(this, arguments);
+          return ensureCardExample(item, lang);
+        };
+      }
+
+      // Backfill any already-cached decks in DECK_CACHE
+      if (typeof DECK_CACHE !== 'undefined' && DECK_CACHE && typeof DECK_CACHE.forEach === 'function') {
+        DECK_CACHE.forEach((entry, key) => {
+          if (entry && Array.isArray(entry.items) && String(key).endsWith('-vocab')) {
+            const lid = String(key).split('-')[0];
+            entry.items.forEach(it => ensureCardExample(it, lid));
+          }
+        });
+      }
     })();
 </script>
 </body>
