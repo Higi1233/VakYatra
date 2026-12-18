@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en" class="light">
 <head>
+  <script type="importmap">
+  {
+    "imports": {
+      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.mjs",
+      "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
+      "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs"
+    }
+  }
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VakYatra (वाक्यात्रा) — 9 South Asian Languages · A1 to Classical C2</title>
@@ -18043,28 +18052,34 @@ switchAndRender();
       }
     })();
 
-
     // =========================================================================
-    // VAKYATRA_NINADA_TTS_V1
-    // 24 kHz In-Browser Neural TTS (Ninada) for 8 Indic Languages (excludes Urdu)
+    // VAKYATRA_NINADA_TTS_V2
+    // 24 kHz Neural ONNX TTS (Ninada) for 8 Indic Languages (excludes Urdu)
     // =========================================================================
     (() => {
       const NINADA_LANGS = new Set(['sa', 'hi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr']);
       const VOICE_PREF_KEY = 'vakyatra_ninada_voice_v1';
+      const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+      const ORT_JS_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.js';
+      const NINADA_ESM_URLS = [
+        'https://cdn.jsdelivr.net/npm/ninada@5.1.2/dist/index.mjs',
+        'https://cdn.jsdelivr.net/npm/ninada@5.1.2/+esm'
+      ];
       const MAX_ACTIVE_ENGINES = 2;
       const MAX_PCM_CACHE = 240;
 
       const _fallbackSpeakText = typeof window.speakText === 'function' ? window.speakText : null;
       const _origUpdateVoiceBadge = typeof window.updateVoiceBadge === 'function' ? window.updateVoiceBadge : null;
 
+      let _ortPromise = null;
       let _libPromise = null;
-      let _detectedBackend = null;
       let _audioCtx = null;
       let _activeSources = [];
       let _nextPlayTime = 0;
       let _playSeq = 0;
+      let _lastError = null;
+      let _lastMeta = null;
 
-      // Active Ninada instances (key = `${lang}:${voiceGender}`) + in-flight load promises
       const _engines = new Map();
       const _loading = new Map();
       const _pcmCache = new Map();
@@ -18105,23 +18120,35 @@ switchAndRender();
         _nextPlayTime = 0;
       }
 
+      function toFloat32Pcm(raw) {
+        if (!raw) return null;
+        if (raw instanceof Float32Array) return raw;
+        if (raw instanceof Int16Array) {
+          const f = new Float32Array(raw.length);
+          for (let i = 0; i < raw.length; i++) f[i] = raw[i] / 32768;
+          return f;
+        }
+        if (ArrayBuffer.isView(raw) || Array.isArray(raw)) {
+          return new Float32Array(raw);
+        }
+        return null;
+      }
+
       function schedulePcm(pcm, sampleRate = 24000, playbackRate = 1.0) {
-        if (!pcm || !pcm.length) return;
+        const f32 = toFloat32Pcm(pcm);
+        if (!f32 || !f32.length) return;
         const ctx = ensureAudioCtx();
         if (!ctx) return;
-        const f32 = pcm instanceof Float32Array ? pcm : new Float32Array(pcm);
         const sr = Number(sampleRate) || 24000;
         const buf = ctx.createBuffer(1, f32.length, sr);
         buf.copyToChannel(f32, 0);
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const effRate = Math.max(0.65, Math.min(1.5, Number(playbackRate) || 1.0));
-        if (Math.abs(effRate - 1.0) > 0.01) {
-          src.playbackRate.value = effRate;
-        }
+        if (Math.abs(effRate - 1.0) > 0.01) src.playbackRate.value = effRate;
         src.connect(ctx.destination);
         const now = ctx.currentTime;
-        const startAt = Math.max(now + 0.015, _nextPlayTime);
+        const startAt = Math.max(now + 0.02, _nextPlayTime);
         src.start(startAt);
         _nextPlayTime = startAt + (buf.duration / effRate);
         _activeSources.push(src);
@@ -18195,7 +18222,9 @@ switchAndRender();
         const st = _statusByLang[lid] || (_engines.has(key) ? 'ready' : 'idle');
 
         if (st === 'loading') {
-          el.textContent = `⏳ Loading ${langObj.name} 24kHz (${genderLbl})…`;
+          el.textContent = `⏳ Downloading ${langObj.name} 24kHz (${genderLbl})…`;
+        } else if (st === 'klatt') {
+          el.textContent = `⚠️ ${langObj.name} ONNX Failed (System Fallback)`;
         } else if (st === 'error') {
           el.textContent = `🔊 ${langObj.name} System Fallback`;
         } else if (_engines.has(key)) {
@@ -18219,16 +18248,44 @@ switchAndRender();
         refreshVoiceBadgeUI();
       };
 
+      function ensureOrtLoaded() {
+        if (window.ort && window.ort.InferenceSession) return Promise.resolve(window.ort);
+        if (_ortPromise) return _ortPromise;
+        _ortPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = ORT_JS_URL;
+          s.async = true;
+          s.onload = () => {
+            if (!window.ort) {
+              reject(new Error('ort.min.js loaded but window.ort missing'));
+              return;
+            }
+            try {
+              window.ort.env.wasm.wasmPaths = ORT_BASE;
+              window.ort.env.wasm.simd = true;
+              window.ort.env.wasm.numThreads = window.crossOriginIsolated
+                ? Math.min(4, navigator.hardwareConcurrency || 2)
+                : 1;
+              window.ort.env.wasm.proxy = false;
+            } catch {}
+            resolve(window.ort);
+          };
+          s.onerror = () => reject(new Error('Failed to load onnxruntime-web from jsDelivr'));
+          document.head.appendChild(s);
+        }).catch(err => {
+          _ortPromise = null;
+          throw err;
+        });
+        return _ortPromise;
+      }
+
       async function loadNinadaLibrary() {
         if (_libPromise) return _libPromise;
         _libPromise = (async () => {
+          const ort = await ensureOrtLoaded();
           let ninadaMod = null;
-          const cdnList = [
-            'https://esm.sh/ninada@5.1.2',
-            'https://cdn.jsdelivr.net/npm/ninada@5.1.2/+esm'
-          ];
           let lastErr = null;
-          for (const url of cdnList) {
+          for (const url of NINADA_ESM_URLS) {
             try {
               ninadaMod = await import(url);
               if (ninadaMod) break;
@@ -18236,33 +18293,24 @@ switchAndRender();
               lastErr = err;
             }
           }
-          if (!ninadaMod) throw (lastErr || new Error('Failed to load ninada ESM module'));
-
+          if (!ninadaMod) throw (lastErr || new Error('Failed to load ninada ESM from jsDelivr'));
           const factory = ninadaMod.default || ninadaMod.ninada || ninadaMod.createNinada;
           if (typeof factory !== 'function') {
             throw new Error('ninada default factory export not found');
           }
-
-          let backend = 'wasm';
-          try {
-            const webml = await import('https://esm.sh/webml-kit').catch(() =>
-              import('https://cdn.jsdelivr.net/npm/webml-kit/+esm').catch(() => null)
-            );
-            if (webml && typeof webml.detectDevice === 'function') {
-              const info = await webml.detectDevice();
-              if (info && info.backend) backend = info.backend;
-            } else if (typeof navigator !== 'undefined' && navigator.gpu) {
-              const ad = await navigator.gpu.requestAdapter().catch(() => null);
-              if (ad) backend = 'webgpu';
-            }
-          } catch {}
-          _detectedBackend = backend;
-          return { factory, backend };
+          return { factory, ort };
         })().catch(err => {
           _libPromise = null;
           throw err;
         });
         return _libPromise;
+      }
+
+      function isKlattInstance(inst) {
+        if (!inst || typeof inst !== 'object') return false;
+        const tags = [inst.tier, inst.engine, inst.mode, inst.backend, inst.provider, inst.meta && inst.meta.tier]
+          .filter(Boolean).map(x => String(x).toLowerCase()).join(' ');
+        return tags.includes('klatt') || tags.includes('formant') || tags.includes('tier2');
       }
 
       async function getNinadaEngine(langId, voiceGender) {
@@ -18279,9 +18327,8 @@ switchAndRender();
         refreshVoiceBadgeUI();
 
         const prom = (async () => {
-          const { factory, backend } = await loadNinadaLibrary();
+          const { factory, ort } = await loadNinadaLibrary();
 
-          // Evict oldest active session before allocating a new one to keep RAM lean
           while (_engines.size >= MAX_ACTIVE_ENGINES) {
             const oldKey = _engines.keys().next().value;
             const oldInst = _engines.get(oldKey);
@@ -18291,17 +18338,48 @@ switchAndRender();
             }
           }
 
+          // Use WASM SIMD explicitly (avoids silent WebGPU FP16 corruption / Klatt drops)
           const inst = await factory('gnumanth/ninada', {
             lang: langId,
             voice: voiceGender,
-            device: backend || _detectedBackend || 'wasm'
+            device: 'wasm',
+            ort,
+            cache: true,
+            wasmPaths: ORT_BASE,
+            onProgress: (ev) => {
+              const el = document.getElementById('voiceBadge');
+              if (!el || (typeof state !== 'undefined' && state.langId !== langId)) return;
+              let pct = null;
+              if (typeof ev === 'number') pct = ev <= 1 ? Math.round(ev * 100) : Math.round(ev);
+              else if (ev && typeof ev.progress === 'number') pct = ev.progress <= 1 ? Math.round(ev.progress * 100) : Math.round(ev.progress);
+              else if (ev && ev.total > 0 && typeof ev.loaded === 'number') pct = Math.round((ev.loaded / ev.total) * 100);
+              if (pct !== null && pct >= 0 && pct <= 100) {
+                const langObj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === langId)) || { name: langId.toUpperCase() };
+                el.textContent = `⏳ Downloading ${langObj.name} 24kHz (${pct}%)…`;
+              }
+            }
           });
+
+          _lastMeta = {
+            lang: langId,
+            voice: voiceGender,
+            tier: inst && (inst.tier || inst.engine || inst.mode || inst.backend || 'unknown'),
+            keys: inst ? Object.keys(inst) : []
+          };
+
+          if (isKlattInstance(inst)) {
+            _statusByLang[langId] = 'klatt';
+            refreshVoiceBadgeUI();
+            throw new Error(`Ninada fell back to Klatt formant tier (${JSON.stringify(_lastMeta)})`);
+          }
+
           _engines.set(key, inst);
           _statusByLang[langId] = 'ready';
           refreshVoiceBadgeUI();
           return inst;
         })().catch(err => {
-          _statusByLang[langId] = 'error';
+          _lastError = String(err && err.message ? err.message : err);
+          if (_statusByLang[langId] !== 'klatt') _statusByLang[langId] = 'error';
           refreshVoiceBadgeUI();
           throw err;
         }).finally(() => {
@@ -18316,7 +18394,6 @@ switchAndRender();
         const voiceGender = getVoiceGender();
         const cacheKey = `${langId}:${voiceGender}:${text}`;
 
-        // 1) Instant replay from in-memory session cache
         if (_pcmCache.has(cacheKey)) {
           const hit = _pcmCache.get(cacheKey);
           if (seq !== _playSeq) return;
@@ -18327,19 +18404,26 @@ switchAndRender();
         const engine = await getNinadaEngine(langId, voiceGender);
         if (seq !== _playSeq) return;
 
-        // 2) Preferred path: sub-second streaming 24 kHz PCM chunks
+        // Ensure short isolated Sanskrit/Indic words end with clean punctuation for VITS alignment
+        const endPunct = (langId === 'sa' || langId === 'hi' || langId === 'mr' || langId === 'bn') ? ' ।' : '.';
+        const synthText = /[.!?।॥]$/.test(text) ? text : `${text}${endPunct}`;
+
         if (typeof engine.stream === 'function') {
           const chunks = [];
           let sr = 24000;
-          const iter = engine.stream(text, { lang: langId, voice: voiceGender });
+          const iter = engine.stream(synthText, { lang: langId, voice: voiceGender });
           for await (const chunk of iter) {
             if (seq !== _playSeq) return;
-            const pcm = (chunk && chunk.pcm) ? chunk.pcm : (chunk instanceof Float32Array ? chunk : null);
-            if (pcm && pcm.length) {
+            if (chunk && String(chunk.tier || chunk.engine || (chunk.meta && chunk.meta.tier) || '').toLowerCase().includes('klatt')) {
+              _statusByLang[langId] = 'klatt';
+              refreshVoiceBadgeUI();
+              throw new Error('Ninada chunk used Klatt formant fallback instead of ONNX neural model');
+            }
+            const f32 = toFloat32Pcm((chunk && chunk.pcm) ? chunk.pcm : chunk);
+            if (f32 && f32.length) {
               sr = (chunk && chunk.sampleRate) ? chunk.sampleRate : sr;
-              const copy = pcm instanceof Float32Array ? pcm : new Float32Array(pcm);
-              chunks.push(copy);
-              schedulePcm(copy, sr, rate);
+              chunks.push(f32);
+              schedulePcm(f32, sr, rate);
             }
           }
           if (chunks.length) {
@@ -18348,18 +18432,17 @@ switchAndRender();
           }
         }
 
-        // 3) Secondary path: engine.speak() returning WAV bytes or PCM object
         if (typeof engine.speak === 'function') {
-          const res = await engine.speak(text, { lang: langId, voice: voiceGender });
+          const res = await engine.speak(synthText, { lang: langId, voice: voiceGender });
           if (seq !== _playSeq) return;
-          if (res instanceof Float32Array) {
-            schedulePcm(res, 24000, rate);
-            if (text.length <= 220) rememberPcm(cacheKey, res, 24000);
-            return;
+          if (res && String(res.tier || res.engine || (res.meta && res.meta.tier) || '').toLowerCase().includes('klatt')) {
+            _statusByLang[langId] = 'klatt';
+            refreshVoiceBadgeUI();
+            throw new Error('Ninada speak() used Klatt fallback instead of ONNX neural model');
           }
-          if (res && res.pcm) {
-            const sr = res.sampleRate || 24000;
-            const f32 = res.pcm instanceof Float32Array ? res.pcm : new Float32Array(res.pcm);
+          const f32 = toFloat32Pcm((res && res.pcm) ? res.pcm : res);
+          if (f32 && f32.length) {
+            const sr = (res && res.sampleRate) ? res.sampleRate : 24000;
             schedulePcm(f32, sr, rate);
             if (text.length <= 220) rememberPcm(cacheKey, f32, sr);
             return;
@@ -18387,7 +18470,6 @@ switchAndRender();
         const lid = langId || (typeof state !== 'undefined' ? state.langId : 'hi') || 'hi';
         const rate = Math.max(0.65, Math.min(1.5, Number(customRate ?? (typeof state !== 'undefined' ? state.audioSpeed : 1.0) ?? 1.0) || 1.0));
 
-        // Cancel any active speech (Ninada + Web Speech)
         _playSeq += 1;
         const mySeq = _playSeq;
         stopNinadaAudio();
@@ -18395,29 +18477,30 @@ switchAndRender();
           try { window.speechSynthesis.cancel(); } catch {}
         }
 
-        // Urdu stays strictly on Web Speech TTS
         if (!NINADA_LANGS.has(lid)) {
           if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
           return;
         }
 
-        // Unlock AudioContext synchronously while the user click gesture is active
         ensureAudioCtx();
 
         speakViaNinada(clean, lid, rate, mySeq).catch(err => {
           if (mySeq !== _playSeq) return;
-          console.warn(`[VakYatra Ninada] Falling back to system TTS for ${lid}:`, err);
+          _lastError = String(err && err.message ? err.message : err);
+          console.warn(`[VakYatra Ninada] Fallback triggered for ${lid}:`, err);
           if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
         });
       };
 
-      // Expose quick diagnostics hook for browser console verification
       window.__vkNinadaStatus = () => ({
-        backend: _detectedBackend,
+        ortLoaded: Boolean(window.ort && window.ort.InferenceSession),
+        crossOriginIsolated: Boolean(window.crossOriginIsolated),
         voice: getVoiceGender(),
         loadedEngines: Array.from(_engines.keys()),
         cachedPhrases: _pcmCache.size,
-        statusByLang: { ..._statusByLang }
+        statusByLang: { ..._statusByLang },
+        lastMeta: _lastMeta,
+        lastError: _lastError
       });
 
       refreshVoiceBadgeUI();
