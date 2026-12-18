@@ -18042,6 +18042,386 @@ switchAndRender();
         });
       }
     })();
+
+
+    // =========================================================================
+    // VAKYATRA_NINADA_TTS_V1
+    // 24 kHz In-Browser Neural TTS (Ninada) for 8 Indic Languages (excludes Urdu)
+    // =========================================================================
+    (() => {
+      const NINADA_LANGS = new Set(['sa', 'hi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr']);
+      const VOICE_PREF_KEY = 'vakyatra_ninada_voice_v1';
+      const MAX_ACTIVE_ENGINES = 2;
+      const MAX_PCM_CACHE = 240;
+
+      const _fallbackSpeakText = typeof window.speakText === 'function' ? window.speakText : null;
+      const _origUpdateVoiceBadge = typeof window.updateVoiceBadge === 'function' ? window.updateVoiceBadge : null;
+
+      let _libPromise = null;
+      let _detectedBackend = null;
+      let _audioCtx = null;
+      let _activeSources = [];
+      let _nextPlayTime = 0;
+      let _playSeq = 0;
+
+      // Active Ninada instances (key = `${lang}:${voiceGender}`) + in-flight load promises
+      const _engines = new Map();
+      const _loading = new Map();
+      const _pcmCache = new Map();
+      const _statusByLang = {};
+
+      function getVoiceGender() {
+        try {
+          return localStorage.getItem(VOICE_PREF_KEY) === 'female' ? 'female' : 'male';
+        } catch {
+          return 'male';
+        }
+      }
+
+      function setVoiceGender(v) {
+        const clean = v === 'female' ? 'female' : 'male';
+        try { localStorage.setItem(VOICE_PREF_KEY, clean); } catch {}
+        return clean;
+      }
+
+      function ensureAudioCtx() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!_audioCtx) {
+          try { _audioCtx = new Ctx({ sampleRate: 24000 }); }
+          catch { _audioCtx = new Ctx(); }
+        }
+        if (_audioCtx && _audioCtx.state === 'suspended') {
+          try { _audioCtx.resume(); } catch {}
+        }
+        return _audioCtx;
+      }
+
+      function stopNinadaAudio() {
+        for (const src of _activeSources) {
+          try { src.stop(); src.disconnect(); } catch {}
+        }
+        _activeSources = [];
+        _nextPlayTime = 0;
+      }
+
+      function schedulePcm(pcm, sampleRate = 24000, playbackRate = 1.0) {
+        if (!pcm || !pcm.length) return;
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const f32 = pcm instanceof Float32Array ? pcm : new Float32Array(pcm);
+        const sr = Number(sampleRate) || 24000;
+        const buf = ctx.createBuffer(1, f32.length, sr);
+        buf.copyToChannel(f32, 0);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const effRate = Math.max(0.65, Math.min(1.5, Number(playbackRate) || 1.0));
+        if (Math.abs(effRate - 1.0) > 0.01) {
+          src.playbackRate.value = effRate;
+        }
+        src.connect(ctx.destination);
+        const now = ctx.currentTime;
+        const startAt = Math.max(now + 0.015, _nextPlayTime);
+        src.start(startAt);
+        _nextPlayTime = startAt + (buf.duration / effRate);
+        _activeSources.push(src);
+        src.onended = () => {
+          const i = _activeSources.indexOf(src);
+          if (i !== -1) _activeSources.splice(i, 1);
+        };
+      }
+
+      async function playWavBuffer(bytes, playbackRate = 1.0, seq) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return false;
+        const ab = bytes instanceof ArrayBuffer
+          ? bytes.slice(0)
+          : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        const audioBuf = await ctx.decodeAudioData(ab);
+        if (seq !== _playSeq) return true;
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        const effRate = Math.max(0.65, Math.min(1.5, Number(playbackRate) || 1.0));
+        if (Math.abs(effRate - 1.0) > 0.01) src.playbackRate.value = effRate;
+        src.connect(ctx.destination);
+        src.start(0);
+        _activeSources.push(src);
+        src.onended = () => {
+          const i = _activeSources.indexOf(src);
+          if (i !== -1) _activeSources.splice(i, 1);
+        };
+        return true;
+      }
+
+      function concatFloat32(chunks) {
+        if (!chunks.length) return null;
+        if (chunks.length === 1) return chunks[0];
+        let total = 0;
+        for (const c of chunks) total += c.length;
+        const out = new Float32Array(total);
+        let off = 0;
+        for (const c of chunks) {
+          out.set(c, off);
+          off += c.length;
+        }
+        return out;
+      }
+
+      function rememberPcm(key, pcm, sampleRate) {
+        if (!pcm || !pcm.length) return;
+        if (_pcmCache.has(key)) _pcmCache.delete(key);
+        _pcmCache.set(key, { pcm, sampleRate });
+        if (_pcmCache.size > MAX_PCM_CACHE) {
+          const oldest = _pcmCache.keys().next().value;
+          _pcmCache.delete(oldest);
+        }
+      }
+
+      function refreshVoiceBadgeUI() {
+        const el = document.getElementById('voiceBadge');
+        if (!el) return;
+        const lid = (typeof state !== 'undefined' && state.langId) ? state.langId : 'hi';
+        if (!NINADA_LANGS.has(lid)) {
+          el.onclick = null;
+          el.title = '';
+          el.classList.remove('cursor-pointer');
+          if (_origUpdateVoiceBadge) _origUpdateVoiceBadge();
+          return;
+        }
+        const langObj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === lid)) || { name: lid.toUpperCase() };
+        const gender = getVoiceGender();
+        const genderLbl = gender === 'female' ? 'Female' : 'Male';
+        const key = `${lid}:${gender}`;
+        const st = _statusByLang[lid] || (_engines.has(key) ? 'ready' : 'idle');
+
+        if (st === 'loading') {
+          el.textContent = `⏳ Loading ${langObj.name} 24kHz (${genderLbl})…`;
+        } else if (st === 'error') {
+          el.textContent = `🔊 ${langObj.name} System Fallback`;
+        } else if (_engines.has(key)) {
+          el.textContent = `🎙️ ${langObj.name} · Ninada 24kHz (${genderLbl})`;
+        } else {
+          el.textContent = `🎙️ ${langObj.name} · Ninada (${genderLbl})`;
+        }
+        el.classList.add('cursor-pointer');
+        el.title = 'Click to switch Ninada 24 kHz Male / Female studio voice';
+        el.onclick = () => window.toggleNinadaVoice();
+      }
+
+      window.updateVoiceBadge = refreshVoiceBadgeUI;
+
+      window.toggleNinadaVoice = function() {
+        const lid = (typeof state !== 'undefined' && state.langId) ? state.langId : 'hi';
+        if (!NINADA_LANGS.has(lid)) return;
+        const next = getVoiceGender() === 'male' ? 'female' : 'male';
+        setVoiceGender(next);
+        delete _statusByLang[lid];
+        refreshVoiceBadgeUI();
+      };
+
+      async function loadNinadaLibrary() {
+        if (_libPromise) return _libPromise;
+        _libPromise = (async () => {
+          let ninadaMod = null;
+          const cdnList = [
+            'https://esm.sh/ninada@5.1.2',
+            'https://cdn.jsdelivr.net/npm/ninada@5.1.2/+esm'
+          ];
+          let lastErr = null;
+          for (const url of cdnList) {
+            try {
+              ninadaMod = await import(url);
+              if (ninadaMod) break;
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          if (!ninadaMod) throw (lastErr || new Error('Failed to load ninada ESM module'));
+
+          const factory = ninadaMod.default || ninadaMod.ninada || ninadaMod.createNinada;
+          if (typeof factory !== 'function') {
+            throw new Error('ninada default factory export not found');
+          }
+
+          let backend = 'wasm';
+          try {
+            const webml = await import('https://esm.sh/webml-kit').catch(() =>
+              import('https://cdn.jsdelivr.net/npm/webml-kit/+esm').catch(() => null)
+            );
+            if (webml && typeof webml.detectDevice === 'function') {
+              const info = await webml.detectDevice();
+              if (info && info.backend) backend = info.backend;
+            } else if (typeof navigator !== 'undefined' && navigator.gpu) {
+              const ad = await navigator.gpu.requestAdapter().catch(() => null);
+              if (ad) backend = 'webgpu';
+            }
+          } catch {}
+          _detectedBackend = backend;
+          return { factory, backend };
+        })().catch(err => {
+          _libPromise = null;
+          throw err;
+        });
+        return _libPromise;
+      }
+
+      async function getNinadaEngine(langId, voiceGender) {
+        const key = `${langId}:${voiceGender}`;
+        if (_engines.has(key)) {
+          const inst = _engines.get(key);
+          _engines.delete(key);
+          _engines.set(key, inst);
+          return inst;
+        }
+        if (_loading.has(key)) return _loading.get(key);
+
+        _statusByLang[langId] = 'loading';
+        refreshVoiceBadgeUI();
+
+        const prom = (async () => {
+          const { factory, backend } = await loadNinadaLibrary();
+
+          // Evict oldest active session before allocating a new one to keep RAM lean
+          while (_engines.size >= MAX_ACTIVE_ENGINES) {
+            const oldKey = _engines.keys().next().value;
+            const oldInst = _engines.get(oldKey);
+            _engines.delete(oldKey);
+            if (oldInst && typeof oldInst.dispose === 'function') {
+              try { await oldInst.dispose(); } catch {}
+            }
+          }
+
+          const inst = await factory('gnumanth/ninada', {
+            lang: langId,
+            voice: voiceGender,
+            device: backend || _detectedBackend || 'wasm'
+          });
+          _engines.set(key, inst);
+          _statusByLang[langId] = 'ready';
+          refreshVoiceBadgeUI();
+          return inst;
+        })().catch(err => {
+          _statusByLang[langId] = 'error';
+          refreshVoiceBadgeUI();
+          throw err;
+        }).finally(() => {
+          _loading.delete(key);
+        });
+
+        _loading.set(key, prom);
+        return prom;
+      }
+
+      async function speakViaNinada(text, langId, rate, seq) {
+        const voiceGender = getVoiceGender();
+        const cacheKey = `${langId}:${voiceGender}:${text}`;
+
+        // 1) Instant replay from in-memory session cache
+        if (_pcmCache.has(cacheKey)) {
+          const hit = _pcmCache.get(cacheKey);
+          if (seq !== _playSeq) return;
+          schedulePcm(hit.pcm, hit.sampleRate, rate);
+          return;
+        }
+
+        const engine = await getNinadaEngine(langId, voiceGender);
+        if (seq !== _playSeq) return;
+
+        // 2) Preferred path: sub-second streaming 24 kHz PCM chunks
+        if (typeof engine.stream === 'function') {
+          const chunks = [];
+          let sr = 24000;
+          const iter = engine.stream(text, { lang: langId, voice: voiceGender });
+          for await (const chunk of iter) {
+            if (seq !== _playSeq) return;
+            const pcm = (chunk && chunk.pcm) ? chunk.pcm : (chunk instanceof Float32Array ? chunk : null);
+            if (pcm && pcm.length) {
+              sr = (chunk && chunk.sampleRate) ? chunk.sampleRate : sr;
+              const copy = pcm instanceof Float32Array ? pcm : new Float32Array(pcm);
+              chunks.push(copy);
+              schedulePcm(copy, sr, rate);
+            }
+          }
+          if (chunks.length) {
+            if (text.length <= 220) rememberPcm(cacheKey, concatFloat32(chunks), sr);
+            return;
+          }
+        }
+
+        // 3) Secondary path: engine.speak() returning WAV bytes or PCM object
+        if (typeof engine.speak === 'function') {
+          const res = await engine.speak(text, { lang: langId, voice: voiceGender });
+          if (seq !== _playSeq) return;
+          if (res instanceof Float32Array) {
+            schedulePcm(res, 24000, rate);
+            if (text.length <= 220) rememberPcm(cacheKey, res, 24000);
+            return;
+          }
+          if (res && res.pcm) {
+            const sr = res.sampleRate || 24000;
+            const f32 = res.pcm instanceof Float32Array ? res.pcm : new Float32Array(res.pcm);
+            schedulePcm(f32, sr, rate);
+            if (text.length <= 220) rememberPcm(cacheKey, f32, sr);
+            return;
+          }
+          const wav = (res && res.wav) ? res.wav : res;
+          if (wav instanceof ArrayBuffer || ArrayBuffer.isView(wav)) {
+            await playWavBuffer(wav, rate, seq);
+            return;
+          }
+          if (typeof Blob !== 'undefined' && wav instanceof Blob) {
+            const ab = await wav.arrayBuffer();
+            if (seq !== _playSeq) return;
+            await playWavBuffer(ab, rate, seq);
+            return;
+          }
+        }
+
+        throw new Error('Ninada returned empty audio output');
+      }
+
+      window.speakText = function(rawText, langId = (typeof state !== 'undefined' ? state.langId : 'hi'), customRate = null) {
+        const clean = String(rawText || '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+        if (!clean) return;
+
+        const lid = langId || (typeof state !== 'undefined' ? state.langId : 'hi') || 'hi';
+        const rate = Math.max(0.65, Math.min(1.5, Number(customRate ?? (typeof state !== 'undefined' ? state.audioSpeed : 1.0) ?? 1.0) || 1.0));
+
+        // Cancel any active speech (Ninada + Web Speech)
+        _playSeq += 1;
+        const mySeq = _playSeq;
+        stopNinadaAudio();
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch {}
+        }
+
+        // Urdu stays strictly on Web Speech TTS
+        if (!NINADA_LANGS.has(lid)) {
+          if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
+          return;
+        }
+
+        // Unlock AudioContext synchronously while the user click gesture is active
+        ensureAudioCtx();
+
+        speakViaNinada(clean, lid, rate, mySeq).catch(err => {
+          if (mySeq !== _playSeq) return;
+          console.warn(`[VakYatra Ninada] Falling back to system TTS for ${lid}:`, err);
+          if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
+        });
+      };
+
+      // Expose quick diagnostics hook for browser console verification
+      window.__vkNinadaStatus = () => ({
+        backend: _detectedBackend,
+        voice: getVoiceGender(),
+        loadedEngines: Array.from(_engines.keys()),
+        cachedPhrases: _pcmCache.size,
+        statusByLang: { ..._statusByLang }
+      });
+
+      refreshVoiceBadgeUI();
+    })();
 </script>
 </body>
 </html>
