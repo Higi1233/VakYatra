@@ -4,7 +4,7 @@
   <script type="importmap">
   {
     "imports": {
-      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.all.min.mjs",
+      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.wasm.min.mjs",
       "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.wasm.min.mjs",
       "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.min.mjs"
     }
@@ -18053,27 +18053,27 @@ switchAndRender();
     })();
 
     // =========================================================================
-    // VAKYATRA_NINADA_TTS_V6
-    // WebGPU-Accelerated Worker 24 kHz ONNX + Background Pre-Warm & Pre-Synth
+    // VAKYATRA_NINADA_TTS_V7
+    // Persistent WASM SIMD Worker + Silent Pre-Warm (Zero WebGPU Crash Loop)
     // =========================================================================
     (() => {
       const NINADA_LANGS = new Set(['sa', 'hi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr']);
       const VOICE_PREF_KEY = 'vakyatra_ninada_voice_v1';
       const MODEL_CACHE_NAME = 'vakyatra-ninada-onnx-v4';
-      const HF_ONNX_BASE = 'https://huggingface.co/gnumanth/ninada/resolve/main/onnx/';
-      const HF_MOBILE_MAP = {};
+      const HF_REPO_RAW = 'https://huggingface.co/gnumanth/ninada/resolve/main/';
+      const HF_MOBILE_MAP = {"bn": "onnx_mobile/bn.onnx", "bn_female": "onnx_mobile/bn_female.onnx", "en": "onnx_mobile/en.onnx", "en_female": "onnx_mobile/en_female.onnx", "gu": "onnx_mobile/gu.onnx", "gu_female": "onnx_mobile/gu_female.onnx", "hi": "onnx_mobile/hi.onnx", "hi_female": "onnx_mobile/hi_female.onnx", "kn": "onnx_mobile/kn.onnx", "kn_female": "onnx_mobile/kn_female.onnx", "ml": "onnx_mobile/ml.onnx", "ml_female": "onnx_mobile/ml_female.onnx", "mr": "onnx_mobile/mr.onnx", "mr_female": "onnx_mobile/mr_female.onnx", "or": "onnx_mobile/or.onnx", "or_female": "onnx_mobile/or_female.onnx", "pa": "onnx_mobile/pa.onnx", "pa_female": "onnx_mobile/pa_female.onnx", "sa": "onnx_mobile/sa.onnx", "sa_female": "onnx_mobile/sa_female.onnx", "ta": "onnx_mobile/ta.onnx", "ta_female": "onnx_mobile/ta_female.onnx", "te": "onnx_mobile/te.onnx", "te_female": "onnx_mobile/te_female.onnx"};
       const ORT_VER = '1.21.0';
       const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-      const ORT_JS_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.all.min.js';
+      const ORT_JS_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.wasm.min.js';
       const NINADA_ESM_URLS = [
         'https://cdn.jsdelivr.net/npm/ninada@5.1.2/dist/index.mjs',
         'https://cdn.jsdelivr.net/npm/ninada@5.1.2/+esm'
       ];
-      const WORKER_SOURCE = "\nlet _ortLoaded = false;\nlet _factory = null;\nlet _hasWebGpu = null;\nconst _engines = new Map();\nconst MAX_ENGINES = 2;\n\nfunction isKlattMeta(obj) {\n  if (!obj || typeof obj !== 'object') return false;\n  const tags = [obj.tier, obj.engine, obj.mode, obj.backend, obj.provider, obj.meta && obj.meta.tier]\n    .filter(Boolean).map(x => String(x).toLowerCase()).join(' ');\n  return tags.includes('klatt') || tags.includes('formant') || tags.includes('tier2');\n}\n\nfunction isWavBytes(val) {\n  if (!val) return false;\n  let u8 = null;\n  if (val instanceof Uint8Array) u8 = val;\n  else if (val instanceof ArrayBuffer) u8 = new Uint8Array(val);\n  else if (ArrayBuffer.isView(val)) u8 = new Uint8Array(val.buffer, val.byteOffset, val.byteLength);\n  return Boolean(u8 && u8.byteLength >= 44 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46);\n}\n\nfunction toFloat32Pcm(raw) {\n  if (!raw || isWavBytes(raw)) return null;\n  if (raw instanceof Float32Array) return raw;\n  if (raw instanceof Int16Array) {\n    const f = new Float32Array(raw.length);\n    for (let i = 0; i < raw.length; i++) f[i] = raw[i] / 32768;\n    return f;\n  }\n  if (Array.isArray(raw) && raw.length && typeof raw[0] === 'number') {\n    return new Float32Array(raw);\n  }\n  return null;\n}\n\nasync function probeWebGpu() {\n  if (_hasWebGpu !== null) return _hasWebGpu;\n  try {\n    if (typeof navigator !== 'undefined' && navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') {\n      const adapter = await navigator.gpu.requestAdapter();\n      _hasWebGpu = Boolean(adapter);\n      return _hasWebGpu;\n    }\n  } catch {}\n  _hasWebGpu = false;\n  return false;\n}\n\nasync function ensureRuntime(ortJsUrl, ortBase, ninadaUrls) {\n  if (!_ortLoaded) {\n    importScripts(ortJsUrl);\n    if (!self.ort || !self.ort.InferenceSession) {\n      throw new Error('onnxruntime-web loaded in worker but self.ort.InferenceSession missing');\n    }\n    try {\n      self.ort.env.wasm.wasmPaths = ortBase;\n      self.ort.env.wasm.simd = true;\n      self.ort.env.wasm.numThreads = 1;\n      self.ort.env.wasm.proxy = false;\n    } catch {}\n    _ortLoaded = true;\n  }\n  if (!_factory) {\n    let mod = null;\n    let lastErr = null;\n    for (const u of ninadaUrls) {\n      try {\n        mod = await import(u);\n        if (mod) break;\n      } catch (e) {\n        lastErr = e;\n      }\n    }\n    if (!mod) throw (lastErr || new Error('Failed to import ninada ESM in worker'));\n    const f = mod.default || mod.ninada || mod.createNinada;\n    if (typeof f !== 'function') throw new Error('ninada default factory export not found');\n    _factory = f;\n  }\n}\n\nself.onmessage = async (ev) => {\n  const msg = ev.data || {};\n  const reqId = msg.reqId;\n  try {\n    if (msg.type === 'init') {\n      const t0 = Date.now();\n      await ensureRuntime(msg.ortJsUrl, msg.ortBase, msg.ninadaUrls);\n\n      if (_engines.has(msg.key)) {\n        const existing = _engines.get(msg.key);\n        _engines.delete(msg.key);\n        _engines.set(msg.key, existing);\n        self.postMessage({\n          type: 'init_ok',\n          reqId,\n          key: msg.key,\n          backendUsed: existing.backendUsed,\n          compileMs: 0,\n          meta: { reused: true, backendUsed: existing.backendUsed }\n        });\n        return;\n      }\n\n      while (_engines.size >= MAX_ENGINES) {\n        const oldKey = _engines.keys().next().value;\n        const oldRec = _engines.get(oldKey);\n        _engines.delete(oldKey);\n        if (oldRec && oldRec.inst && typeof oldRec.inst.dispose === 'function') {\n          try { await oldRec.inst.dispose(); } catch {}\n        }\n      }\n\n      const bytes = new Uint8Array(msg.modelBuffer);\n      const webgpuAvailable = await probeWebGpu();\n      const tryDevices = webgpuAvailable ? ['webgpu', 'wasm'] : ['wasm'];\n\n      let inst = null;\n      let backendUsed = null;\n      let gpuFailReason = null;\n\n      for (const dev of tryDevices) {\n        try {\n          const bufArg = dev === 'webgpu' && tryDevices.length > 1 ? bytes.slice(0) : bytes;\n          const candidate = await _factory({\n            lang: msg.langId,\n            voice: msg.voiceGender,\n            device: dev,\n            ort: self.ort,\n            model: bufArg,\n            cache: false\n          });\n          if (isKlattMeta(candidate)) {\n            throw new Error('KLATT_FALLBACK on ' + dev);\n          }\n          inst = candidate;\n          backendUsed = dev;\n          break;\n        } catch (err) {\n          if (dev === 'webgpu') {\n            gpuFailReason = String(err && err.message ? err.message : err);\n            continue;\n          }\n          throw err;\n        }\n      }\n\n      if (!inst) throw new Error('Failed to initialize Ninada neural engine');\n\n      const compileMs = Date.now() - t0;\n      const meta = {\n        lang: msg.langId,\n        voice: msg.voiceGender,\n        backendUsed,\n        webgpuAvailable,\n        gpuFailReason,\n        compileMs,\n        tier: inst && (inst.tier || (inst.meta && inst.meta.tier) || inst.engine || inst.backend || 'ok')\n      };\n\n      _engines.set(msg.key, { inst, backendUsed });\n      self.postMessage({ type: 'init_ok', reqId, key: msg.key, backendUsed, compileMs, meta });\n      return;\n    }\n\n    if (msg.type === 'synth') {\n      const t0 = Date.now();\n      const rec = _engines.get(msg.key);\n      if (!rec || !rec.inst) throw new Error('Worker engine not initialized for ' + msg.key);\n      const inst = rec.inst;\n\n      let emitted = 0;\n      if (typeof inst.stream === 'function') {\n        const iter = inst.stream(msg.text, { lang: msg.langId, voice: msg.voiceGender });\n        for await (const chunk of iter) {\n          if (isKlattMeta(chunk)) {\n            throw new Error('KLATT_FALLBACK: stream chunk fell back to Klatt');\n          }\n          const rawAudio = (chunk && chunk.pcm) ? chunk.pcm : chunk;\n          if (isWavBytes(rawAudio)) {\n            const wavCopy = rawAudio instanceof ArrayBuffer\n              ? rawAudio.slice(0)\n              : rawAudio.buffer.slice(rawAudio.byteOffset, rawAudio.byteOffset + rawAudio.byteLength);\n            self.postMessage({ type: 'wav', reqId, buf: wavCopy }, [wavCopy]);\n            self.postMessage({ type: 'synth_done', reqId, synthMs: Date.now() - t0 });\n            return;\n          }\n          const f32 = toFloat32Pcm(rawAudio);\n          if (f32 && f32.length) {\n            const sr = (chunk && chunk.sampleRate) ? chunk.sampleRate : 24000;\n            const copy = new Float32Array(f32);\n            emitted++;\n            self.postMessage({ type: 'chunk', reqId, buf: copy.buffer, sampleRate: sr }, [copy.buffer]);\n          }\n        }\n        if (emitted > 0) {\n          self.postMessage({ type: 'synth_done', reqId, synthMs: Date.now() - t0 });\n          return;\n        }\n      }\n\n      if (typeof inst.speak === 'function') {\n        const res = await inst.speak(msg.text, { lang: msg.langId, voice: msg.voiceGender });\n        if (isKlattMeta(res)) {\n          throw new Error('KLATT_FALLBACK: speak() fell back to Klatt');\n        }\n        const maybeWav = (res && res.wav) ? res.wav : res;\n        if (isWavBytes(maybeWav)) {\n          const wavCopy = maybeWav instanceof ArrayBuffer\n            ? maybeWav.slice(0)\n            : maybeWav.buffer.slice(maybeWav.byteOffset, maybeWav.byteOffset + maybeWav.byteLength);\n          self.postMessage({ type: 'wav', reqId, buf: wavCopy }, [wavCopy]);\n          self.postMessage({ type: 'synth_done', reqId, synthMs: Date.now() - t0 });\n          return;\n        }\n        if (typeof Blob !== 'undefined' && maybeWav instanceof Blob) {\n          const ab = await maybeWav.arrayBuffer();\n          self.postMessage({ type: 'wav', reqId, buf: ab }, [ab]);\n          self.postMessage({ type: 'synth_done', reqId, synthMs: Date.now() - t0 });\n          return;\n        }\n        const f32 = toFloat32Pcm((res && res.pcm) ? res.pcm : res);\n        if (f32 && f32.length) {\n          const sr = (res && res.sampleRate) ? res.sampleRate : 24000;\n          const copy = new Float32Array(f32);\n          self.postMessage({ type: 'chunk', reqId, buf: copy.buffer, sampleRate: sr }, [copy.buffer]);\n          self.postMessage({ type: 'synth_done', reqId, synthMs: Date.now() - t0 });\n          return;\n        }\n      }\n\n      throw new Error('Ninada worker returned empty audio payload');\n    }\n  } catch (err) {\n    self.postMessage({\n      type: 'err',\n      reqId,\n      message: String(err && err.message ? err.message : err)\n    });\n  }\n};\n";
+      const WORKER_SOURCE = "\nlet _ortLoaded = false;\nlet _factory = null;\nconst _engines = new Map();\nconst MAX_ENGINES = 2;\n\nfunction isKlattMeta(obj) {\n  if (!obj || typeof obj !== 'object') return false;\n  const tags = [obj.tier, obj.engine, obj.mode, obj.backend, obj.provider, obj.meta && obj.meta.tier]\n    .filter(Boolean).map(x => String(x).toLowerCase()).join(' ');\n  return tags.includes('klatt') || tags.includes('formant') || tags.includes('tier2');\n}\n\nfunction isWavBytes(val) {\n  if (!val) return false;\n  let u8 = null;\n  if (val instanceof Uint8Array) u8 = val;\n  else if (val instanceof ArrayBuffer) u8 = new Uint8Array(val);\n  else if (ArrayBuffer.isView(val)) u8 = new Uint8Array(val.buffer, val.byteOffset, val.byteLength);\n  return Boolean(u8 && u8.byteLength >= 44 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46);\n}\n\nfunction toFloat32Pcm(raw) {\n  if (!raw || isWavBytes(raw)) return null;\n  if (raw instanceof Float32Array) return raw;\n  if (raw instanceof Int16Array) {\n    const f = new Float32Array(raw.length);\n    for (let i = 0; i < raw.length; i++) f[i] = raw[i] / 32768;\n    return f;\n  }\n  if (Array.isArray(raw) && raw.length && typeof raw[0] === 'number') {\n    return new Float32Array(raw);\n  }\n  return null;\n}\n\nasync function ensureRuntime(ortJsUrl, ortBase, ninadaUrls) {\n  if (!_ortLoaded) {\n    importScripts(ortJsUrl);\n    if (!self.ort || !self.ort.InferenceSession) {\n      throw new Error('onnxruntime-web loaded in worker but self.ort.InferenceSession missing');\n    }\n    try {\n      self.ort.env.wasm.wasmPaths = ortBase;\n      self.ort.env.wasm.simd = true;\n      self.ort.env.wasm.numThreads = 1;\n      self.ort.env.wasm.proxy = false;\n    } catch {}\n    _ortLoaded = true;\n  }\n  if (!_factory) {\n    let mod = null;\n    let lastErr = null;\n    for (const u of ninadaUrls) {\n      try {\n        mod = await import(u);\n        if (mod) break;\n      } catch (e) {\n        lastErr = e;\n      }\n    }\n    if (!mod) throw (lastErr || new Error('Failed to import ninada ESM in worker'));\n    const f = mod.default || mod.ninada || mod.createNinada;\n    if (typeof f !== 'function') throw new Error('ninada default factory export not found');\n    _factory = f;\n  }\n}\n\nself.onmessage = async (ev) => {\n  const msg = ev.data || {};\n  const reqId = msg.reqId;\n  try {\n    if (msg.type === 'init') {\n      const t0 = Date.now();\n      await ensureRuntime(msg.ortJsUrl, msg.ortBase, msg.ninadaUrls);\n\n      if (_engines.has(msg.key)) {\n        const existing = _engines.get(msg.key);\n        _engines.delete(msg.key);\n        _engines.set(msg.key, existing);\n        self.postMessage({\n          type: 'init_ok',\n          reqId,\n          key: msg.key,\n          backendUsed: 'wasm',\n          modelVariant: existing.modelVariant,\n          compileMs: 0,\n          meta: { reused: true, backendUsed: 'wasm', modelVariant: existing.modelVariant }\n        });\n        return;\n      }\n\n      while (_engines.size >= MAX_ENGINES) {\n        const oldKey = _engines.keys().next().value;\n        const oldRec = _engines.get(oldKey);\n        _engines.delete(oldKey);\n        if (oldRec && oldRec.inst && typeof oldRec.inst.dispose === 'function') {\n          try { await oldRec.inst.dispose(); } catch {}\n        }\n      }\n\n      const bytes = new Uint8Array(msg.modelBuffer);\n      const inst = await _factory({\n        lang: msg.langId,\n        voice: msg.voiceGender,\n        device: 'wasm',\n        ort: self.ort,\n        model: bytes,\n        cache: false\n      });\n\n      if (isKlattMeta(inst)) {\n        throw new Error('KLATT_FALLBACK on wasm');\n      }\n\n      const compileMs = Date.now() - t0;\n      const meta = {\n        lang: msg.langId,\n        voice: msg.voiceGender,\n        backendUsed: 'wasm',\n        modelVariant: msg.modelVariant || 'studio',\n        compileMs,\n        tier: inst && (inst.tier || (inst.meta && inst.meta.tier) || inst.engine || inst.backend || 'ok')\n      };\n\n      _engines.set(msg.key, { inst, modelVariant: msg.modelVariant || 'studio' });\n      self.postMessage({ type: 'init_ok', reqId, key: msg.key, backendUsed: 'wasm', modelVariant: meta.modelVariant, compileMs, meta });\n      return;\n    }\n\n    if (msg.type === 'synth') {\n      const t0 = Date.now();\n      const rec = _engines.get(msg.key);\n      if (!rec || !rec.inst) throw new Error('Worker engine not initialized for ' + msg.key);\n      const inst = rec.inst;\n\n      let emitted = 0;\n      let firstChunkMs = null;\n      if (typeof inst.stream === 'function') {\n        const iter = inst.stream(msg.text, { lang: msg.langId, voice: msg.voiceGender });\n        for await (const chunk of iter) {\n          if (isKlattMeta(chunk)) {\n            throw new Error('KLATT_FALLBACK: stream chunk fell back to Klatt');\n          }\n          const rawAudio = (chunk && chunk.pcm) ? chunk.pcm : chunk;\n          if (isWavBytes(rawAudio)) {\n            const wavCopy = rawAudio instanceof ArrayBuffer\n              ? rawAudio.slice(0)\n              : rawAudio.buffer.slice(rawAudio.byteOffset, rawAudio.byteOffset + rawAudio.byteLength);\n            firstChunkMs = Date.now() - t0;\n            self.postMessage({ type: 'wav', reqId, buf: wavCopy, firstChunkMs }, [wavCopy]);\n            self.postMessage({ type: 'synth_done', reqId, firstChunkMs, synthMs: Date.now() - t0 });\n            return;\n          }\n          const f32 = toFloat32Pcm(rawAudio);\n          if (f32 && f32.length) {\n            if (firstChunkMs === null) firstChunkMs = Date.now() - t0;\n            const sr = (chunk && chunk.sampleRate) ? chunk.sampleRate : 24000;\n            const copy = new Float32Array(f32);\n            emitted++;\n            self.postMessage({ type: 'chunk', reqId, buf: copy.buffer, sampleRate: sr, firstChunkMs }, [copy.buffer]);\n          }\n        }\n        if (emitted > 0) {\n          self.postMessage({ type: 'synth_done', reqId, firstChunkMs, synthMs: Date.now() - t0 });\n          return;\n        }\n      }\n\n      if (typeof inst.speak === 'function') {\n        const res = await inst.speak(msg.text, { lang: msg.langId, voice: msg.voiceGender });\n        if (isKlattMeta(res)) {\n          throw new Error('KLATT_FALLBACK: speak() fell back to Klatt');\n        }\n        const maybeWav = (res && res.wav) ? res.wav : res;\n        if (isWavBytes(maybeWav)) {\n          const wavCopy = maybeWav instanceof ArrayBuffer\n            ? maybeWav.slice(0)\n            : maybeWav.buffer.slice(maybeWav.byteOffset, maybeWav.byteOffset + maybeWav.byteLength);\n          const ms = Date.now() - t0;\n          self.postMessage({ type: 'wav', reqId, buf: wavCopy, firstChunkMs: ms }, [wavCopy]);\n          self.postMessage({ type: 'synth_done', reqId, firstChunkMs: ms, synthMs: ms });\n          return;\n        }\n        if (typeof Blob !== 'undefined' && maybeWav instanceof Blob) {\n          const ab = await maybeWav.arrayBuffer();\n          const ms = Date.now() - t0;\n          self.postMessage({ type: 'wav', reqId, buf: ab, firstChunkMs: ms }, [ab]);\n          self.postMessage({ type: 'synth_done', reqId, firstChunkMs: ms, synthMs: ms });\n          return;\n        }\n        const f32 = toFloat32Pcm((res && res.pcm) ? res.pcm : res);\n        if (f32 && f32.length) {\n          const sr = (res && res.sampleRate) ? res.sampleRate : 24000;\n          const copy = new Float32Array(f32);\n          const ms = Date.now() - t0;\n          self.postMessage({ type: 'chunk', reqId, buf: copy.buffer, sampleRate: sr, firstChunkMs: ms }, [copy.buffer]);\n          self.postMessage({ type: 'synth_done', reqId, firstChunkMs: ms, synthMs: ms });\n          return;\n        }\n      }\n\n      throw new Error('Ninada worker returned empty audio payload');\n    }\n  } catch (err) {\n    self.postMessage({\n      type: 'err',\n      reqId,\n      message: String(err && err.message ? err.message : err)\n    });\n  }\n};\n";
       const MAX_PCM_CACHE = 300;
       const DOWNLOAD_TIMEOUT_MS = 60000;
       const COMPILE_TIMEOUT_MS = 45000;
-      const SYNTH_TIMEOUT_MS = 28000;
+      const SYNTH_TIMEOUT_MS = 25000;
 
       const _fallbackSpeakText = typeof window.speakText === 'function' ? window.speakText : null;
       const _origUpdateVoiceBadge = typeof window.updateVoiceBadge === 'function' ? window.updateVoiceBadge : null;
@@ -18089,19 +18089,18 @@ switchAndRender();
       let _lastError = null;
       let _lastMeta = null;
       let _lastPath = null;
-      let _lastTiming = { downloadMs: null, compileMs: null, synthMs: null, backendUsed: null };
+      let _lastTiming = { downloadMs: null, compileMs: null, firstChunkMs: null, synthMs: null, backendUsed: 'wasm', modelVariant: null };
       let _pillHideTimer = null;
       let _prewarmTimer = null;
-      let _presynthTimer = null;
       let _currentFallbackArgs = null;
       let _userWaitingForLoad = false;
 
       const _pending = new Map();
-      const _readyKeys = new Map(); // key -> backendUsed
+      const _readyKeys = new Map();
       const _loading = new Map();
       const _pcmCache = new Map();
-      const _inFlightPreSynth = new Set();
       const _statusByLang = {};
+      const _workerErrors = [];
 
       function getLangName(lid) {
         const obj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === lid));
@@ -18272,6 +18271,9 @@ switchAndRender();
       }
 
       function resetWorker(reason = 'Worker terminated') {
+        _lastError = reason;
+        _workerErrors.push({ at: new Date().toISOString().slice(11, 19), reason });
+        if (_workerErrors.length > 8) _workerErrors.shift();
         if (_worker) {
           try { _worker.terminate(); } catch {}
           _worker = null;
@@ -18283,7 +18285,6 @@ switchAndRender();
         _pending.clear();
         _readyKeys.clear();
         _loading.clear();
-        _inFlightPreSynth.clear();
       }
 
       function ensureWorker() {
@@ -18303,9 +18304,9 @@ switchAndRender();
             _pending.delete(msg.reqId);
             p.resolve(msg);
           } else if (msg.type === 'chunk') {
-            if (p.onChunk) p.onChunk(new Float32Array(msg.buf), msg.sampleRate || 24000);
+            if (p.onChunk) p.onChunk(new Float32Array(msg.buf), msg.sampleRate || 24000, msg.firstChunkMs);
           } else if (msg.type === 'wav') {
-            if (p.onWav) p.onWav(msg.buf);
+            if (p.onWav) p.onWav(msg.buf, msg.firstChunkMs);
           } else if (msg.type === 'synth_done') {
             clearTimeout(p.timer);
             _pending.delete(msg.reqId);
@@ -18368,8 +18369,7 @@ switchAndRender();
         } else if (st === 'error') {
           el.textContent = `🔊 ${name} System Fallback`;
         } else if (_readyKeys.has(key)) {
-          const bTag = _readyKeys.get(key) === 'webgpu' ? 'GPU' : 'WASM';
-          el.textContent = `🎙️ ${name} · Ninada 24kHz ${bTag} (${genderLbl})`;
+          el.textContent = `🎙️ ${name} · Ninada 24kHz (${genderLbl})`;
         } else {
           el.textContent = `🎙️ ${name} · Ninada (${genderLbl})`;
         }
@@ -18388,7 +18388,7 @@ switchAndRender();
         delete _statusByLang[lid];
         refreshVoiceBadgeUI();
         showStatusPill(`🎙️ Ninada voice set to ${next === 'female' ? 'Female' : 'Male'}`, 'ok', 2000);
-        schedulePrewarm(lid, 200);
+        schedulePrewarm(lid, 250);
       };
 
       window.__vkCancelNinadaToSystem = function() {
@@ -18403,13 +18403,12 @@ switchAndRender();
         }
       };
 
-      async function fetchModelBytesWithProgress(specKey, langId, genderLbl) {
+      async function fetchModelBytesWithProgress(specKey, langId, genderLbl, preferMobile = true) {
         const t0 = Date.now();
-        const hasGpuHint = Boolean(typeof navigator !== 'undefined' && navigator.gpu);
-        const relPath = (!hasGpuHint && HF_MOBILE_MAP && HF_MOBILE_MAP[specKey])
-          ? HF_MOBILE_MAP[specKey].replace(/^\/+/, '')
-          : `${specKey}.onnx`;
-        const url = relPath.startsWith('http') ? relPath : (relPath.startsWith('onnx/') ? `https://huggingface.co/gnumanth/ninada/resolve/main/${relPath}` : `${HF_ONNX_BASE}${relPath}`);
+        const mobileRel = (preferMobile && HF_MOBILE_MAP && HF_MOBILE_MAP[specKey]) ? HF_MOBILE_MAP[specKey] : null;
+        const relPath = mobileRel || `onnx/${specKey}.onnx`;
+        const modelVariant = mobileRel ? 'mobile-istft' : 'studio-hifigan';
+        const url = relPath.startsWith('http') ? relPath : `${HF_REPO_RAW}${relPath.replace(/^\/+/, '')}`;
         const name = getLangName(langId);
 
         if (typeof caches !== 'undefined' && caches.open) {
@@ -18422,9 +18421,9 @@ switchAndRender();
                 _stage = 'cache-hit';
                 _lastTiming.downloadMs = Date.now() - t0;
                 if (_userWaitingForLoad) {
-                  showStatusPill(`⚡ Compiling cached ${name} 24kHz (${genderLbl})…`, 'info', 0, true);
+                  showStatusPill(`⚡ Loading cached ${name} 24kHz (${genderLbl})…`, 'info', 0, true);
                 }
-                return arr;
+                return { bytes: arr, modelVariant };
               }
               await cache.delete(url).catch(() => {});
             }
@@ -18440,7 +18439,7 @@ switchAndRender();
         const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch {} }, DOWNLOAD_TIMEOUT_MS);
         try {
           const res = await fetch(url, { mode: 'cors', signal: ctrl ? ctrl.signal : undefined });
-          if (!res.ok) throw new Error(`HF model HTTP ${res.status} for ${specKey}`);
+          if (!res.ok) throw new Error(`HF model HTTP ${res.status} for ${relPath}`);
 
           const total = Number(res.headers.get('content-length') || 0);
           let bytes = null;
@@ -18481,7 +18480,7 @@ switchAndRender();
           }
 
           if (!bytes || bytes.byteLength < 1000000 || bytes[0] !== 0x08) {
-            throw new Error(`Invalid ONNX payload for ${specKey}`);
+            throw new Error(`Invalid ONNX payload for ${relPath}`);
           }
 
           _lastTiming.downloadMs = Date.now() - t0;
@@ -18492,7 +18491,7 @@ switchAndRender();
               cache.put(url, new Response(cacheCopy, { headers: { 'Content-Type': 'application/octet-stream' } }))
             ).catch(() => {});
           }
-          return bytes;
+          return { bytes, modelVariant };
         } finally {
           clearTimeout(timer);
         }
@@ -18508,7 +18507,7 @@ switchAndRender();
         if (_loading.has(key)) {
           if (!silent) {
             const name = getLangName(langId);
-            showStatusPill(`⚙️ Finishing ${name} 24kHz voice load…`, 'info', 0, true);
+            showStatusPill(`⚙️ Finishing ${name} 24kHz warmup…`, 'info', 0, true);
           }
           return _loading.get(key);
         }
@@ -18520,38 +18519,67 @@ switchAndRender();
         const name = getLangName(langId);
 
         const prom = (async () => {
-          const bytes = await fetchModelBytesWithProgress(specKey, langId, genderLbl);
+          let payload = await fetchModelBytesWithProgress(specKey, langId, genderLbl, true);
 
           _stage = `worker-compiling-${specKey}`;
           if (_userWaitingForLoad) {
-            showStatusPill(`⚙️ Initializing ${name} 24kHz neural voice…`, 'info', 0, true);
+            showStatusPill(`⚙️ Initializing ${name} 24kHz voice…`, 'info', 0, true);
           }
 
-          const res = await callWorker(
-            {
-              type: 'init',
-              key,
-              langId,
-              voiceGender,
-              ortJsUrl: ORT_JS_URL,
-              ortBase: ORT_BASE,
-              ninadaUrls: NINADA_ESM_URLS,
-              modelBuffer: bytes.buffer
-            },
-            [bytes.buffer],
-            COMPILE_TIMEOUT_MS,
-            `Worker compile ${specKey}`
-          );
+          let res;
+          try {
+            res = await callWorker(
+              {
+                type: 'init',
+                key,
+                langId,
+                voiceGender,
+                modelVariant: payload.modelVariant,
+                ortJsUrl: ORT_JS_URL,
+                ortBase: ORT_BASE,
+                ninadaUrls: NINADA_ESM_URLS,
+                modelBuffer: payload.bytes.buffer
+              },
+              [payload.bytes.buffer],
+              COMPILE_TIMEOUT_MS,
+              `Worker compile ${specKey}`
+            );
+          } catch (firstErr) {
+            // If a mobile iSTFTNet variant failed to compile, retry once with studio onnx/<specKey>.onnx
+            if (payload.modelVariant === 'mobile-istft') {
+              payload = await fetchModelBytesWithProgress(specKey, langId, genderLbl, false);
+              res = await callWorker(
+                {
+                  type: 'init',
+                  key,
+                  langId,
+                  voiceGender,
+                  modelVariant: payload.modelVariant,
+                  ortJsUrl: ORT_JS_URL,
+                  ortBase: ORT_BASE,
+                  ninadaUrls: NINADA_ESM_URLS,
+                  modelBuffer: payload.bytes.buffer
+                },
+                [payload.bytes.buffer],
+                COMPILE_TIMEOUT_MS,
+                `Worker compile ${specKey}`
+              );
+            } else {
+              throw firstErr;
+            }
+          }
 
-          const backendUsed = (res && res.backendUsed) || 'wasm';
           _lastTiming.compileMs = res ? res.compileMs : null;
-          _lastTiming.backendUsed = backendUsed;
+          _lastTiming.backendUsed = 'wasm';
+          _lastTiming.modelVariant = res ? res.modelVariant : payload.modelVariant;
           _lastMeta = res && res.meta ? res.meta : null;
-          _readyKeys.set(key, backendUsed);
+          _readyKeys.set(key, _lastTiming.modelVariant || 'wasm');
           _statusByLang[langId] = 'ready';
           _stage = 'ready';
           refreshVoiceBadgeUI();
-          schedulePreSynthActiveCard(250);
+          if (silent && typeof state !== 'undefined' && state.langId === langId) {
+            showStatusPill(`🎙️ ${name} 24kHz voice ready`, 'ok', 2200, false);
+          }
           return key;
         })().catch(err => {
           const msg = String(err && err.message ? err.message : err);
@@ -18590,16 +18618,6 @@ switchAndRender();
         const engineKey = await ensureWorkerModelReady(langId, voiceGender, { silent: false });
         if (seq !== _playSeq) return;
 
-        // Re-check cache in case background pre-synth finished while awaiting
-        if (_pcmCache.has(cacheKey)) {
-          const hit = _pcmCache.get(cacheKey);
-          _lastPath = 'pcm-cache-0ms';
-          _stage = 'playing-cache';
-          hideStatusPill();
-          await schedulePcm(hit.pcm, hit.sampleRate, rate, seq);
-          return;
-        }
-
         const synthText = normalizeForNinada(text, langId);
         _stage = `worker-synthesizing-${langId}`;
         const tSynth0 = Date.now();
@@ -18620,26 +18638,26 @@ switchAndRender();
           SYNTH_TIMEOUT_MS,
           `Worker synth ${langId}`,
           {
-            onChunk: (f32, sampleRate) => {
+            onChunk: (f32, sampleRate, firstMs) => {
               if (seq !== _playSeq) return;
               if (!playedAny) {
-                _lastTiming.synthMs = Date.now() - tSynth0;
+                _lastTiming.firstChunkMs = typeof firstMs === 'number' ? firstMs : (Date.now() - tSynth0);
               }
               playedAny = true;
               sr = sampleRate || 24000;
               chunks.push(f32);
-              _lastPath = `worker-${_readyKeys.get(engineKey) || 'wasm'}-stream`;
+              _lastPath = `worker-wasm-${_lastTiming.modelVariant || 'studio'}-stream`;
               _stage = 'playing';
               hideStatusPill();
               schedulePcm(f32, sr, rate, seq);
             },
-            onWav: (ab) => {
+            onWav: (ab, firstMs) => {
               if (seq !== _playSeq) return;
               if (!playedAny) {
-                _lastTiming.synthMs = Date.now() - tSynth0;
+                _lastTiming.firstChunkMs = typeof firstMs === 'number' ? firstMs : (Date.now() - tSynth0);
               }
               playedAny = true;
-              _lastPath = `worker-${_readyKeys.get(engineKey) || 'wasm'}-wav`;
+              _lastPath = `worker-wasm-${_lastTiming.modelVariant || 'studio'}-wav`;
               _stage = 'playing';
               hideStatusPill();
               playWavBuffer(ab, rate, seq);
@@ -18658,8 +18676,7 @@ switchAndRender();
         }
       }
 
-      // Silent background pre-warm for the active non-Urdu language
-      function schedulePrewarm(langId, delayMs = 1200) {
+      function schedulePrewarm(langId, delayMs = 900) {
         clearTimeout(_prewarmTimer);
         if (!NINADA_LANGS.has(langId)) return;
         _prewarmTimer = setTimeout(() => {
@@ -18667,79 +18684,16 @@ switchAndRender();
           if (!NINADA_LANGS.has(curLang)) return;
           const gender = getVoiceGender();
           const key = `${curLang}:${gender}`;
-          if (_readyKeys.has(key) || _loading.has(key)) return;
+          if ((_readyKeys.has(key) && _worker) || _loading.has(key)) return;
           ensureWorkerModelReady(curLang, gender, { silent: true }).catch(() => {});
         }, delayMs);
       }
 
-      // Silent background pre-synthesis of the currently displayed flashcard word (0ms click playback)
-      function schedulePreSynthActiveCard(delayMs = 400) {
-        clearTimeout(_presynthTimer);
-        _presynthTimer = setTimeout(async () => {
-          try {
-            if (typeof state === 'undefined' || !NINADA_LANGS.has(state.langId)) return;
-            if (state.activeTab !== 'vocab' || state.vocabView !== 'flashcard') return;
-            if (_pending.size > 0) return; // Keep worker completely free if user is playing audio
-            const gender = getVoiceGender();
-            const engineKey = `${state.langId}:${gender}`;
-            if (!_readyKeys.has(engineKey) || !_worker) return;
-            if (typeof getFilteredVocab !== 'function' || typeof getCurrentStudySet !== 'function') return;
-            const { setItems } = getCurrentStudySet(getFilteredVocab());
-            const card = setItems && setItems[state.cardIndexInSet];
-            if (!card || !card.word) return;
-
-            const clean = String(card.word).normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
-            if (!clean || clean.length > 80) return;
-            const cacheKey = `${state.langId}:${gender}:${clean}`;
-            if (_pcmCache.has(cacheKey) || _inFlightPreSynth.has(cacheKey)) return;
-
-            _inFlightPreSynth.add(cacheKey);
-            const chunks = [];
-            let sr = 24000;
-            try {
-              await callWorker(
-                {
-                  type: 'synth',
-                  key: engineKey,
-                  langId: state.langId,
-                  voiceGender: gender,
-                  text: normalizeForNinada(clean, state.langId)
-                },
-                [],
-                SYNTH_TIMEOUT_MS,
-                'Background pre-synth',
-                {
-                  onChunk: (f32, sampleRate) => {
-                    sr = sampleRate || 24000;
-                    chunks.push(f32);
-                  }
-                }
-              );
-              if (chunks.length) {
-                rememberPcm(cacheKey, concatFloat32(chunks), sr);
-              }
-            } catch {}
-            finally {
-              _inFlightPreSynth.delete(cacheKey);
-            }
-          } catch {}
-        }, delayMs);
-      }
-
-      // Hook language switches & flashcard navigation for seamless pre-warming
       if (typeof window.selectLanguage === 'function') {
         const _origSelLang = window.selectLanguage;
         window.selectLanguage = function(id) {
           const r = _origSelLang.apply(this, arguments);
           schedulePrewarm(id, 600);
-          return r;
-        };
-      }
-      if (typeof window.navVocab === 'function') {
-        const _origNavVocab = window.navVocab;
-        window.navVocab = function() {
-          const r = _origNavVocab.apply(this, arguments);
-          schedulePreSynthActiveCard(350);
           return r;
         };
       }
@@ -18775,14 +18729,14 @@ switchAndRender();
           const msg = String(err && err.message ? err.message : err);
           _lastError = msg;
           _lastPath = 'webspeech-fallback';
-          console.warn(`[VakYatra Ninada V6] Fallback at stage="${_stage}" for ${lid}:`, err);
+          console.warn(`[VakYatra Ninada V7] Fallback at stage="${_stage}" for ${lid}:`, err);
           showStatusPill(`⚠️ Ninada (${_stage}): ${msg.slice(0, 72)}`, 'error', 7000, false);
           if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
         });
       };
 
       window.__vkNinadaStatus = () => ({
-        version: 'V6-WebGPU-Worker',
+        version: 'V7-WASM-Persistent',
         stage: _stage,
         ortVersion: ORT_VER,
         ortScript: ORT_JS_URL,
@@ -18796,14 +18750,16 @@ switchAndRender();
         statusByLang: { ..._statusByLang },
         lastPath: _lastPath,
         lastMeta: _lastMeta,
-        lastError: _lastError
+        lastError: _lastError,
+        workerErrors: _workerErrors.slice()
       });
 
       window.__vkTestAudio = (lang = 'sa', text = 'नमस्ते') => window.speakText(text, lang);
 
       refreshVoiceBadgeUI();
+      // Wait 1.6s so URL routing settles to /sanskrit/... before pre-warming
       if (typeof state !== 'undefined' && NINADA_LANGS.has(state.langId)) {
-        schedulePrewarm(state.langId, 1400);
+        schedulePrewarm(state.langId, 1600);
       }
     })();
 </script>
