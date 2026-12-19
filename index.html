@@ -4,9 +4,9 @@
   <script type="importmap">
   {
     "imports": {
-      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
-      "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
-      "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs"
+      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs",
+      "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs",
+      "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.mjs"
     }
   }
   </script>
@@ -18053,22 +18053,26 @@ switchAndRender();
     })();
 
     // =========================================================================
-    // VAKYATRA_NINADA_TTS_V3
-    // 24 kHz Neural ONNX TTS (Ninada) for 8 Indic Languages (excludes Urdu)
+    // VAKYATRA_NINADA_TTS_V4
+    // Direct HF Streaming Fetch + CacheStorage + 24 kHz ONNX (Excludes Urdu)
     // =========================================================================
     (() => {
       const NINADA_LANGS = new Set(['sa', 'hi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr']);
       const VOICE_PREF_KEY = 'vakyatra_ninada_voice_v1';
-      const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
-      const ORT_JS_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js';
+      const MODEL_CACHE_NAME = 'vakyatra-ninada-onnx-v4';
+      const HF_ONNX_BASE = 'https://huggingface.co/gnumanth/ninada/resolve/main/onnx/';
+      const ORT_VER = '1.20.1';
+      const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+      const ORT_JS_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js';
       const NINADA_ESM_URLS = [
         'https://cdn.jsdelivr.net/npm/ninada@5.1.2/dist/index.mjs',
         'https://cdn.jsdelivr.net/npm/ninada@5.1.2/+esm'
       ];
       const MAX_ACTIVE_ENGINES = 2;
       const MAX_PCM_CACHE = 240;
-      const LOAD_TIMEOUT_MS = 35000;
-      const SYNTH_TIMEOUT_MS = 12000;
+      const DOWNLOAD_TIMEOUT_MS = 90000;
+      const COMPILE_TIMEOUT_MS = 35000;
+      const SYNTH_TIMEOUT_MS = 18000;
 
       const _fallbackSpeakText = typeof window.speakText === 'function' ? window.speakText : null;
       const _origUpdateVoiceBadge = typeof window.updateVoiceBadge === 'function' ? window.updateVoiceBadge : null;
@@ -18079,9 +18083,11 @@ switchAndRender();
       let _activeSources = [];
       let _nextPlayTime = 0;
       let _playSeq = 0;
+      let _stage = 'idle';
       let _lastError = null;
       let _lastMeta = null;
       let _lastPath = null;
+      let _pillHideTimer = null;
 
       const _engines = new Map();
       const _loading = new Map();
@@ -18098,6 +18104,11 @@ switchAndRender();
         ]).finally(() => { if (timer) clearTimeout(timer); });
       }
 
+      function getLangName(lid) {
+        const obj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === lid));
+        return obj ? obj.name : String(lid || '').toUpperCase();
+      }
+
       function getVoiceGender() {
         try {
           return localStorage.getItem(VOICE_PREF_KEY) === 'female' ? 'female' : 'male';
@@ -18112,7 +18123,45 @@ switchAndRender();
         return clean;
       }
 
-      // Use OS native sample rate so Windows/Bluetooth 48 kHz drivers never mute 24 kHz buffers
+      // Floating status pill visible even when header/banner is scrolled off-screen
+      function showStatusPill(msg, tone = 'info', autoHideMs = 0) {
+        let el = document.getElementById('vkNinadaPill');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'vkNinadaPill';
+          el.className = 'fixed bottom-16 right-4 sm:bottom-20 sm:right-6 z-50 max-w-[88vw] sm:max-w-sm px-3.5 py-2 rounded-2xl text-xs font-bold shadow-xl border backdrop-blur-md transition-opacity';
+          document.body.appendChild(el);
+        }
+        clearTimeout(_pillHideTimer);
+        if (tone === 'error') {
+          el.style.background = 'rgba(136, 19, 55, 0.95)';
+          el.style.borderColor = 'rgba(251, 113, 133, 0.6)';
+          el.style.color = '#FFE4E6';
+        } else if (tone === 'ok') {
+          el.style.background = 'rgba(6, 78, 59, 0.95)';
+          el.style.borderColor = 'rgba(52, 211, 153, 0.6)';
+          el.style.color = '#D1FAE5';
+        } else {
+          el.style.background = 'rgba(15, 23, 42, 0.95)';
+          el.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+          el.style.color = '#FEF3C7';
+        }
+        el.textContent = msg;
+        el.style.display = 'block';
+        el.style.opacity = '1';
+        if (autoHideMs > 0) {
+          _pillHideTimer = setTimeout(() => {
+            if (el) el.style.display = 'none';
+          }, autoHideMs);
+        }
+      }
+
+      function hideStatusPill() {
+        clearTimeout(_pillHideTimer);
+        const el = document.getElementById('vkNinadaPill');
+        if (el) el.style.display = 'none';
+      }
+
       function unlockAudioCtxSync() {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return null;
@@ -18129,7 +18178,7 @@ switchAndRender();
         const ctx = unlockAudioCtxSync();
         if (!ctx) return null;
         if (ctx.state === 'suspended') {
-          try { await withTimeout(ctx.resume(), 1200, 'AudioContext.resume'); } catch {}
+          try { await withTimeout(ctx.resume(), 1500, 'AudioContext.resume'); } catch {}
         }
         return ctx;
       }
@@ -18247,22 +18296,22 @@ switchAndRender();
           if (_origUpdateVoiceBadge) _origUpdateVoiceBadge();
           return;
         }
-        const langObj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === lid)) || { name: lid.toUpperCase() };
+        const name = getLangName(lid);
         const gender = getVoiceGender();
         const genderLbl = gender === 'female' ? 'Female' : 'Male';
         const key = `${lid}:${gender}`;
         const st = _statusByLang[lid] || (_engines.has(key) ? 'ready' : 'idle');
 
         if (st === 'loading') {
-          el.textContent = `⏳ Loading ${langObj.name} 24kHz (${genderLbl})…`;
+          el.textContent = `⏳ Loading ${name} 24kHz (${genderLbl})…`;
         } else if (st === 'klatt') {
-          el.textContent = `⚠️ ${langObj.name} ONNX Fallback`;
+          el.textContent = `⚠️ ${name} ONNX Fallback`;
         } else if (st === 'error') {
-          el.textContent = `🔊 ${langObj.name} System Fallback`;
+          el.textContent = `🔊 ${name} System Fallback`;
         } else if (_engines.has(key)) {
-          el.textContent = `🎙️ ${langObj.name} · Ninada 24kHz (${genderLbl})`;
+          el.textContent = `🎙️ ${name} · Ninada 24kHz (${genderLbl})`;
         } else {
-          el.textContent = `🎙️ ${langObj.name} · Ninada (${genderLbl})`;
+          el.textContent = `🎙️ ${name} · Ninada (${genderLbl})`;
         }
         el.classList.add('cursor-pointer');
         el.title = 'Click to switch Ninada 24 kHz Male / Female studio voice';
@@ -18278,19 +18327,20 @@ switchAndRender();
         setVoiceGender(next);
         delete _statusByLang[lid];
         refreshVoiceBadgeUI();
-        if (typeof showToast === 'function') showToast(`Ninada voice set to ${next === 'female' ? 'Female' : 'Male'}`, '🎙️');
+        showStatusPill(`🎙️ Ninada voice set to ${next === 'female' ? 'Female' : 'Male'}`, 'ok', 2000);
       };
 
       function ensureOrtLoaded() {
         if (window.ort && window.ort.InferenceSession) return Promise.resolve(window.ort);
         if (_ortPromise) return _ortPromise;
+        _stage = 'loading-ort';
         _ortPromise = withTimeout(new Promise((resolve, reject) => {
           const s = document.createElement('script');
           s.src = ORT_JS_URL;
           s.async = true;
           s.onload = () => {
             if (!window.ort || !window.ort.InferenceSession) {
-              reject(new Error('onnxruntime-web loaded but window.ort.InferenceSession is missing'));
+              reject(new Error('onnxruntime-web loaded but InferenceSession missing'));
               return;
             }
             try {
@@ -18301,9 +18351,9 @@ switchAndRender();
             } catch {}
             resolve(window.ort);
           };
-          s.onerror = () => reject(new Error('Failed to load onnxruntime-web from jsDelivr'));
+          s.onerror = () => reject(new Error(`Failed to load ${ORT_JS_URL}`));
           document.head.appendChild(s);
-        }), 15000, 'onnxruntime-web load').catch(err => {
+        }), 18000, 'onnxruntime-web load').catch(err => {
           _ortPromise = null;
           throw err;
         });
@@ -18314,17 +18364,18 @@ switchAndRender();
         if (_libPromise) return _libPromise;
         _libPromise = (async () => {
           const ort = await ensureOrtLoaded();
+          _stage = 'loading-ninada-esm';
           let ninadaMod = null;
           let lastErr = null;
           for (const url of NINADA_ESM_URLS) {
             try {
-              ninadaMod = await withTimeout(import(url), 12000, `import ${url}`);
+              ninadaMod = await withTimeout(import(url), 15000, `import ${url}`);
               if (ninadaMod) break;
             } catch (err) {
               lastErr = err;
             }
           }
-          if (!ninadaMod) throw (lastErr || new Error('Failed to import ninada@5.1.2 from jsDelivr'));
+          if (!ninadaMod) throw (lastErr || new Error('Failed to import ninada@5.1.2'));
           const factory = ninadaMod.default || ninadaMod.ninada || ninadaMod.createNinada;
           if (typeof factory !== 'function') {
             throw new Error('ninada default factory export not found');
@@ -18335,6 +18386,95 @@ switchAndRender();
           throw err;
         });
         return _libPromise;
+      }
+
+      async function fetchModelBytesWithProgress(specKey, langId, genderLbl) {
+        const url = `${HF_ONNX_BASE}${specKey}.onnx`;
+        const name = getLangName(langId);
+
+        // 1) Check persistent CacheStorage first (instant offline hit on repeat visits)
+        if (typeof caches !== 'undefined' && caches.open) {
+          try {
+            const cache = await caches.open(MODEL_CACHE_NAME);
+            const hit = await cache.match(url);
+            if (hit) {
+              const arr = new Uint8Array(await hit.arrayBuffer());
+              if (arr.byteLength >= 1000000 && arr[0] === 0x08) {
+                _stage = 'cache-hit';
+                showStatusPill(`⚡ Initializing cached ${name} 24kHz (${genderLbl})…`, 'info');
+                return arr;
+              }
+              await cache.delete(url).catch(() => {});
+            }
+          } catch {}
+        }
+
+        // 2) Stream download directly from Hugging Face with live MB/% progress
+        _stage = `downloading-${specKey}`;
+        showStatusPill(`⏳ Downloading ${name} 24kHz (${genderLbl}): starting…`, 'info');
+
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch {} }, DOWNLOAD_TIMEOUT_MS);
+        try {
+          const res = await fetch(url, { mode: 'cors', signal: ctrl ? ctrl.signal : undefined });
+          if (!res.ok) throw new Error(`HF model HTTP ${res.status} for ${specKey}.onnx`);
+
+          const total = Number(res.headers.get('content-length') || 0);
+          let bytes = null;
+
+          if (res.body && typeof res.body.getReader === 'function') {
+            const reader = res.body.getReader();
+            const parts = [];
+            let loaded = 0;
+            let lastUi = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.byteLength) {
+                parts.push(value);
+                loaded += value.byteLength;
+                const now = Date.now();
+                if (now - lastUi > 120) {
+                  lastUi = now;
+                  const mb = (loaded / 1048576).toFixed(1);
+                  if (total > 0) {
+                    const totMb = (total / 1048576).toFixed(1);
+                    const pct = Math.min(100, Math.round((loaded / total) * 100));
+                    showStatusPill(`⏳ ${name} 24kHz (${genderLbl}): ${mb} / ${totMb} MB (${pct}%)`, 'info');
+                    const badge = document.getElementById('voiceBadge');
+                    if (badge && typeof state !== 'undefined' && state.langId === langId) {
+                      badge.textContent = `⏳ Downloading ${name} (${pct}%)…`;
+                    }
+                  } else {
+                    showStatusPill(`⏳ ${name} 24kHz (${genderLbl}): ${mb} MB…`, 'info');
+                  }
+                }
+              }
+            }
+            bytes = new Uint8Array(loaded);
+            let off = 0;
+            for (const p of parts) {
+              bytes.set(p, off);
+              off += p.byteLength;
+            }
+          } else {
+            bytes = new Uint8Array(await res.arrayBuffer());
+          }
+
+          if (!bytes || bytes.byteLength < 1000000 || bytes[0] !== 0x08) {
+            throw new Error(`Invalid ONNX payload for ${specKey}.onnx (${bytes ? bytes.byteLength : 0} bytes)`);
+          }
+
+          // Persist in CacheStorage for offline reloads
+          if (typeof caches !== 'undefined' && caches.open) {
+            caches.open(MODEL_CACHE_NAME).then(cache =>
+              cache.put(url, new Response(bytes.slice(0), { headers: { 'Content-Type': 'application/octet-stream' } }))
+            ).catch(() => {});
+          }
+          return bytes;
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       function isKlattMeta(obj) {
@@ -18356,13 +18496,16 @@ switchAndRender();
 
         _statusByLang[langId] = 'loading';
         refreshVoiceBadgeUI();
-        const langObj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === langId)) || { name: langId.toUpperCase() };
-        if (typeof showToast === 'function') {
-          showToast(`Loading ${langObj.name} 24kHz voice (cached offline after first download)…`, '🎙️');
-        }
+        const specKey = voiceGender === 'female' ? `${langId}_female` : langId;
+        const genderLbl = voiceGender === 'female' ? 'Female' : 'Male';
+        const name = getLangName(langId);
 
         const prom = (async () => {
-          const { factory, ort } = await loadNinadaLibrary();
+          // Download ONNX weights & load ORT/Ninada in parallel
+          const [{ factory, ort }, modelBytes] = await Promise.all([
+            loadNinadaLibrary(),
+            fetchModelBytesWithProgress(specKey, langId, genderLbl)
+          ]);
 
           while (_engines.size >= MAX_ACTIVE_ENGINES) {
             const oldKey = _engines.keys().next().value;
@@ -18373,25 +18516,18 @@ switchAndRender();
             }
           }
 
-          const inst = await withTimeout(factory('gnumanth/ninada', {
+          _stage = `compiling-${specKey}`;
+          showStatusPill(`⚙️ Compiling ${name} 24kHz neural voice…`, 'info');
+
+          const inst = await withTimeout(factory({
             lang: langId,
             voice: voiceGender,
             device: 'wasm',
             ort,
-            cache: true,
-            wasmPaths: ORT_BASE,
-            onProgress: (ev) => {
-              const el = document.getElementById('voiceBadge');
-              if (!el || (typeof state !== 'undefined' && state.langId !== langId)) return;
-              let pct = null;
-              if (typeof ev === 'number') pct = ev <= 1 ? Math.round(ev * 100) : Math.round(ev);
-              else if (ev && typeof ev.progress === 'number') pct = ev.progress <= 1 ? Math.round(ev.progress * 100) : Math.round(ev.progress);
-              else if (ev && ev.total > 0 && typeof ev.loaded === 'number') pct = Math.round((ev.loaded / ev.total) * 100);
-              if (pct !== null && pct >= 0 && pct <= 100) {
-                el.textContent = `⏳ Downloading ${langObj.name} 24kHz (${pct}%)…`;
-              }
-            }
-          }), LOAD_TIMEOUT_MS, `Ninada ${langId} model init`);
+            model: modelBytes,
+            models: { [specKey]: modelBytes },
+            cache: false
+          }), COMPILE_TIMEOUT_MS, `Ninada ${specKey} ONNX compile`);
 
           _lastMeta = {
             lang: langId,
@@ -18403,11 +18539,12 @@ switchAndRender();
           if (isKlattMeta(inst)) {
             _statusByLang[langId] = 'klatt';
             refreshVoiceBadgeUI();
-            throw new Error(`Ninada initialized in Klatt fallback (${JSON.stringify(_lastMeta)})`);
+            throw new Error(`Ninada fell back to Klatt tier (${JSON.stringify(_lastMeta)})`);
           }
 
           _engines.set(key, inst);
           _statusByLang[langId] = 'ready';
+          _stage = 'ready';
           refreshVoiceBadgeUI();
           return inst;
         })().catch(err => {
@@ -18431,6 +18568,8 @@ switchAndRender();
           const hit = _pcmCache.get(cacheKey);
           if (seq !== _playSeq) return;
           _lastPath = 'pcm-cache';
+          _stage = 'playing-cache';
+          hideStatusPill();
           await schedulePcm(hit.pcm, hit.sampleRate, rate, seq);
           return;
         }
@@ -18440,36 +18579,47 @@ switchAndRender();
 
         const endPunct = (langId === 'sa' || langId === 'hi' || langId === 'mr' || langId === 'bn') ? ' ।' : '.';
         const synthText = /[.!?।॥]$/.test(text) ? text : `${text}${endPunct}`;
+        _stage = `synthesizing-${langId}`;
 
-        // 1) Preferred: streaming 24 kHz Float32 PCM chunks
+        // 1) Preferred: streaming 24 kHz PCM with per-chunk timeout guard
         if (typeof engine.stream === 'function') {
           const chunks = [];
           let sr = 24000;
           const iter = engine.stream(synthText, { lang: langId, voice: voiceGender });
-          for await (const chunk of iter) {
-            if (seq !== _playSeq) return;
-            if (isKlattMeta(chunk)) {
-              _statusByLang[langId] = 'klatt';
-              refreshVoiceBadgeUI();
-              throw new Error('Ninada stream() fell back to Klatt formant tier');
+          const asyncIter = iter && typeof iter[Symbol.asyncIterator] === 'function' ? iter[Symbol.asyncIterator]() : null;
+          if (asyncIter) {
+            while (true) {
+              const step = await withTimeout(asyncIter.next(), SYNTH_TIMEOUT_MS, `Ninada ${langId} stream`);
+              if (step.done) break;
+              if (seq !== _playSeq) return;
+              const chunk = step.value;
+              if (isKlattMeta(chunk)) {
+                _statusByLang[langId] = 'klatt';
+                refreshVoiceBadgeUI();
+                throw new Error('Ninada stream() returned Klatt formant fallback');
+              }
+              const rawAudio = (chunk && chunk.pcm) ? chunk.pcm : chunk;
+              if (isWavBytes(rawAudio)) {
+                _lastPath = 'stream-wav';
+                _stage = 'playing';
+                hideStatusPill();
+                await playWavBuffer(rawAudio, rate, seq);
+                return;
+              }
+              const f32 = toFloat32Pcm(rawAudio);
+              if (f32 && f32.length) {
+                sr = (chunk && chunk.sampleRate) ? chunk.sampleRate : sr;
+                chunks.push(f32);
+                _lastPath = 'stream-pcm';
+                _stage = 'playing';
+                hideStatusPill();
+                await schedulePcm(f32, sr, rate, seq);
+              }
             }
-            const rawAudio = (chunk && chunk.pcm) ? chunk.pcm : chunk;
-            if (isWavBytes(rawAudio)) {
-              _lastPath = 'stream-wav';
-              await playWavBuffer(rawAudio, rate, seq);
+            if (chunks.length) {
+              if (text.length <= 220) rememberPcm(cacheKey, concatFloat32(chunks), sr);
               return;
             }
-            const f32 = toFloat32Pcm(rawAudio);
-            if (f32 && f32.length) {
-              sr = (chunk && chunk.sampleRate) ? chunk.sampleRate : sr;
-              chunks.push(f32);
-              _lastPath = 'stream-pcm';
-              await schedulePcm(f32, sr, rate, seq);
-            }
-          }
-          if (chunks.length) {
-            if (text.length <= 220) rememberPcm(cacheKey, concatFloat32(chunks), sr);
-            return;
           }
         }
 
@@ -18484,11 +18634,13 @@ switchAndRender();
           if (isKlattMeta(res)) {
             _statusByLang[langId] = 'klatt';
             refreshVoiceBadgeUI();
-            throw new Error('Ninada speak() fell back to Klatt formant tier');
+            throw new Error('Ninada speak() returned Klatt formant fallback');
           }
           const maybeWav = (res && res.wav) ? res.wav : res;
           if (isWavBytes(maybeWav)) {
             _lastPath = 'speak-wav';
+            _stage = 'playing';
+            hideStatusPill();
             await playWavBuffer(maybeWav, rate, seq);
             return;
           }
@@ -18496,6 +18648,8 @@ switchAndRender();
             const ab = await maybeWav.arrayBuffer();
             if (seq !== _playSeq) return;
             _lastPath = 'speak-blob';
+            _stage = 'playing';
+            hideStatusPill();
             await playWavBuffer(ab, rate, seq);
             return;
           }
@@ -18503,13 +18657,15 @@ switchAndRender();
           if (f32 && f32.length) {
             const sr = (res && res.sampleRate) ? res.sampleRate : 24000;
             _lastPath = 'speak-pcm';
+            _stage = 'playing';
+            hideStatusPill();
             await schedulePcm(f32, sr, rate, seq);
             if (text.length <= 220) rememberPcm(cacheKey, f32, sr);
             return;
           }
         }
 
-        throw new Error('Ninada returned empty or unrecognized audio payload');
+        throw new Error('Ninada returned empty audio payload');
       }
 
       window.speakText = function(rawText, langId = (typeof state !== 'undefined' ? state.langId : 'hi'), customRate = null) {
@@ -18529,27 +18685,28 @@ switchAndRender();
         // Urdu stays strictly on Web Speech TTS
         if (!NINADA_LANGS.has(lid)) {
           _lastPath = 'webspeech-ur';
+          hideStatusPill();
           if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
           return;
         }
 
-        // Synchronously unlock Web Audio inside the click gesture
         unlockAudioCtxSync();
 
         speakViaNinada(clean, lid, rate, mySeq).catch(err => {
           if (mySeq !== _playSeq) return;
-          _lastError = String(err && err.message ? err.message : err);
+          const msg = String(err && err.message ? err.message : err);
+          _lastError = msg;
           _lastPath = 'webspeech-fallback';
-          console.warn(`[VakYatra Ninada] Fallback triggered for ${lid}:`, err);
-          if (typeof showToast === 'function') {
-            showToast(`Ninada unavailable — using system voice`, '🔊');
-          }
+          console.warn(`[VakYatra Ninada V4] Fallback at stage="${_stage}" for ${lid}:`, err);
+          showStatusPill(`⚠️ Ninada (${_stage}): ${msg.slice(0, 85)}`, 'error', 7000);
           if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
         });
       };
 
       window.__vkNinadaStatus = () => ({
-        version: 'V3',
+        version: 'V4',
+        stage: _stage,
+        ortVersion: ORT_VER,
         ortLoaded: Boolean(window.ort && window.ort.InferenceSession),
         audioCtxState: _audioCtx ? _audioCtx.state : 'uninitialized',
         audioCtxSampleRate: _audioCtx ? _audioCtx.sampleRate : null,
