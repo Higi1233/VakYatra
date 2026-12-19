@@ -1,16 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="light">
 <head>
-  <script type="importmap">
-  {
-    "imports": {
-      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
-      "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
-      "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs"
-    }
-  }
-  </script>
-  <meta charset="UTF-8" />
+<meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VakYatra (वाक्यात्रा) — 9 South Asian Languages · A1 to Classical C2</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233730A3%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%234338CA%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2244%22%20text-anchor%3D%22middle%22%20font-size%3D%2234%22%20font-weight%3D%22700%22%20fill%3D%22%23FCD34D%22%20font-family%3D%22Georgia%2Cserif%22%3E%E0%A4%B5%E0%A4%BE%3C/text%3E%3C/svg%3E" />
@@ -18053,638 +18044,112 @@ switchAndRender();
     })();
 
     // =========================================================================
-    // VAKYATRA_NINADA_TTS_V8
-    // Official Split-VITS Module Worker (ORT 1.31.1 · WebGPU Hybrid + Mobile WASM)
+    // VAKYATRA_AUDIO_DB_V1
+    // Instant Pre-Rendered Ninada Audio Player (8 Indic Languages; Excludes Urdu)
     // =========================================================================
     (() => {
       const NINADA_LANGS = new Set(['sa', 'hi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr']);
+      // Set once pre-rendered Ninada audio pack is uploaded to Hugging Face / R2
+      const AUDIO_DB_BASE = 'https://huggingface.co/datasets/yatr/vakyatra-audio/resolve/main';
       const VOICE_PREF_KEY = 'vakyatra_ninada_voice_v1';
-      const MODEL_CACHE_NAME = 'vakyatra-ninada-onnx-v8';
-      const HF_REPO_RAW = 'https://huggingface.co/gnumanth/ninada/resolve/main/';
-      const ORT_VER = '1.31.1';
-      const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
-      const NINADA_ESM_URLS = [
-        'https://cdn.jsdelivr.net/npm/ninada@5.1.2/dist/index.mjs',
-        'https://cdn.jsdelivr.net/npm/ninada@5.1.2/+esm'
-      ];
-      const WORKER_SOURCE = "\nlet _ninadaMod = null;\nlet _ort = null;\nlet _ortMode = 'none'; // 'webgpu' | 'wasm'\nlet _voiceEngine = null;\nlet _activeAbort = null;\n\n// Warm split sessions keyed by `${langId}:${voiceGender}:${tierTag}`\nconst _warmSessions = new Map();\nconst MAX_WARM_SESSIONS = 2;\n\nfunction isFinitePcm(arr) {\n  if (!arr || !arr.length) return false;\n  let peak = 0;\n  const step = Math.max(1, Math.floor(arr.length / 256));\n  for (let i = 0; i < arr.length; i += step) {\n    const v = arr[i];\n    if (!Number.isFinite(v)) return false;\n    const a = Math.abs(v);\n    if (a > peak) peak = a;\n  }\n  return peak > 1e-6;\n}\n\nasync function ensureNinadaMod(ninadaUrls) {\n  if (_ninadaMod) return _ninadaMod;\n  let lastErr = null;\n  for (const u of ninadaUrls) {\n    try {\n      const mod = await import(u);\n      if (mod && (typeof mod.default === 'function' || typeof mod.ninada === 'function')) {\n        _ninadaMod = mod;\n        return _ninadaMod;\n      }\n    } catch (e) {\n      lastErr = e;\n    }\n  }\n  throw (lastErr || new Error('Failed to import ninada@5.1.2 ESM module'));\n}\n\nasync function ensureOrt(mode, ortBase) {\n  if (_ort && _ortMode === mode) return _ort;\n  const entry = mode === 'webgpu' ? `${ortBase}ort.webgpu.min.mjs` : `${ortBase}ort.wasm.min.mjs`;\n  const mod = await import(entry);\n  const ort = (mod && mod.InferenceSession) ? mod : (mod && mod.default && mod.default.InferenceSession ? mod.default : null);\n  if (!ort || !ort.InferenceSession) {\n    throw new Error(`ORT ${mode} module loaded without InferenceSession`);\n  }\n  try {\n    ort.env.wasm.wasmPaths = ortBase;\n    ort.env.wasm.simd = true;\n    ort.env.wasm.numThreads = 1;\n    ort.env.wasm.proxy = false;\n  } catch {}\n\n  // Switching ORT backend invalidates existing sessions & voiceEngine\n  if (_ort && _ortMode !== mode) {\n    for (const [, entryRec] of _warmSessions.entries()) {\n      try { await entryRec.session?.release?.(); } catch {}\n    }\n    _warmSessions.clear();\n    _voiceEngine = null;\n  }\n  _ort = ort;\n  _ortMode = mode;\n  return _ort;\n}\n\nfunction buildSessionOpts(useWebGpu) {\n  return {\n    executionProviders: ['wasm'],\n    vocoderExecutionProviders: useWebGpu ? ['webgpu'] : ['wasm'],\n    strictWebGpu: Boolean(useWebGpu),\n    graphOptimizationLevel: 'disabled',\n    enableCpuMemArena: false,\n    enableMemPattern: false\n  };\n}\n\nasync function ensureVoiceEngine(defaultLang, ort, ninadaMod) {\n  if (_voiceEngine) return _voiceEngine;\n  const factory = ninadaMod.default || ninadaMod.ninada;\n  _voiceEngine = await factory(defaultLang, {\n    ort,\n    getSession: async (reqLc, reqVoice) => {\n      const v = (String(reqVoice || 'male').toLowerCase() === 'female') ? 'female' : 'male';\n      const prefPrefix = `${reqLc}:${v}:`;\n      for (const [k, rec] of _warmSessions.entries()) {\n        if (k.startsWith(prefPrefix)) return rec.session;\n      }\n      throw new Error(`No warm split session loaded for ${reqLc}:${v}`);\n    }\n  });\n  return _voiceEngine;\n}\n\nself.onmessage = async (ev) => {\n  const msg = ev.data || {};\n  const reqId = msg.reqId;\n\n  try {\n    if (msg.type === 'init') {\n      const t0 = performance.now();\n      const wantWebGpu = msg.mode === 'webgpu';\n      const ninadaMod = await ensureNinadaMod(msg.ninadaUrls);\n      const ort = await ensureOrt(wantWebGpu ? 'webgpu' : 'wasm', msg.ortBase);\n\n      const slotKey = `${msg.langId}:${msg.voiceGender}:${msg.modelVariant}`;\n      if (_warmSessions.has(slotKey)) {\n        const existing = _warmSessions.get(slotKey);\n        _warmSessions.delete(slotKey);\n        _warmSessions.set(slotKey, existing);\n        await ensureVoiceEngine(msg.langId, ort, ninadaMod);\n        self.postMessage({\n          type: 'init_ok',\n          reqId,\n          slotKey,\n          backendUsed: existing.vocoderBackend,\n          modelVariant: msg.modelVariant,\n          compileMs: 0,\n          warmupMs: 0,\n          meta: { reused: true, vocoderBackend: existing.vocoderBackend, modelVariant: msg.modelVariant }\n        });\n        return;\n      }\n\n      while (_warmSessions.size >= MAX_WARM_SESSIONS) {\n        const oldKey = _warmSessions.keys().next().value;\n        const oldRec = _warmSessions.get(oldKey);\n        _warmSessions.delete(oldKey);\n        try { await oldRec?.session?.release?.(); } catch {}\n      }\n\n      const rawBox = { bytes: new Uint8Array(msg.modelBuffer) };\n      const sessionOpts = buildSessionOpts(wantWebGpu);\n      const splitFn = ninadaMod.createSplitStudioVitsSession;\n\n      let session;\n      if (typeof splitFn === 'function') {\n        session = await splitFn(ort, rawBox, sessionOpts);\n      } else {\n        session = await ort.InferenceSession.create(rawBox.bytes, sessionOpts);\n      }\n      rawBox.bytes = null;\n\n      const compileMs = Math.round(performance.now() - t0);\n      const vocoderBackend = (session && session.vocoderBackend) || (wantWebGpu ? 'webgpu' : 'wasm');\n\n      _warmSessions.set(slotKey, {\n        session,\n        vocoderBackend,\n        modelVariant: msg.modelVariant\n      });\n\n      const engine = await ensureVoiceEngine(msg.langId, ort, ninadaMod);\n\n      // WebGPU shader warmup & finite-audio verification (catches driver issues before user clicks Play)\n      let warmupMs = 0;\n      if (vocoderBackend === 'webgpu') {\n        const tw0 = performance.now();\n        const warmCtrl = new AbortController();\n        let gotValid = false;\n        try {\n          for await (const ch of engine.stream(msg.warmupText || 'नमस्ते ।', {\n            lang: msg.langId,\n            voice: msg.voiceGender,\n            rate: 1.0,\n            tier: 'auto',\n            firstChunkFrames: 56,\n            chunkFrames: 96,\n            firstBucketFrames: 44,\n            mobileWasmStreaming: false,\n            firstLatentFrames: 68,\n            singleThread: false,\n            yieldBetweenWindows: true,\n            signal: warmCtrl.signal\n          })) {\n            if (ch && ch.tier === 'klatt_zero_dep') {\n              throw new Error('WEBGPU_WARMUP_KLATT');\n            }\n            if (ch && ch.pcm && isFinitePcm(ch.pcm)) {\n              gotValid = true;\n              warmCtrl.abort();\n              break;\n            }\n          }\n          if (!gotValid) throw new Error('WEBGPU_WARMUP_EMPTY');\n        } catch (warmErr) {\n          if (!gotValid) {\n            _warmSessions.delete(slotKey);\n            try { await session?.release?.(); } catch {}\n            throw new Error(`WEBGPU_FAILED: ${warmErr && warmErr.message ? warmErr.message : warmErr}`);\n          }\n        }\n        warmupMs = Math.round(performance.now() - tw0);\n      }\n\n      self.postMessage({\n        type: 'init_ok',\n        reqId,\n        slotKey,\n        backendUsed: vocoderBackend,\n        modelVariant: msg.modelVariant,\n        compileMs,\n        warmupMs,\n        meta: {\n          lang: msg.langId,\n          voice: msg.voiceGender,\n          vocoderBackend,\n          modelVariant: msg.modelVariant,\n          usedSplitSession: typeof splitFn === 'function',\n          isNeural: Boolean(engine && engine.isNeural),\n          isStreamingNeural: Boolean(engine && engine.isStreamingNeural),\n          compileMs,\n          warmupMs\n        }\n      });\n      return;\n    }\n\n    if (msg.type === 'synth') {\n      if (_activeAbort) {\n        try { _activeAbort.abort(); } catch {}\n      }\n      const controller = new AbortController();\n      _activeAbort = controller;\n\n      const rec = _warmSessions.get(msg.slotKey);\n      if (!rec || !_voiceEngine) {\n        throw new Error(`Engine not ready for ${msg.slotKey}`);\n      }\n\n      const useWebGpu = rec.vocoderBackend === 'webgpu';\n      const t0 = performance.now();\n      let ttfaMs = null;\n      let chunkCount = 0;\n\n      for await (const ch of _voiceEngine.stream(msg.text || '', {\n        lang: msg.langId,\n        voice: msg.voiceGender,\n        rate: 1.0,\n        tier: 'auto',\n        firstChunkFrames: 56,\n        chunkFrames: 96,\n        firstBucketFrames: useWebGpu ? 44 : 52,\n        mobileWasmStreaming: !useWebGpu,\n        firstLatentFrames: 68,\n        singleThread: !useWebGpu,\n        yieldBetweenWindows: true,\n        signal: controller.signal\n      })) {\n        if (controller.signal.aborted) return;\n        if (ch && String(ch.tier || '').toLowerCase().includes('klatt')) {\n          throw new Error('KLATT_FALLBACK: stream yielded klatt_zero_dep');\n        }\n        if (ch && ch.pcm && ch.pcm.length) {\n          if (ttfaMs === null) ttfaMs = Math.round(performance.now() - t0);\n          chunkCount += 1;\n          const copy = new Float32Array(ch.pcm);\n          self.postMessage(\n            {\n              type: 'chunk',\n              reqId,\n              buf: copy.buffer,\n              sampleRate: ch.sampleRate || 24000,\n              ttfaMs,\n              tier: ch.tier || 'neural_onnx',\n              vocoderBackend: ch.vocoderBackend || rec.vocoderBackend\n            },\n            [copy.buffer]\n          );\n        }\n      }\n\n      if (controller.signal.aborted) return;\n      if (chunkCount === 0) {\n        throw new Error('Ninada stream produced 0 audio chunks');\n      }\n\n      self.postMessage({\n        type: 'synth_done',\n        reqId,\n        ttfaMs,\n        synthMs: Math.round(performance.now() - t0),\n        chunkCount\n      });\n      return;\n    }\n  } catch (err) {\n    self.postMessage({\n      type: 'err',\n      reqId,\n      message: String(err && err.message ? err.message : err)\n    });\n  }\n};\n";
-      const MAX_PCM_CACHE = 320;
-      const DOWNLOAD_TIMEOUT_MS = 60000;
-      const WEBGPU_INIT_TIMEOUT_MS = 18000;
-      const WASM_INIT_TIMEOUT_MS = 28000;
-      const SYNTH_TIMEOUT_MS = 18000;
-
-      const IS_MOBILE_OR_LOW_MEM = Boolean(
-        (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
-        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
-      );
+      const MAX_BLOB_CACHE = 300;
 
       const _fallbackSpeakText = typeof window.speakText === 'function' ? window.speakText : null;
       const _origUpdateVoiceBadge = typeof window.updateVoiceBadge === 'function' ? window.updateVoiceBadge : null;
 
-      let _worker = null;
-      let _workerUrl = null;
-      let _reqCounter = 0;
-      let _audioCtx = null;
-      let _activeSources = [];
-      let _nextPlayTime = 0;
+      let _activeAudio = null;
       let _playSeq = 0;
-      let _stage = 'idle';
-      let _webGpuDisabled = IS_MOBILE_OR_LOW_MEM;
-      let _lastError = null;
-      let _lastMeta = null;
-      let _lastPath = null;
-      let _lastTiming = {
-        downloadMs: null,
-        compileMs: null,
-        warmupMs: null,
-        ttfaMs: null,
-        synthMs: null,
-        backendUsed: null,
-        modelVariant: null
-      };
-      let _pillHideTimer = null;
-      let _prewarmTimer = null;
-      let _currentFallbackArgs = null;
-      let _userWaitingForLoad = false;
-
-      const _pending = new Map();
-      const _readySlots = new Map(); // `${langId}:${gender}` -> { slotKey, backendUsed, modelVariant }
-      const _loading = new Map();
-      const _pcmCache = new Map();
-      const _statusByLang = {};
-      const _workerErrors = [];
-
-      function getLangName(lid) {
-        const obj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === lid));
-        return obj ? obj.name : String(lid || '').toUpperCase();
-      }
+      const _indexCache = new Map();     // `${lang}:${voice}` -> Map(hash -> [shard, offset, len]) | null
+      const _blobUrlCache = new Map();   // `${lang}:${voice}:${hash}` -> objectURL
 
       function getVoiceGender() {
-        try {
-          return localStorage.getItem(VOICE_PREF_KEY) === 'female' ? 'female' : 'male';
-        } catch {
-          return 'male';
+        try { return localStorage.getItem(VOICE_PREF_KEY) === 'female' ? 'female' : 'male'; }
+        catch { return 'male'; }
+      }
+
+      // Deterministic 16-hex-char dual FNV-1a hash (matches Python batch renderer)
+      function hashText(str) {
+        let h1 = 0x811c9dc5, h2 = 0x01000193;
+        for (let i = 0; i < str.length; i++) {
+          const c = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+          h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+        }
+        return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+      }
+
+      function stopDbAudio() {
+        if (_activeAudio) {
+          try { _activeAudio.pause(); _activeAudio.src = ''; } catch {}
+          _activeAudio = null;
         }
       }
 
-      function setVoiceGender(v) {
-        const clean = v === 'female' ? 'female' : 'male';
-        try { localStorage.setItem(VOICE_PREF_KEY, clean); } catch {}
-        return clean;
-      }
-
-      function showStatusPill(msg, tone = 'info', autoHideMs = 0, showCancel = false) {
-        let el = document.getElementById('vkNinadaPill');
-        if (!el) {
-          el = document.createElement('div');
-          el.id = 'vkNinadaPill';
-          el.className = 'fixed bottom-16 right-4 sm:bottom-20 sm:right-6 z-50 max-w-[90vw] sm:max-w-sm px-3.5 py-2 rounded-2xl text-xs font-bold shadow-xl border backdrop-blur-md flex items-center gap-2';
-          document.body.appendChild(el);
-        }
-        clearTimeout(_pillHideTimer);
-        if (tone === 'error') {
-          el.style.background = 'rgba(136, 19, 55, 0.95)';
-          el.style.borderColor = 'rgba(251, 113, 133, 0.6)';
-          el.style.color = '#FFE4E6';
-        } else if (tone === 'ok') {
-          el.style.background = 'rgba(6, 78, 59, 0.95)';
-          el.style.borderColor = 'rgba(52, 211, 153, 0.6)';
-          el.style.color = '#D1FAE5';
-        } else {
-          el.style.background = 'rgba(15, 23, 42, 0.95)';
-          el.style.borderColor = 'rgba(251, 191, 36, 0.55)';
-          el.style.color = '#FEF3C7';
-        }
-        el.innerHTML = '';
-        const span = document.createElement('span');
-        span.textContent = msg;
-        span.className = 'truncate';
-        el.appendChild(span);
-
-        if (showCancel) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = 'Use System';
-          btn.className = 'shrink-0 px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-extrabold text-white';
-          btn.onclick = () => window.__vkCancelNinadaToSystem();
-          el.appendChild(btn);
-        }
-
-        el.style.display = 'flex';
-        if (autoHideMs > 0) {
-          _pillHideTimer = setTimeout(() => {
-            if (el) el.style.display = 'none';
-          }, autoHideMs);
+      function rememberBlobUrl(key, url) {
+        if (_blobUrlCache.has(key)) return;
+        _blobUrlCache.set(key, url);
+        if (_blobUrlCache.size > MAX_BLOB_CACHE) {
+          const oldKey = _blobUrlCache.keys().next().value;
+          const oldUrl = _blobUrlCache.get(oldKey);
+          _blobUrlCache.delete(oldKey);
+          try { URL.revokeObjectURL(oldUrl); } catch {}
         }
       }
 
-      function hideStatusPill() {
-        clearTimeout(_pillHideTimer);
-        const el = document.getElementById('vkNinadaPill');
-        if (el) el.style.display = 'none';
-      }
-
-      function unlockAudioCtxSync() {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return null;
-        if (!_audioCtx || _audioCtx.state === 'closed') {
-          _audioCtx = new Ctx();
-        }
-        if (_audioCtx.state === 'suspended') {
-          try { _audioCtx.resume().catch(() => {}); } catch {}
-        }
-        return _audioCtx;
-      }
-
-      async function ensureAudioCtxRunning() {
-        const ctx = unlockAudioCtxSync();
-        if (!ctx) return null;
-        if (ctx.state === 'suspended') {
-          try {
-            await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1200))]);
-          } catch {}
-        }
-        return ctx;
-      }
-
-      function stopNinadaAudio() {
-        for (const src of _activeSources) {
-          try { src.stop(); src.disconnect(); } catch {}
-        }
-        _activeSources = [];
-        _nextPlayTime = 0;
-      }
-
-      async function schedulePcm(f32, sampleRate = 24000, playbackRate = 1.0, seq = _playSeq) {
-        if (!f32 || !f32.length) return false;
-        const ctx = await ensureAudioCtxRunning();
-        if (!ctx || seq !== _playSeq) return false;
-        const sr = Math.max(8000, Math.min(96000, Number(sampleRate) || 24000));
-        const buf = ctx.createBuffer(1, f32.length, sr);
-        buf.copyToChannel(f32, 0);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        const effRate = Math.max(0.65, Math.min(1.5, Number(playbackRate) || 1.0));
-        if (Math.abs(effRate - 1.0) > 0.01) src.playbackRate.value = effRate;
-        src.connect(ctx.destination);
-        const now = ctx.currentTime;
-        const startAt = Math.max(now + 0.015, _nextPlayTime);
-        src.start(startAt);
-        _nextPlayTime = startAt + (buf.duration / effRate);
-        _activeSources.push(src);
-        src.onended = () => {
-          const i = _activeSources.indexOf(src);
-          if (i !== -1) _activeSources.splice(i, 1);
-        };
-        return true;
-      }
-
-      function concatFloat32(chunks) {
-        if (!chunks.length) return null;
-        if (chunks.length === 1) return chunks[0];
-        let total = 0;
-        for (const c of chunks) total += c.length;
-        const out = new Float32Array(total);
-        let off = 0;
-        for (const c of chunks) {
-          out.set(c, off);
-          off += c.length;
-        }
-        return out;
-      }
-
-      function rememberPcm(key, pcm, sampleRate) {
-        if (!pcm || !pcm.length) return;
-        if (_pcmCache.has(key)) _pcmCache.delete(key);
-        _pcmCache.set(key, { pcm, sampleRate });
-        if (_pcmCache.size > MAX_PCM_CACHE) {
-          const oldest = _pcmCache.keys().next().value;
-          _pcmCache.delete(oldest);
-        }
-      }
-
-      function resetWorker(reason = 'Worker terminated') {
-        _lastError = reason;
-        _workerErrors.push({ at: new Date().toISOString().slice(11, 19), reason });
-        if (_workerErrors.length > 8) _workerErrors.shift();
-        if (_worker) {
-          try { _worker.terminate(); } catch {}
-          _worker = null;
-        }
-        for (const [, p] of _pending.entries()) {
-          clearTimeout(p.timer);
-          p.reject(new Error(reason));
-        }
-        _pending.clear();
-        _readySlots.clear();
-        _loading.clear();
-      }
-
-      function ensureWorker() {
-        if (_worker) return _worker;
-        if (!_workerUrl) {
-          const blob = new Blob([WORKER_SOURCE], { type: 'application/javascript' });
-          _workerUrl = URL.createObjectURL(blob);
-        }
-        _worker = new Worker(_workerUrl, { type: 'module' });
-        _worker.onmessage = (ev) => {
-          const msg = ev.data || {};
-          const p = _pending.get(msg.reqId);
-          if (!p) return;
-
-          if (msg.type === 'init_ok') {
-            clearTimeout(p.timer);
-            _pending.delete(msg.reqId);
-            p.resolve(msg);
-          } else if (msg.type === 'chunk') {
-            if (p.onChunk) p.onChunk(new Float32Array(msg.buf), msg.sampleRate || 24000, msg.ttfaMs, msg.vocoderBackend);
-          } else if (msg.type === 'synth_done') {
-            clearTimeout(p.timer);
-            _pending.delete(msg.reqId);
-            p.resolve(msg);
-          } else if (msg.type === 'err') {
-            clearTimeout(p.timer);
-            _pending.delete(msg.reqId);
-            p.reject(new Error(msg.message || 'Worker error'));
-          }
-        };
-        _worker.onerror = (e) => {
-          const errMsg = (e && e.message) ? e.message : 'Module worker runtime crash';
-          resetWorker(errMsg);
-        };
-        return _worker;
-      }
-
-      function callWorker(payload, transferList, timeoutMs, label, callbacks = {}) {
-        const w = ensureWorker();
-        const reqId = ++_reqCounter;
-        return new Promise((resolve, reject) => {
-          const timer = setTimeout(() => {
-            _pending.delete(reqId);
-            resetWorker(`${label} timed out after ${Math.round(timeoutMs / 1000)}s`);
-            reject(new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s`));
-          }, timeoutMs);
-
-          _pending.set(reqId, {
-            resolve,
-            reject,
-            timer,
-            onChunk: callbacks.onChunk || null
-          });
-          w.postMessage({ ...payload, reqId }, transferList || []);
-        });
-      }
-
-      function refreshVoiceBadgeUI() {
-        const el = document.getElementById('voiceBadge');
-        if (!el) return;
-        const lid = (typeof state !== 'undefined' && state.langId) ? state.langId : 'hi';
-        if (!NINADA_LANGS.has(lid)) {
-          el.onclick = null;
-          el.title = '';
-          el.classList.remove('cursor-pointer');
-          if (_origUpdateVoiceBadge) _origUpdateVoiceBadge();
-          return;
-        }
-        const name = getLangName(lid);
-        const gender = getVoiceGender();
-        const genderLbl = gender === 'female' ? 'Female' : 'Male';
-        const key = `${lid}:${gender}`;
-        const readyRec = _readySlots.get(key);
-        const st = _statusByLang[lid] || (readyRec ? 'ready' : 'idle');
-
-        if (st === 'loading') {
-          el.textContent = `⏳ Preparing ${name} 24kHz (${genderLbl})…`;
-        } else if (st === 'klatt') {
-          el.textContent = `⚠️ ${name} ONNX Fallback`;
-        } else if (st === 'error') {
-          el.textContent = `🔊 ${name} System Fallback`;
-        } else if (readyRec) {
-          const tag = readyRec.backendUsed === 'webgpu' ? 'GPU' : 'WASM';
-          el.textContent = `🎙️ ${name} · Ninada 24kHz ${tag} (${genderLbl})`;
-        } else {
-          el.textContent = `🎙️ ${name} · Ninada (${genderLbl})`;
-        }
-        el.classList.add('cursor-pointer');
-        el.title = 'Click to switch Ninada 24 kHz Male / Female studio voice';
-        el.onclick = () => window.toggleNinadaVoice();
-      }
-
-      window.updateVoiceBadge = refreshVoiceBadgeUI;
-
-      window.toggleNinadaVoice = function() {
-        const lid = (typeof state !== 'undefined' && state.langId) ? state.langId : 'hi';
-        if (!NINADA_LANGS.has(lid)) return;
-        const next = getVoiceGender() === 'male' ? 'female' : 'male';
-        setVoiceGender(next);
-        delete _statusByLang[lid];
-        refreshVoiceBadgeUI();
-        showStatusPill(`🎙️ Ninada voice set to ${next === 'female' ? 'Female' : 'Male'}`, 'ok', 2000);
-        schedulePrewarm(lid, 250);
-      };
-
-      window.__vkCancelNinadaToSystem = function() {
-        const args = _currentFallbackArgs;
-        _playSeq += 1;
-        _userWaitingForLoad = false;
-        resetWorker('Cancelled by user');
-        hideStatusPill();
-        if (args && _fallbackSpeakText) {
-          _lastPath = 'webspeech-user-skip';
-          _fallbackSpeakText(args.text, args.langId, args.customRate);
-        }
-      };
-
-      async function fetchModelBytesWithProgress(specKey, langId, genderLbl, useMobileWeights) {
-        const t0 = Date.now();
-        const relPath = useMobileWeights ? `onnx_mobile/${specKey}.onnx` : `onnx/${specKey}.onnx`;
-        const modelVariant = useMobileWeights ? 'mobile' : 'studio';
-        const url = `${HF_REPO_RAW}${relPath}`;
-        const name = getLangName(langId);
-
-        if (typeof caches !== 'undefined' && caches.open) {
-          try {
-            const cache = await caches.open(MODEL_CACHE_NAME);
-            const hit = await cache.match(url);
-            if (hit) {
-              const arr = new Uint8Array(await hit.arrayBuffer());
-              if (arr.byteLength >= 1000000 && arr[0] === 0x08) {
-                _stage = `cache-hit-${modelVariant}`;
-                _lastTiming.downloadMs = Date.now() - t0;
-                if (_userWaitingForLoad) {
-                  showStatusPill(`⚡ Initializing cached ${name} 24kHz (${genderLbl})…`, 'info', 0, true);
-                }
-                return { bytes: arr, modelVariant };
-              }
-              await cache.delete(url).catch(() => {});
-            }
-          } catch {}
-        }
-
-        _stage = `downloading-${specKey}-${modelVariant}`;
-        if (_userWaitingForLoad) {
-          showStatusPill(`⏳ Downloading ${name} 24kHz (${genderLbl})…`, 'info', 0, true);
-        }
-
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch {} }, DOWNLOAD_TIMEOUT_MS);
-        try {
-          const res = await fetch(url, { mode: 'cors', signal: ctrl ? ctrl.signal : undefined });
-          if (!res.ok) throw new Error(`HF model HTTP ${res.status} for ${relPath}`);
-
-          const total = Number(res.headers.get('content-length') || 0);
-          let bytes = null;
-
-          if (res.body && typeof res.body.getReader === 'function') {
-            const reader = res.body.getReader();
-            const parts = [];
-            let loaded = 0;
-            let lastUi = 0;
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              if (value && value.byteLength) {
-                parts.push(value);
-                loaded += value.byteLength;
-                const now = Date.now();
-                if (_userWaitingForLoad && now - lastUi > 150) {
-                  lastUi = now;
-                  const mb = (loaded / 1048576).toFixed(1);
-                  if (total > 0) {
-                    const totMb = (total / 1048576).toFixed(1);
-                    const pct = Math.min(100, Math.round((loaded / total) * 100));
-                    showStatusPill(`⏳ ${name} 24kHz: ${mb}/${totMb} MB (${pct}%)`, 'info', 0, true);
-                  } else {
-                    showStatusPill(`⏳ ${name} 24kHz: ${mb} MB…`, 'info', 0, true);
-                  }
-                }
-              }
-            }
-            bytes = new Uint8Array(loaded);
-            let off = 0;
-            for (const p of parts) {
-              bytes.set(p, off);
-              off += p.byteLength;
-            }
-          } else {
-            bytes = new Uint8Array(await res.arrayBuffer());
-          }
-
-          if (!bytes || bytes.byteLength < 1000000 || bytes[0] !== 0x08) {
-            throw new Error(`Invalid ONNX payload for ${relPath}`);
-          }
-
-          _lastTiming.downloadMs = Date.now() - t0;
-
-          if (typeof caches !== 'undefined' && caches.open) {
-            const cacheCopy = bytes.slice(0);
-            caches.open(MODEL_CACHE_NAME).then(cache =>
-              cache.put(url, new Response(cacheCopy, { headers: { 'Content-Type': 'application/octet-stream' } }))
-            ).catch(() => {});
-          }
-          return { bytes, modelVariant };
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function tryInitMode(langId, voiceGender, specKey, genderLbl, mode) {
-        const useMobileWeights = mode !== 'webgpu';
-        const payload = await fetchModelBytesWithProgress(specKey, langId, genderLbl, useMobileWeights);
-        const name = getLangName(langId);
-
-        _stage = `worker-compiling-${specKey}-${mode}`;
-        if (_userWaitingForLoad) {
-          showStatusPill(`⚙️ Preparing ${name} 24kHz (${mode === 'webgpu' ? 'GPU' : 'WASM'})…`, 'info', 0, true);
-        }
-
-        const warmupMap = {
-          sa: 'नमस्ते ।', hi: 'नमस्ते ।', mr: 'नमस्कार ।', bn: 'নমস্কার ।',
-          kn: 'ನಮಸ್ಕಾರ.', te: 'నమస్కారం.', ta: 'வணக்கம்.', ml: 'നമസ്കാരം.'
-        };
-
-        return callWorker(
-          {
-            type: 'init',
-            mode,
-            langId,
-            voiceGender,
-            modelVariant: payload.modelVariant,
-            ortBase: ORT_BASE,
-            ninadaUrls: NINADA_ESM_URLS,
-            warmupText: warmupMap[langId] || 'नमस्ते ।',
-            modelBuffer: payload.bytes.buffer
-          },
-          [payload.bytes.buffer],
-          mode === 'webgpu' ? WEBGPU_INIT_TIMEOUT_MS : WASM_INIT_TIMEOUT_MS,
-          `Worker ${mode} init ${specKey}`
-        );
-      }
-
-      async function ensureWorkerModelReady(langId, voiceGender, { silent = false } = {}) {
-        const key = `${langId}:${voiceGender}`;
-        if (!silent) _userWaitingForLoad = true;
-        if (_readySlots.has(key) && _worker) {
-          if (!silent) _userWaitingForLoad = false;
-          return _readySlots.get(key);
-        }
-        if (_loading.has(key)) {
-          if (!silent) {
-            const name = getLangName(langId);
-            showStatusPill(`⚙️ Finishing ${name} 24kHz warmup…`, 'info', 0, true);
-          }
-          return _loading.get(key);
-        }
-
-        _statusByLang[langId] = 'loading';
-        refreshVoiceBadgeUI();
-        const specKey = voiceGender === 'female' ? `${langId}_female` : langId;
-        const genderLbl = voiceGender === 'female' ? 'Female' : 'Male';
-        const name = getLangName(langId);
-
-        const prom = (async () => {
-          let res = null;
-          const canTryWebGpu = !_webGpuDisabled && Boolean(typeof navigator !== 'undefined' && navigator.gpu);
-
-          if (canTryWebGpu) {
-            try {
-              res = await tryInitMode(langId, voiceGender, specKey, genderLbl, 'webgpu');
-            } catch (gpuErr) {
-              const gmsg = String(gpuErr && gpuErr.message ? gpuErr.message : gpuErr);
-              _webGpuDisabled = true;
-              _workerErrors.push({ at: new Date().toISOString().slice(11, 19), reason: `WebGPU fallback: ${gmsg}` });
-              res = await tryInitMode(langId, voiceGender, specKey, genderLbl, 'wasm');
-            }
-          } else {
-            res = await tryInitMode(langId, voiceGender, specKey, genderLbl, 'wasm');
-          }
-
-          const slotRec = {
-            slotKey: res.slotKey,
-            backendUsed: res.backendUsed || 'wasm',
-            modelVariant: res.modelVariant || 'mobile'
-          };
-          _lastTiming.compileMs = res.compileMs ?? null;
-          _lastTiming.warmupMs = res.warmupMs ?? null;
-          _lastTiming.backendUsed = slotRec.backendUsed;
-          _lastTiming.modelVariant = slotRec.modelVariant;
-          _lastMeta = res.meta || null;
-          _readySlots.set(key, slotRec);
-          _statusByLang[langId] = 'ready';
-          _stage = 'ready';
-          refreshVoiceBadgeUI();
-
-          if (silent && typeof state !== 'undefined' && state.langId === langId) {
-            const tag = slotRec.backendUsed === 'webgpu' ? 'GPU' : 'WASM';
-            showStatusPill(`🎙️ ${name} 24kHz ready (${tag})`, 'ok', 2200, false);
-          }
-          return slotRec;
-        })().catch(err => {
-          const msg = String(err && err.message ? err.message : err);
-          _lastError = msg;
-          _statusByLang[langId] = msg.includes('KLATT_FALLBACK') ? 'klatt' : 'error';
-          refreshVoiceBadgeUI();
-          throw err;
-        }).finally(() => {
-          _loading.delete(key);
-          if (!silent) _userWaitingForLoad = false;
-        });
-
-        _loading.set(key, prom);
+      async function loadLangIndex(langId, voice) {
+        const key = `${langId}:${voice}`;
+        if (_indexCache.has(key)) return _indexCache.get(key);
+        const prom = fetch(`${AUDIO_DB_BASE}/${langId}/${voice}/index.json`, { mode: 'cors' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null);
+        _indexCache.set(key, prom);
         return prom;
       }
 
-      function normalizeForNinada(text, langId) {
-        const endPunct = (langId === 'sa' || langId === 'hi' || langId === 'mr' || langId === 'bn') ? ' ।' : '.';
-        return /[.!?।॥]$/.test(text) ? text : `${text}${endPunct}`;
+      async function tryPlayPreRendered(clean, langId, rate, seq) {
+        if (!AUDIO_DB_BASE) return false;
+        const voice = getVoiceGender();
+        const h = hashText(clean);
+        const cacheKey = `${langId}:${voice}:${h}`;
+
+        let url = _blobUrlCache.get(cacheKey);
+        if (!url) {
+          const idx = await loadLangIndex(langId, voice);
+          if (seq !== _playSeq) return true;
+          if (!idx || !idx.clips || !idx.clips[h]) return false;
+
+          const [shardName, start, len] = idx.clips[h];
+          const res = await fetch(`${AUDIO_DB_BASE}/${langId}/${voice}/${shardName}`, {
+            mode: 'cors',
+            headers: { Range: `bytes=${start}-${start + len - 1}` }
+          });
+          if (!res.ok) return false;
+          const rawAb = await res.arrayBuffer();
+          const clipBuf = (res.status === 206 || rawAb.byteLength === len) ? rawAb : rawAb.slice(start, start + len);
+          const blob = new Blob([clipBuf], { type: idx.mime || 'audio/mpeg' });
+          if (seq !== _playSeq) return true;
+          url = URL.createObjectURL(blob);
+          rememberBlobUrl(cacheKey, url);
+        }
+
+        const audio = new Audio(url);
+        audio.playbackRate = Math.max(0.65, Math.min(1.5, Number(rate) || 1.0));
+        _activeAudio = audio;
+        await audio.play();
+        return true;
       }
 
-      async function speakViaNinada(text, langId, rate, seq) {
-        const voiceGender = getVoiceGender();
-        const cacheKey = `${langId}:${voiceGender}:${text}`;
-
-        if (_pcmCache.has(cacheKey)) {
-          const hit = _pcmCache.get(cacheKey);
-          if (seq !== _playSeq) return;
-          _lastPath = 'pcm-cache-0ms';
-          _stage = 'playing-cache';
-          hideStatusPill();
-          await schedulePcm(hit.pcm, hit.sampleRate, rate, seq);
+      window.updateVoiceBadge = function() {
+        const el = document.getElementById('voiceBadge');
+        if (!el) return;
+        const lid = (typeof state !== 'undefined' && state.langId) ? state.langId : 'hi';
+        if (AUDIO_DB_BASE && NINADA_LANGS.has(lid)) {
+          const langObj = (typeof LANGUAGES !== 'undefined' && LANGUAGES.find(l => l.id === lid)) || { name: lid.toUpperCase() };
+          el.textContent = `🎙️ ${langObj.name} · Ninada Studio`;
           return;
         }
-
-        const slotRec = await ensureWorkerModelReady(langId, voiceGender, { silent: false });
-        if (seq !== _playSeq) return;
-
-        const synthText = normalizeForNinada(text, langId);
-        _stage = `worker-synthesizing-${langId}`;
-        const tSynth0 = Date.now();
-
-        const chunks = [];
-        let sr = 24000;
-        let playedAny = false;
-
-        const doneMsg = await callWorker(
-          {
-            type: 'synth',
-            slotKey: slotRec.slotKey,
-            langId,
-            voiceGender,
-            text: synthText
-          },
-          [],
-          SYNTH_TIMEOUT_MS,
-          `Worker synth ${langId}`,
-          {
-            onChunk: (f32, sampleRate, ttfaMs, vocBackend) => {
-              if (seq !== _playSeq) return;
-              if (!playedAny) {
-                _lastTiming.ttfaMs = typeof ttfaMs === 'number' ? ttfaMs : (Date.now() - tSynth0);
-              }
-              playedAny = true;
-              sr = sampleRate || 24000;
-              chunks.push(f32);
-              _lastPath = `ninada-${vocBackend || slotRec.backendUsed}-${slotRec.modelVariant}`;
-              _stage = 'playing';
-              hideStatusPill();
-              schedulePcm(f32, sr, rate, seq);
-            }
-          }
-        );
-
-        if (doneMsg && typeof doneMsg.synthMs === 'number') {
-          _lastTiming.synthMs = doneMsg.synthMs;
-        }
-        if (!playedAny && seq === _playSeq) {
-          throw new Error('Worker finished without audio');
-        }
-        if (chunks.length && text.length <= 220) {
-          rememberPcm(cacheKey, concatFloat32(chunks), sr);
-        }
-      }
-
-      function schedulePrewarm(langId, delayMs = 1000) {
-        clearTimeout(_prewarmTimer);
-        if (!NINADA_LANGS.has(langId)) return;
-        _prewarmTimer = setTimeout(() => {
-          const curLang = (typeof state !== 'undefined' && state.langId) ? state.langId : langId;
-          if (!NINADA_LANGS.has(curLang)) return;
-          const gender = getVoiceGender();
-          const key = `${curLang}:${gender}`;
-          if ((_readySlots.has(key) && _worker) || _loading.has(key)) return;
-          ensureWorkerModelReady(curLang, gender, { silent: true }).catch(() => {});
-        }, delayMs);
-      }
-
-      if (typeof window.selectLanguage === 'function') {
-        const _origSelLang = window.selectLanguage;
-        window.selectLanguage = function(id) {
-          const r = _origSelLang.apply(this, arguments);
-          schedulePrewarm(id, 500);
-          return r;
-        };
-      }
+        if (_origUpdateVoiceBadge) _origUpdateVoiceBadge();
+      };
 
       window.speakText = function(rawText, langId = (typeof state !== 'undefined' ? state.langId : 'hi'), customRate = null) {
         const clean = String(rawText || '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
@@ -18695,59 +18160,37 @@ switchAndRender();
 
         _playSeq += 1;
         const mySeq = _playSeq;
-        stopNinadaAudio();
+        stopDbAudio();
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch {}
         }
 
-        // Urdu stays strictly on Web Speech TTS
-        if (!NINADA_LANGS.has(lid)) {
-          _lastPath = 'webspeech-ur';
-          _currentFallbackArgs = null;
-          hideStatusPill();
+        // Urdu stays strictly on Web Speech; Indic languages play instant pre-rendered clip when configured
+        if (!AUDIO_DB_BASE || !NINADA_LANGS.has(lid)) {
           if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
           return;
         }
 
-        _currentFallbackArgs = { text: clean, langId: lid, customRate };
-        unlockAudioCtxSync();
-
-        speakViaNinada(clean, lid, rate, mySeq).catch(err => {
-          if (mySeq !== _playSeq) return;
-          const msg = String(err && err.message ? err.message : err);
-          _lastError = msg;
-          _lastPath = 'webspeech-fallback';
-          console.warn(`[VakYatra Ninada V8] Fallback at stage="${_stage}" for ${lid}:`, err);
-          showStatusPill(`⚠️ Ninada (${_stage}): ${msg.slice(0, 72)}`, 'error', 7000, false);
-          if (_fallbackSpeakText) _fallbackSpeakText(clean, lid, customRate);
-        });
+        tryPlayPreRendered(clean, lid, rate, mySeq)
+          .then(played => {
+            if (!played && mySeq === _playSeq && _fallbackSpeakText) {
+              _fallbackSpeakText(clean, lid, customRate);
+            }
+          })
+          .catch(() => {
+            if (mySeq === _playSeq && _fallbackSpeakText) {
+              _fallbackSpeakText(clean, lid, customRate);
+            }
+          });
       };
 
-      window.__vkNinadaStatus = () => ({
-        version: 'V8-Official-Split-ModuleWorker',
-        stage: _stage,
-        ortVersion: ORT_VER,
-        workerActive: Boolean(_worker),
-        webGpuDisabled: _webGpuDisabled,
-        readySlots: Object.fromEntries(_readySlots),
-        timing: { ..._lastTiming },
-        audioCtxState: _audioCtx ? _audioCtx.state : 'uninitialized',
-        audioCtxSampleRate: _audioCtx ? _audioCtx.sampleRate : null,
-        voice: getVoiceGender(),
-        cachedPhrases: _pcmCache.size,
-        statusByLang: { ..._statusByLang },
-        lastPath: _lastPath,
-        lastMeta: _lastMeta,
-        lastError: _lastError,
-        workerErrors: _workerErrors.slice()
+      window.__vkAudioDbStatus = () => ({
+        version: 'V1-PreRendered-DB',
+        audioBaseConfigured: Boolean(AUDIO_DB_BASE),
+        cachedClips: _blobUrlCache.size
       });
 
-      window.__vkTestAudio = (lang = 'sa', text = 'नमस्ते') => window.speakText(text, lang);
-
-      refreshVoiceBadgeUI();
-      if (typeof state !== 'undefined' && NINADA_LANGS.has(state.langId)) {
-        schedulePrewarm(state.langId, 1400);
-      }
+      window.updateVoiceBadge();
     })();
 </script>
 </body>
