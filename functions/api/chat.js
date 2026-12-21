@@ -48,12 +48,19 @@ export async function onRequestPost(context) {
     const contents = [];
     for (const turn of history) {
       if (!turn || !turn.text) continue;
-      contents.push({
-        role: turn.role === "assistant" ? "model" : "user",
-        parts: [{ text: String(turn.text).slice(0, 800) }],
-      });
+      const role = turn.role === "assistant" ? "model" : "user";
+      if (contents.length === 0 && role === "model") continue;
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts[0].text += "\n" + String(turn.text).slice(0, 800);
+        continue;
+      }
+      contents.push({ role, parts: [{ text: String(turn.text).slice(0, 800) }] });
     }
-    contents.push({ role: "user", parts: [{ text: message }] });
+    if (contents.length > 0 && contents[contents.length - 1].role === "user") {
+      contents[contents.length - 1].parts[0].text += "\n" + message;
+    } else {
+      contents.push({ role: "user", parts: [{ text: message }] });
+    }
 
     const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -64,7 +71,7 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         system_instruction: { parts: [{ text: SYSTEM_PROMPT + contextLine }] },
         contents,
-        generationConfig: { temperature: 0.35, maxOutputTokens: 450 },
+        generationConfig: { maxOutputTokens: 1000 },
       }),
     });
 
