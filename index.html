@@ -18084,7 +18084,7 @@ switchAndRender();
       async function loadLangIndex(langId, voice) {
         const key = `${langId}:${voice}`;
         if (_indexCache.has(key)) return _indexCache.get(key);
-        const prom = fetch(`${AUDIO_DB_BASE}/${langId}/${voice}/index.json`, { mode: 'cors' })
+        const prom = fetch(`${AUDIO_DB_BASE}/${langId}/${voice}/index.json?v=20261222`, { mode: 'cors' })
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null);
         _indexCache.set(key, prom);
@@ -18104,7 +18104,7 @@ switchAndRender();
           if (!idx || !idx.clips || !idx.clips[h]) return false;
 
           const [shardName, start, len] = idx.clips[h];
-          const res = await fetch(`${AUDIO_DB_BASE}/${langId}/${voice}/${shardName}`, {
+          const res = await fetch(`${AUDIO_DB_BASE}/${langId}/${voice}/${shardName}?v=20261222`, {
             mode: 'cors',
             headers: { Range: `bytes=${start}-${start + len - 1}` }
           });
