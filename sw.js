@@ -1,5 +1,5 @@
 /* VakYatra Offline Service Worker (Network-first for app shell, SWR for /data/ decks) */
-const CACHE_NAME = "vakyatra-v12";
+const CACHE_NAME = "vakyatra-v13";
 const CORE_ASSETS = [
   "/",
   "/index.html",

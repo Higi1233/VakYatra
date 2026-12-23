@@ -3354,6 +3354,40 @@
       } catch (e) {}
     }
 
+    // VAKYATRA_CANONICAL_MASTERY_HELPER (1x Easy/Best or 2x Good; Hard/Again -> 0/2)
+    function migrateLegacyMasteryRecords() {
+      if (typeof srsStore !== 'object' || !srsStore) return;
+      let migrated = false;
+      for (const k in srsStore) {
+        const rec = srsStore[k];
+        if (Array.isArray(rec) && Number(rec[2]) === 1 && Number(rec[1]) >= 7 && Number(rec[0]) >= 260) {
+          rec[2] = 2; // legacy 1x Easy/Best record -> canonical reps >= 2
+          migrated = true;
+        }
+      }
+      if (migrated && typeof saveSRS === 'function') {
+        try { saveSRS(); } catch {}
+      }
+    }
+    window.isVkCardMastered = function(cardId) {
+      if (!cardId || typeof srsStore !== 'object' || !srsStore) return false;
+      const rec = srsStore[cardId];
+      if (!Array.isArray(rec)) return false;
+      if (Number(rec[2]) >= 2) return true;
+      if (Number(rec[2]) === 1 && Number(rec[1]) >= 7 && Number(rec[0]) >= 260) {
+        rec[2] = 2;
+        return true;
+      }
+      return false;
+    };
+    window.getVkGoodStreak = function(cardId) {
+      if (!cardId || typeof srsStore !== 'object' || !srsStore) return 0;
+      const rec = srsStore[cardId];
+      if (!Array.isArray(rec)) return 0;
+      if (window.isVkCardMastered(cardId)) return 2;
+      return Number(rec[2]) === 1 ? 1 : 0;
+    };
+
     function getCardStatus(cardId) {
       const rec = srsStore[cardId];
       if (!rec) return 'NEW';
@@ -11633,28 +11667,35 @@
               return;
             }
 
-            // 3) Normal Flashcard Rating
+            // 3) Normal Flashcard Rating (Unmastered-Only 30Q Checkpoint Counting)
+            const wasAlreadyMastered = (typeof window.isVkCardMastered === 'function')
+              ? window.isVkCardMastered(cardId)
+              : (typeof srsStore !== 'undefined' && Array.isArray(srsStore[cardId]) && Number(srsStore[cardId][2]) >= 2);
             const out = _prevRate.call(this, cardId, q, ...rest);
             if (cardId) {
               if (q >= 3) {
-                if (!b.studiedIds.includes(cardId)) b.studiedIds.push(cardId);
-                saveRet(false);
-                if (b.studiedIds.length >= target) {
-                  if (typeof playSfx === 'function') playSfx('gate');
-                  const rcTakesOver = typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level);
-                  showToast(
-                    rcTakesOver
-                      ? 'CEFR Milestone reached! Launching Compulsory RC Exam (30Q skipped).'
-                      : `${target} Good/Easy cards done! Launching Compulsory 30Q Exam...`,
-                    rcTakesOver ? '📜' : '🛡️'
-                  );
-                  triggerCompulsoryCheckpointNow();
-                  return out;
+                if (wasAlreadyMastered) {
+                  showToast('Already mastered — not counted toward 30Q checkpoint', '✓');
+                } else {
+                  if (!b.studiedIds.includes(cardId)) b.studiedIds.push(cardId);
+                  saveRet(false);
+                  if (b.studiedIds.length >= target) {
+                    if (typeof playSfx === 'function') playSfx('gate');
+                    const rcTakesOver = typeof window.hasPendingMilestoneRC === 'function' && window.hasPendingMilestoneRC(state.langId, state.level);
+                    showToast(
+                      rcTakesOver
+                        ? 'CEFR Milestone reached! Launching Compulsory RC Exam (30Q skipped).'
+                        : `${target} unmastered Good/Easy cards done! Launching Compulsory 30Q Exam...`,
+                      rcTakesOver ? '📜' : '🛡️'
+                    );
+                    triggerCompulsoryCheckpointNow();
+                    return out;
+                  }
                 }
               } else {
                 if (!b.hardAgainIds.includes(cardId)) b.hardAgainIds.push(cardId);
                 saveRet(false);
-                showToast('Queued for post-checkpoint 2x Recovery', '📌');
+                showToast('Mastery reset to 0/2 · Queued for post-checkpoint 2x Recovery', '📌');
               }
               if (typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
             }
@@ -17600,8 +17641,8 @@ switchAndRender();
       // --- 2) Per-Deck Mastered vs. Not Mastered Inspector ---
       function isVocabCardMastered(item) {
         if (!item) return false;
-        if (typeof window.getCardStatus === 'function') {
-          return window.getCardStatus(item.id) === 'MASTERED';
+        if (typeof window.isVkCardMastered === 'function') {
+          return window.isVkCardMastered(item.id);
         }
         try {
           const rec = (typeof srsStore !== 'undefined' && srsStore) ? srsStore[item.id] : null;

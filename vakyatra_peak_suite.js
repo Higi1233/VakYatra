@@ -163,6 +163,7 @@
 
   function isMasteredFast(id) {
     try {
+      if (typeof window.isVkCardMastered === "function") return window.isVkCardMastered(id);
       const rec = typeof srsStore !== "undefined" ? srsStore[id] : null;
       return Array.isArray(rec) && Number(rec[2]) >= 2;
     } catch { return false; }
@@ -285,6 +286,7 @@
         <div class="flex items-center gap-2.5 flex-wrap">
           <span class="vk-ap-title">Anti-Procrastination</span>
           <span class="vk-ap-decktag">${esc(langObj.name.toUpperCase())} · ${esc(state.level)}</span>
+          <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${masteredCnt} / ${deckItems.length} Mastered <span class="opacity-70">(1× Best · 2× Good)</span></span>
         </div>
         <div class="flex items-center gap-2.5 flex-wrap">
           <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Checkpoint: <strong class="text-slate-900 dark:text-white">${studied} / 25</strong></span>
@@ -465,6 +467,7 @@
   }
 
   function previewNextInterval(cardId, quality) {
+    const alreadyM = isMasteredFast(cardId);
     const rec = (typeof srsStore !== "undefined" && srsStore[cardId]) ? srsStore[cardId] : [250, 0, 0, 0];
     let [ease, intD, reps] = rec;
     if (quality === 1) return "10m · 0/2";
@@ -472,10 +475,11 @@
     if (quality === 3) {
       const nReps = reps + 1;
       const nInt = nReps === 1 ? 1 : (nReps === 2 ? 6 : Math.max(6, Math.round((intD || 6) * (ease / 100))));
-      return nReps >= 2 ? `${nInt}d · ★ Master` : `${nInt}d · 1/2 Good`;
+      if (alreadyM) return `${nInt}d · Mastered (No 30Q)`;
+      return nReps >= 2 ? `${nInt}d · 2/2 ★ Master` : `${nInt}d · 1/2 Good`;
     }
     const nInt = reps <= 1 ? 4 : Math.max(4, Math.round((intD || 4) * (ease / 100) * 1.3));
-    return `${nInt}d · ★ Master`;
+    return alreadyM ? `${nInt}d · Mastered (No 30Q)` : `${nInt}d · ★ Master`;
   }
 
   if (typeof window.rateSRS === "function") {
@@ -573,6 +577,25 @@
         });
         const deck = typeof getActiveVocabDeck === "function" ? (getActiveVocabDeck().items || []) : [];
         activeCard = deck.find((c) => c.id === activeId) || null;
+        // Sync card status badge to exact Sastrasvam 1x Best / 2x Good state
+        const pill = document.querySelector('#vocabResultsArea .rounded-full.text-\[10px\]');
+        if (pill) {
+          const rec = typeof srsStore !== "undefined" ? srsStore[activeId] : null;
+          const m = isMasteredFast(activeId);
+          const due = Array.isArray(rec) && Number(rec[3]) <= Math.floor(Date.now() / 60000);
+          if (m) {
+            pill.textContent = due ? "MASTERED · DUE (NO 30Q)" : "MASTERED (NO 30Q)";
+            pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300";
+          } else if (Array.isArray(rec) && Number(rec[2]) === 1) {
+            pill.textContent = "GOOD 1/2";
+            pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300";
+          } else if (Array.isArray(rec)) {
+            pill.textContent = "LEARNING · 0/2";
+            pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300";
+          } else {
+            pill.textContent = "NEW · 0/2";
+          }
+        }
       }
     }
 
@@ -995,6 +1018,7 @@
 
   function boot() {
     injectStyles();
+    if (typeof migrateLegacyMasteryRecords === 'function') migrateLegacyMasteryRecords();
     injectHeaderSearchButton();
 
     const ws = document.getElementById("workspace");
