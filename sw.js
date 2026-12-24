@@ -1,9 +1,10 @@
 /* VakYatra Offline Service Worker (Network-first for app shell, SWR for /data/ decks) */
-const CACHE_NAME = "vakyatra-v13";
+const CACHE_NAME = "vakyatra-v14";
 const CORE_ASSETS = [
   "/",
   "/index.html",
   "/vakyatra_peak_suite.js",
+  "/vakyatra_verbavia_suite.js",
   "/data/grammar_curriculum.json"
 ];
 
