@@ -11620,9 +11620,18 @@
             const recInfo = getActiveRecoveryEntry(state.langId, state.level);
             if (recInfo) {
               const activeId = recInfo.card.id;
+              // Guard: if the visible UI dropped out of Recovery Mode, restore Recovery UI instead of grading an invisible card
+              if (cardId && cardId !== activeId) {
+                state.vocabFlipped = false;
+                showToast('Restoring Mandatory 2× Recovery card…', '🔁');
+                if (typeof window.renderWorkspace === 'function') window.renderWorkspace(true);
+                return;
+              }
               const b = recInfo.bucket;
               const idx = b.recoveryQueue.findIndex(e => e.id === activeId);
+              const savedCardIdx = state.cardIndexInSet;
               _prevRate.call(this, activeId, q, ...rest);
+              state.cardIndexInSet = savedCardIdx;
 
               if (idx >= 0) {
                 const entry = b.recoveryQueue.splice(idx, 1)[0];
@@ -11671,7 +11680,8 @@
                 saveRet(true);
               }
               state.vocabFlipped = false;
-              if (typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
+              if (typeof window.renderWorkspace === 'function') window.renderWorkspace(true);
+              else if (typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
               return;
             }
 
@@ -18170,6 +18180,33 @@ switchAndRender();
       window.updateVoiceBadge();
     })();
 </script>
+    <script>
+    // VAKYATRA_RECOVERY_UI_SYNC_FIX_V1
+    (() => {
+      if (typeof window.renderVocabResultsOnly === 'function') {
+        const _origRVR = window.renderVocabResultsOnly;
+        window.renderVocabResultsOnly = function(...args) {
+          const area = document.getElementById('vocabResultsArea');
+          if (
+            area &&
+            typeof state !== 'undefined' &&
+            state.activeTab === 'vocab' &&
+            typeof window.getFilteredVocab === 'function' &&
+            typeof window.getCurrentStudySet === 'function' &&
+            typeof window.buildVocabResultsHTML === 'function'
+          ) {
+            const filtered = window.getFilteredVocab();
+            const { setItems, totalSets } = window.getCurrentStudySet(filtered);
+            const matchBadge = document.getElementById('vocabMatchCount');
+            if (matchBadge) matchBadge.textContent = `${filtered.length.toLocaleString()} matched`;
+            area.innerHTML = window.buildVocabResultsHTML(filtered, setItems, totalSets);
+            return;
+          }
+          return _origRVR.apply(this, args);
+        };
+      }
+    })();
+  </script>
   <script src="/vakyatra_peak_suite.js"></script>
   <script src="/vakyatra_verbavia_suite.js"></script>
 </body>

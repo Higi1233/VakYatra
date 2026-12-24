@@ -989,23 +989,25 @@
             });
           }
         }
-        // Append IPA pill on front (script-en) and back (en-script)
+        // Append IPA pill on front & back (works on both normal & Recovery cards)
         const ipa = toIPA(card.roman, state.langId);
         if (ipa) {
-          const centerFront = frontFace?.querySelector(".text-center.my-8");
-          if (centerFront && state.cardDirection !== "en-script" && !centerFront.querySelector(".vk-ipa-pill")) {
+          const scriptNode = frontFace?.querySelector(`.script-${state.langId}, [class*="script-"]`);
+          const frontTarget = scriptNode?.parentElement || frontFace?.querySelector(".text-center");
+          if (frontTarget && state.cardDirection !== "en-script" && !frontFace.querySelector(".vk-ipa-pill")) {
             const p = document.createElement("div");
             p.className = `vk-ipa-pill ${prefs.showIPA ? "" : "hidden"}`;
             p.textContent = ipa;
             p.title = "International Phonetic Alphabet (IPA)";
-            centerFront.appendChild(p);
+            frontTarget.appendChild(p);
           }
-          const backFace = cardInner.querySelector(".card-3d-back .space-y-4");
-          if (backFace && !backFace.querySelector(".vk-ipa-pill")) {
+          const backRoot = cardInner.querySelector(".card-3d-back");
+          const backTarget = backRoot?.querySelector(".space-y-4, .space-y-3, .my-5, .my-4") || backRoot?.querySelector(".font-serif")?.parentElement;
+          if (backTarget && !backRoot.querySelector(".vk-ipa-pill")) {
             const p2 = document.createElement("div");
             p2.className = `vk-ipa-pill ${prefs.showIPA ? "" : "hidden"}`;
             p2.textContent = `${ipa}${card.gender ? " · " + card.gender : ""}`;
-            backFace.insertBefore(p2, backFace.children[1] || null);
+            backTarget.insertBefore(p2, backTarget.children[1] || null);
           }
         }
       }
