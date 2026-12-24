@@ -3354,14 +3354,19 @@
       } catch (e) {}
     }
 
-    // VAKYATRA_CANONICAL_MASTERY_HELPER (1x Easy/Best or 2x Good; Hard/Again -> 0/2)
+    // VAKYATRA_CANONICAL_MASTERY_HELPER (1x Best/Easy or 3x Good; Hard/Again -> 0/3)
     function migrateLegacyMasteryRecords() {
       if (typeof srsStore !== 'object' || !srsStore) return;
       let migrated = false;
       for (const k in srsStore) {
         const rec = srsStore[k];
-        if (Array.isArray(rec) && Number(rec[2]) === 1 && Number(rec[1]) >= 7 && Number(rec[0]) >= 260) {
-          rec[2] = 2; // legacy 1x Easy/Best record -> canonical reps >= 2
+        if (!Array.isArray(rec)) continue;
+        const ease = Number(rec[0]) || 250;
+        const intD = Number(rec[1]) || 0;
+        const reps = Number(rec[2]) || 0;
+        // Preserve previously 1x-Easy mastered cards (Easy is the only grade that raises ease >= 260)
+        if ((reps === 1 && intD >= 7 && ease >= 260) || (reps === 2 && ease >= 260)) {
+          rec[2] = 3;
           migrated = true;
         }
       }
@@ -3373,9 +3378,12 @@
       if (!cardId || typeof srsStore !== 'object' || !srsStore) return false;
       const rec = srsStore[cardId];
       if (!Array.isArray(rec)) return false;
-      if (Number(rec[2]) >= 2) return true;
-      if (Number(rec[2]) === 1 && Number(rec[1]) >= 7 && Number(rec[0]) >= 260) {
-        rec[2] = 2;
+      const ease = Number(rec[0]) || 250;
+      const intD = Number(rec[1]) || 0;
+      const reps = Number(rec[2]) || 0;
+      if (reps >= 3) return true;
+      if ((reps === 1 && intD >= 7 && ease >= 260) || (reps === 2 && ease >= 260)) {
+        rec[2] = 3;
         return true;
       }
       return false;
@@ -3384,8 +3392,8 @@
       if (!cardId || typeof srsStore !== 'object' || !srsStore) return 0;
       const rec = srsStore[cardId];
       if (!Array.isArray(rec)) return 0;
-      if (window.isVkCardMastered(cardId)) return 2;
-      return Number(rec[2]) === 1 ? 1 : 0;
+      if (window.isVkCardMastered(cardId)) return 3;
+      return Math.min(2, Math.max(0, Number(rec[2]) || 0));
     };
 
     function getCardStatus(cardId) {
@@ -3393,7 +3401,7 @@
       if (!rec) return 'NEW';
       const [, intD, reps, dueM] = rec;
       if (dueM <= nowMin()) return 'DUE';
-      if (reps >= 2) return 'MASTERED';
+      if (window.isVkCardMastered ? window.isVkCardMastered(cardId) : reps >= 3) return 'MASTERED';
       return 'LEARNING';
     }
 
@@ -3409,9 +3417,13 @@
       } else if (quality === 2) {
         reps = 0; intD = 1; ease = Math.max(130, ease - 15); dueM = cur + 1440; xpGain = 10;
       } else if (quality === 3) {
-        reps = reps + 1; intD = reps === 1 ? 1 : (reps === 2 ? 6 : Math.max(6, Math.round(intD * (ease / 100)))); dueM = cur + intD * 1440; xpGain = 15;
+        reps = reps + 1;
+        intD = reps === 1 ? 1 : (reps === 2 ? 3 : (reps === 3 ? 7 : Math.max(7, Math.round(intD * (ease / 100)))));
+        dueM = cur + intD * 1440; xpGain = 15;
       } else {
-        reps = Math.max(2, reps + 1); ease = Math.min(300, ease + 15); intD = reps <= 2 ? 4 : Math.max(4, Math.round(intD * (ease / 100) * 1.3)); dueM = cur + intD * 1440; xpGain = 20;
+        reps = Math.max(3, reps + 1); ease = Math.min(300, ease + 15);
+        intD = reps <= 3 ? 7 : Math.max(7, Math.round(intD * (ease / 100) * 1.3));
+        dueM = cur + intD * 1440; xpGain = 20;
       }
 
       const wasInVocabFlashcard = state.activeTab === 'vocab' && state.vocabView === 'flashcard';
@@ -3454,7 +3466,7 @@
       for (const k in srsStore) {
         const [, intD, reps, dueM] = srsStore[k];
         if (dueM <= cur) due++;
-        if (reps >= 2) mastered++;
+        if (window.isVkCardMastered ? window.isVkCardMastered(k) : reps >= 3) mastered++;
       }
       return { due, mastered };
     }
@@ -3464,7 +3476,7 @@
       for (const k in srsStore) {
         if (k.startsWith(prefix)) {
           const [, intD, reps] = srsStore[k];
-          if (reps >= 2) count++;
+          if (window.isVkCardMastered ? window.isVkCardMastered(k) : reps >= 3) count++;
         }
       }
       return count;
@@ -6094,9 +6106,13 @@
       } else if (quality === 2) {
         reps = 0; intD = 1; ease = Math.max(130, ease - 15); dueM = cur + 1440; xpGain = 10;
       } else if (quality === 3) {
-        reps = reps + 1; intD = reps === 1 ? 1 : (reps === 2 ? 6 : Math.max(6, Math.round(intD * (ease / 100)))); dueM = cur + intD * 1440; xpGain = 15;
+        reps = reps + 1;
+        intD = reps === 1 ? 1 : (reps === 2 ? 3 : (reps === 3 ? 7 : Math.max(7, Math.round(intD * (ease / 100)))));
+        dueM = cur + intD * 1440; xpGain = 15;
       } else {
-        reps = Math.max(2, reps + 1); ease = Math.min(300, ease + 15); intD = reps <= 2 ? 4 : Math.max(4, Math.round(intD * (ease / 100) * 1.3)); dueM = cur + intD * 1440; xpGain = 20;
+        reps = Math.max(3, reps + 1); ease = Math.min(300, ease + 15);
+        intD = reps <= 3 ? 7 : Math.max(7, Math.round(intD * (ease / 100) * 1.3));
+        dueM = cur + intD * 1440; xpGain = 20;
       }
 
       const wasInVocabFlashcard = state.activeTab === 'vocab' && state.vocabView === 'flashcard';
@@ -11667,10 +11683,10 @@
               return;
             }
 
-            // 3) Normal Flashcard Rating (Unmastered-Only 30Q Checkpoint Counting)
+            // 3) Normal Flashcard Rating (Unmastered-Only 30Q Checkpoint Counting · 3x Good / 1x Best)
             const wasAlreadyMastered = (typeof window.isVkCardMastered === 'function')
               ? window.isVkCardMastered(cardId)
-              : (typeof srsStore !== 'undefined' && Array.isArray(srsStore[cardId]) && Number(srsStore[cardId][2]) >= 2);
+              : (typeof srsStore !== 'undefined' && Array.isArray(srsStore[cardId]) && Number(srsStore[cardId][2]) >= 3);
             const out = _prevRate.call(this, cardId, q, ...rest);
             if (cardId) {
               if (q >= 3) {
@@ -11685,7 +11701,7 @@
                     showToast(
                       rcTakesOver
                         ? 'CEFR Milestone reached! Launching Compulsory RC Exam (30Q skipped).'
-                        : `${target} unmastered Good/Easy cards done! Launching Compulsory 30Q Exam...`,
+                        : `${target} unmastered Good/Best cards done! Launching Compulsory 30Q Exam...`,
                       rcTakesOver ? '📜' : '🛡️'
                     );
                     triggerCompulsoryCheckpointNow();
@@ -11695,7 +11711,7 @@
               } else {
                 if (!b.hardAgainIds.includes(cardId)) b.hardAgainIds.push(cardId);
                 saveRet(false);
-                showToast('Mastery reset to 0/2 · Queued for post-checkpoint 2x Recovery', '📌');
+                showToast('Mastery reset to 0/3 · Queued for post-checkpoint 2x Recovery', '📌');
               }
               if (typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
             }
@@ -17648,7 +17664,7 @@ switchAndRender();
           const rec = (typeof srsStore !== 'undefined' && srsStore) ? srsStore[item.id] : null;
           if (Array.isArray(rec)) {
             const [, intD = 0, reps = 0] = rec;
-            return reps >= 2;
+            return reps >= 3;
           }
         } catch {}
         return false;

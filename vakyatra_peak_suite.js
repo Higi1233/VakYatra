@@ -165,7 +165,7 @@
     try {
       if (typeof window.isVkCardMastered === "function") return window.isVkCardMastered(id);
       const rec = typeof srsStore !== "undefined" ? srsStore[id] : null;
-      return Array.isArray(rec) && Number(rec[2]) >= 2;
+      return Array.isArray(rec) && Number(rec[2]) >= 3;
     } catch { return false; }
   }
 
@@ -286,7 +286,7 @@
         <div class="flex items-center gap-2.5 flex-wrap">
           <span class="vk-ap-title">Anti-Procrastination</span>
           <span class="vk-ap-decktag">${esc(langObj.name.toUpperCase())} · ${esc(state.level)}</span>
-          <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${masteredCnt} / ${deckItems.length} Mastered <span class="opacity-70">(1× Best · 2× Good)</span></span>
+          <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${masteredCnt} / ${deckItems.length} Mastered <span class="opacity-70">(1× Best · 3× Good)</span></span></span>
         </div>
         <div class="flex items-center gap-2.5 flex-wrap">
           <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Checkpoint: <strong class="text-slate-900 dark:text-white">${studied} / 25</strong></span>
@@ -389,8 +389,8 @@
           </div>
           ${flipped ? `
             <div class="grid grid-cols-4 gap-2">
-              <button type="button" data-sq="1" class="py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">Again<div class="text-[10px] opacity-75">10m · 0/2</div></button>
-              <button type="button" data-sq="2" class="py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">Hard<div class="text-[10px] opacity-75">1d · 0/2</div></button>
+              <button type="button" data-sq="1" class="py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">Again<div class="text-[10px] opacity-75">10m · 0/3</div></button>
+              <button type="button" data-sq="2" class="py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">Hard<div class="text-[10px] opacity-75">1d · 0/3</div></button>
               <button type="button" data-sq="3" class="py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-xs font-bold">Good<div class="text-[10px] opacity-75">${previewNextInterval(c.id, 3)}</div></button>
               <button type="button" data-sq="4" class="py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Easy<div class="text-[10px] opacity-75">${previewNextInterval(c.id, 4)}</div></button>
             </div>` : `<button type="button" id="vkSrsFlip" class="w-full py-2.5 rounded-xl bg-royal text-white text-xs font-bold">Reveal Answer</button>`}
@@ -410,8 +410,8 @@
             let [ease, intD, reps] = prev;
             if (q === 1) { reps = 0; intD = 0; ease = Math.max(130, ease - 20); srsStore[c.id] = [ease, intD, reps, cur + 10]; }
             else if (q === 2) { reps = 0; intD = 1; ease = Math.max(130, ease - 15); srsStore[c.id] = [ease, intD, reps, cur + 1440]; }
-            else if (q === 3) { reps += 1; intD = reps === 1 ? 1 : (reps === 2 ? 6 : Math.max(6, Math.round(intD * (ease / 100)))); srsStore[c.id] = [ease, intD, reps, cur + intD * 1440]; }
-            else { reps = Math.max(2, reps + 1); ease = Math.min(300, ease + 15); intD = reps <= 2 ? 4 : Math.max(4, Math.round(intD * (ease / 100) * 1.3)); srsStore[c.id] = [ease, intD, reps, cur + intD * 1440]; }
+            else if (q === 3) { reps += 1; intD = reps === 1 ? 1 : (reps === 2 ? 3 : (reps === 3 ? 7 : Math.max(7, Math.round(intD * (ease / 100))))); srsStore[c.id] = [ease, intD, reps, cur + intD * 1440]; }
+            else { reps = Math.max(3, reps + 1); ease = Math.min(300, ease + 15); intD = reps <= 3 ? 7 : Math.max(7, Math.round(intD * (ease / 100) * 1.3)); srsStore[c.id] = [ease, intD, reps, cur + intD * 1440]; }
             state.xp += q * 5;
             state.todayCount += 1;
             if (typeof saveSRS === "function") saveSRS();
@@ -470,15 +470,15 @@
     const alreadyM = isMasteredFast(cardId);
     const rec = (typeof srsStore !== "undefined" && srsStore[cardId]) ? srsStore[cardId] : [250, 0, 0, 0];
     let [ease, intD, reps] = rec;
-    if (quality === 1) return "10m · 0/2";
-    if (quality === 2) return "1d · 0/2";
+    if (quality === 1) return "10m · 0/3";
+    if (quality === 2) return "1d · 0/3";
     if (quality === 3) {
       const nReps = reps + 1;
-      const nInt = nReps === 1 ? 1 : (nReps === 2 ? 6 : Math.max(6, Math.round((intD || 6) * (ease / 100))));
+      const nInt = nReps === 1 ? 1 : (nReps === 2 ? 3 : (nReps === 3 ? 7 : Math.max(7, Math.round((intD || 7) * (ease / 100)))));
       if (alreadyM) return `${nInt}d · Mastered (No 30Q)`;
-      return nReps >= 2 ? `${nInt}d · 2/2 ★ Master` : `${nInt}d · 1/2 Good`;
+      return nReps >= 3 ? `${nInt}d · 3/3 ★ Master` : `${nInt}d · ${nReps}/3 Good`;
     }
-    const nInt = reps <= 1 ? 4 : Math.max(4, Math.round((intD || 4) * (ease / 100) * 1.3));
+    const nInt = reps <= 2 ? 7 : Math.max(7, Math.round((intD || 7) * (ease / 100) * 1.3));
     return alreadyM ? `${nInt}d · Mastered (No 30Q)` : `${nInt}d · ★ Master`;
   }
 
@@ -577,23 +577,26 @@
         });
         const deck = typeof getActiveVocabDeck === "function" ? (getActiveVocabDeck().items || []) : [];
         activeCard = deck.find((c) => c.id === activeId) || null;
-        // Sync card status badge to exact Sastrasvam 1x Best / 2x Good state
-        const pill = document.querySelector('#vocabResultsArea .rounded-full.text-\[10px\]');
+        const pill = document.querySelector('#vocabResultsArea .rounded-full.text-\\[10px\\]');
         if (pill) {
           const rec = typeof srsStore !== "undefined" ? srsStore[activeId] : null;
           const m = isMasteredFast(activeId);
           const due = Array.isArray(rec) && Number(rec[3]) <= Math.floor(Date.now() / 60000);
+          const gs = (typeof window.getVkGoodStreak === "function") ? window.getVkGoodStreak(activeId) : (Array.isArray(rec) ? Number(rec[2]) || 0 : 0);
           if (m) {
             pill.textContent = due ? "MASTERED · DUE (NO 30Q)" : "MASTERED (NO 30Q)";
             pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300";
-          } else if (Array.isArray(rec) && Number(rec[2]) === 1) {
-            pill.textContent = "GOOD 1/2";
+          } else if (gs === 2) {
+            pill.textContent = "GOOD 2/3";
+            pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900/40 text-royal dark:text-indigo-300";
+          } else if (gs === 1) {
+            pill.textContent = "GOOD 1/3";
             pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300";
           } else if (Array.isArray(rec)) {
-            pill.textContent = "LEARNING · 0/2";
+            pill.textContent = "LEARNING · 0/3";
             pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300";
           } else {
-            pill.textContent = "NEW · 0/2";
+            pill.textContent = "NEW · 0/3";
           }
         }
       }
@@ -713,13 +716,13 @@
         const deck = typeof getActiveVocabDeck === "function" ? (getActiveVocabDeck().items || []) : [];
         const learning = deck.filter((c) => {
           const rec = typeof srsStore !== "undefined" ? srsStore[c.id] : null;
-          return Array.isArray(rec) && Number(rec[2]) < 2;
+          return Array.isArray(rec) && !isMasteredFast(c.id);
         });
         const fill = learning.length ? learning.slice(0, 12) : deck.slice(0, 10);
         fill.forEach((c) => {
           if (items.some((x) => x.main === c.word)) return;
           items.push({
-            tag: learning.length ? "1/2" : state.level,
+            tag: learning.length ? `${(typeof window.getVkGoodStreak === "function" ? window.getVkGoodStreak(c.id) : 0)}/3` : state.level,
             main: c.word,
             sub: `${c.roman ? c.roman + " · " : ""}${String(c.meaning || "").split(";")[0].slice(0, 34)}`,
             speak: c.word,
