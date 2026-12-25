@@ -5276,6 +5276,7 @@
         SITE_CONFIG.supabaseAnonKey,
         { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
       );
+      window.__vkSupabase = authState.client;
 
       authState.client.auth.onAuthStateChange((event, session) => {
         authState.user = session ? session.user : null;
@@ -12026,8 +12027,12 @@
         }
       };
 
-      // --- CLEAN V2 SUPABASE CLOUD SYNC (ZERO REFERENCE ERRORS + 8s TIMEOUT) ---
+      // --- CLEAN V3 SUPABASE CLOUD SYNC (BIDIRECTIONAL + FULL STATE + AUTHSTATE WIRED) ---
+      let _lastCloudPullAt = 0;
+      let _syncInFlight = false;
+
       function getSBClient() {
+        if (typeof authState !== 'undefined' && authState && authState.client) return authState.client;
         if (window.__vkSupabase) return window.__vkSupabase;
         if (typeof sbClient !== 'undefined' && sbClient) return sbClient;
         if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient;
@@ -12035,27 +12040,50 @@
       }
 
       async function getActiveCloudUser(passedUser) {
-        if (passedUser && passedUser.id) return passedUser;
+        if (passedUser && typeof passedUser === 'object' && passedUser.id) return passedUser;
+        if (typeof authState !== 'undefined' && authState && authState.user && authState.user.id) return authState.user;
         if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) return currentUser;
         const sb = getSBClient();
         if (!sb || !sb.auth) return null;
         try {
           const { data } = await withTimeout(sb.auth.getSession(), 4000, 'Session');
-          return (data && data.session && data.session.user) ? data.session.user : null;
+          const u = (data && data.session && data.session.user) ? data.session.user : null;
+          if (u && typeof authState !== 'undefined' && authState) authState.user = u;
+          return u;
         } catch {
           return null;
         }
       }
 
+      function setSyncStatusText(text, isError = false) {
+        const el = document.getElementById('authSyncStatus');
+        if (!el) return;
+        el.textContent = text;
+        el.className = isError
+          ? 'text-xs text-rose-600 dark:text-rose-400 font-semibold'
+          : 'text-xs text-emerald-700 dark:text-emerald-300';
+      }
+
       function buildCloudSnapshot() {
+        // Ensure retentionState is fresh from localStorage too
+        try {
+          const rawRet = localStorage.getItem('vakyatra_retention_v1');
+          if (rawRet) {
+            const parsedRet = JSON.parse(rawRet);
+            if (parsedRet && typeof parsedRet === 'object' && parsedRet.checkpoints) {
+              state.retentionState = parsedRet;
+            }
+          }
+        } catch {}
         return {
-          v: 2,
+          v: 3,
           updatedAt: Date.now(),
           langId: state.langId || 'hi',
           level: state.level || 'A1',
           streak: Number(state.streak) || 1,
           xp: Number(state.xp) || 0,
           todayCount: Number(state.todayCount) || 0,
+          lastStudyDate: state.lastStudyDate || '',
           theme: state.theme || 'light',
           audioSpeed: Number(state.audioSpeed) || 1.0,
           displayMode: (typeof getDisplayMode === 'function') ? getDisplayMode() : (state.displayMode || 'both'),
@@ -12063,6 +12091,8 @@
           langStats: state.langStats || {},
           retentionState: state.retentionState || { checkpoints: {}, errorLog: {} },
           grammarMastered: state.grammarMastered || {},
+          completedClassics: state.completedClassics || {},
+          completedVideos: state.completedVideos || {},
           userProfile: state.userProfile || { onboarded: true, purposes: [], priorityActive: true },
           srs: srsStore || {}
         };
@@ -12071,61 +12101,114 @@
       function applyCloudSnapshotSafely(raw) {
         let p = raw;
         if (typeof p === 'string') {
-          try { p = JSON.parse(p); } catch { return; }
+          try { p = JSON.parse(p); } catch { return { changed: false, srsCount: 0 }; }
         }
-        if (!p || typeof p !== 'object') return;
-        // Handle factory-reset marker
-        if (p.resetAt && (!p.srs || Object.keys(p.srs).length === 0)) return;
+        if (!p || typeof p !== 'object') return { changed: false, srsCount: 0 };
+        if (p.resetAt && (!p.srs || Object.keys(p.srs).length === 0)) return { changed: false, srsCount: 0 };
 
-        _suppressPushUntil = Date.now() + 2000;
-        const meta = (p.meta && typeof p.meta === 'object') ? p.meta : p;
+        _suppressPushUntil = Date.now() + 2500;
+        if (typeof authState !== 'undefined' && authState) authState.suppressSync = true;
 
-        // 1) Merge SRS cards (keep higher repetitions / latest due minute)
-        const remoteSRS = (p.srs && typeof p.srs === 'object') ? p.srs : (meta.srs && typeof meta.srs === 'object' ? meta.srs : null);
-        if (remoteSRS) {
-          for (const [id, rec] of Object.entries(remoteSRS)) {
-            if (!Array.isArray(rec) || rec.length < 4) continue;
-            const localRec = srsStore[id];
-            if (!localRec || (Number(rec[2]) || 0) > (Number(localRec[2]) || 0) || (Number(rec[3]) || 0) > (Number(localRec[3]) || 0)) {
-              srsStore[id] = rec;
+        try {
+          const meta = (p.meta && typeof p.meta === 'object') ? p.meta : p;
+
+          // 1) Merge SRS cards (preserve higher reps, or newer review when reps match)
+          const remoteSRS = (p.srs && typeof p.srs === 'object') ? p.srs : (meta.srs && typeof meta.srs === 'object' ? meta.srs : null);
+          if (remoteSRS) {
+            for (const [id, rec] of Object.entries(remoteSRS)) {
+              if (!Array.isArray(rec) || rec.length < 4) continue;
+              const localRec = srsStore[id];
+              if (!localRec) {
+                srsStore[id] = rec;
+              } else {
+                const rReps = Number(rec[2]) || 0, lReps = Number(localRec[2]) || 0;
+                const rDue = Number(rec[3]) || 0, lDue = Number(localRec[3]) || 0;
+                if (rReps > lReps || (rReps === lReps && rDue > lDue)) {
+                  srsStore[id] = rec;
+                }
+              }
+            }
+            if (typeof migrateLegacyMasteryRecords === 'function') migrateLegacyMasteryRecords();
+            try { localStorage.setItem(SITE_CONFIG.srsKey, JSON.stringify(srsStore)); } catch {}
+          }
+
+          // 2) Merge XP, Streak & Today Count
+          const remXp = Number(p.xp ?? meta.xp) || 0;
+          if (remXp > (Number(state.xp) || 0)) state.xp = remXp;
+
+          const remStreak = Number(p.streak ?? meta.streak) || 0;
+          if (remStreak > (Number(state.streak) || 0)) state.streak = remStreak;
+
+          const remDate = String(p.lastStudyDate ?? meta.lastStudyDate ?? '');
+          const todayKey = (typeof getLocalDateKey === 'function') ? getLocalDateKey() : '';
+          const remToday = Number(p.todayCount ?? meta.todayCount) || 0;
+          if ((!remDate || remDate === todayKey) && remToday > (Number(state.todayCount) || 0)) {
+            state.todayCount = remToday;
+          }
+
+          // 3) Merge Per-Language Stats
+          const remLangStats = p.langStats || meta.langStats;
+          if (remLangStats && typeof mergeLangStats === 'function') {
+            mergeLangStats(remLangStats);
+          }
+
+          // 4) Merge Retention Checkpoints, 2x Recovery & Error Log
+          const remRet = p.retentionState || meta.retentionState;
+          if (remRet && typeof remRet === 'object') {
+            if (typeof mergeRetentionState === 'function') mergeRetentionState(remRet);
+            // Also preserve recoveryQueue & hardAgainIds from newer checkpoint buckets
+            if (remRet.checkpoints && state.retentionState && state.retentionState.checkpoints) {
+              for (const [k, v] of Object.entries(remRet.checkpoints)) {
+                const cur = state.retentionState.checkpoints[k];
+                if (!cur || !v) continue;
+                const incAt = Number(v.lastAt) || 0;
+                const curAt = Number(cur.lastAt) || 0;
+                if (incAt >= curAt) {
+                  if (Array.isArray(v.recoveryQueue)) cur.recoveryQueue = v.recoveryQueue;
+                  if (Array.isArray(v.hardAgainIds)) cur.hardAgainIds = v.hardAgainIds;
+                }
+              }
+            }
+            try { localStorage.setItem('vakyatra_retention_v1', JSON.stringify(state.retentionState)); } catch {}
+          }
+
+          // 5) Merge Grammar Mastery, Classics & Videos
+          const remGram = p.grammarMastered || meta.grammarMastered;
+          if (remGram && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(remGram);
+
+          const remClassics = p.completedClassics || meta.completedClassics;
+          if (remClassics && typeof remClassics === 'object') {
+            state.completedClassics = { ...(state.completedClassics || {}), ...remClassics };
+          }
+          const remVideos = p.completedVideos || meta.completedVideos;
+          if (remVideos && typeof remVideos === 'object') {
+            state.completedVideos = { ...(state.completedVideos || {}), ...remVideos };
+          }
+
+          // 6) Apply Display Mode & Learning Goals + 12-Week Daily Heatmap Log
+          const remDM = p.displayMode || meta.displayMode;
+          if (remDM && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(remDM);
+
+          const remProf = p.userProfile || meta.userProfile;
+          if (remProf && typeof remProf === 'object') {
+            if (typeof mergeUserProfile === 'function') mergeUserProfile(remProf);
+            if (remProf.dailyLog && typeof remProf.dailyLog === 'object') {
+              state.userProfile = state.userProfile || {};
+              const mergedLog = { ...(state.userProfile.dailyLog || {}) };
+              for (const [dk, cnt] of Object.entries(remProf.dailyLog)) {
+                mergedLog[dk] = Math.max(Number(mergedLog[dk]) || 0, Number(cnt) || 0);
+              }
+              state.userProfile.dailyLog = mergedLog;
             }
           }
-          try { if (typeof saveSRS === 'function') saveSRS(); } catch {}
+
+          // Persist merged meta locally without triggering an immediate redundant push
+          try { if (typeof saveMeta === 'function') saveMeta(); } catch {}
+        } finally {
+          if (typeof authState !== 'undefined' && authState) authState.suppressSync = false;
         }
 
-        // 2) Merge Streak (global max)
-        const remStreak = Number(p.streak ?? meta.streak) || 0;
-        if (remStreak > (Number(state.streak) || 0)) state.streak = remStreak;
-
-        // 3) Merge Per-Language Stats
-        const remLangStats = p.langStats || meta.langStats;
-        if (remLangStats && typeof mergeLangStats === 'function') {
-          mergeLangStats(remLangStats);
-        }
-
-        // 4) Merge Retention Checkpoints, 2x Recovery & Error Log
-        const remRet = p.retentionState || meta.retentionState;
-        if (remRet && typeof mergeRetentionState === 'function') {
-          mergeRetentionState(remRet);
-        }
-
-        // 5) Merge Grammar Mastery
-        const remGram = p.grammarMastered || meta.grammarMastered;
-        if (remGram && typeof mergeGrammarMastered === 'function') {
-          mergeGrammarMastered(remGram);
-        }
-
-        // 6) Apply Display Mode & Learning Goals
-        const remDM = p.displayMode || meta.displayMode;
-        if (remDM && typeof applySavedDisplayMode === 'function') {
-          applySavedDisplayMode(remDM);
-        }
-        const remProf = p.userProfile || meta.userProfile;
-        if (remProf && typeof mergeUserProfile === 'function') {
-          mergeUserProfile(remProf);
-        }
-
-        // Refresh UI cleanly without triggering a slow deck reload
+        // Refresh full UI (Metrics, CEFR strip, HUD, Ambient Bar, Vocab card)
         try {
           if (typeof renderMetrics === 'function') renderMetrics();
           if (typeof renderCefrStrip === 'function') renderCefrStrip();
@@ -12133,13 +12216,30 @@
           if (typeof renderHeaderControls === 'function') renderHeaderControls();
           if (typeof syncDisplayModeHighlight === 'function') syncDisplayModeHighlight();
           if (state.activeTab === 'vocab' && typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
+          if (window.VakYatraPeak) {
+            if (typeof window.VakYatraPeak.renderApHud === 'function') window.VakYatraPeak.renderApHud();
+            if (typeof window.VakYatraPeak.renderAmbientBar === 'function') window.VakYatraPeak.renderAmbientBar();
+          }
         } catch {}
+
+        return { changed: true, srsCount: Object.keys(srsStore || {}).length };
       }
 
-      window.vkPullCloudProgress = async function(passedUser) {
+      window.vkPullCloudProgress = async function(arg) {
+        const showFeedback = arg === true;
+        const passedUser = (arg && typeof arg === 'object' && arg.id) ? arg : null;
         const sb = getSBClient();
         const user = await getActiveCloudUser(passedUser);
-        if (!sb || !user) return false;
+        if (!sb || !user) {
+          if (showFeedback) {
+            setSyncStatusText('Not signed in — please sign in with Magic Link.', true);
+            if (typeof showToast === 'function') showToast('Please sign in first to sync.', '⚠️');
+          }
+          return false;
+        }
+        if (_syncInFlight && !showFeedback) return false;
+        _syncInFlight = true;
+        setSyncStatusText('Syncing with cloud...');
         try {
           const res = await withTimeout(
             sb.from('vakyatra_progress')
@@ -12150,21 +12250,41 @@
             'Cloud load'
           );
           if (res.error) throw res.error;
+          _lastCloudPullAt = Date.now();
+          if (typeof authState !== 'undefined' && authState) authState.hasPulledForUser = user.id;
+
+          let remoteCount = 0;
           if (res.data && res.data.progress_json) {
-            applyCloudSnapshotSafely(res.data.progress_json);
-            if (typeof showToast === 'function') showToast('Cloud progress synced', '☁️');
-            return true;
+            const rJson = typeof res.data.progress_json === 'string'
+              ? JSON.parse(res.data.progress_json)
+              : res.data.progress_json;
+            remoteCount = rJson && rJson.srs ? Object.keys(rJson.srs).length : 0;
+            applyCloudSnapshotSafely(rJson);
           }
-          // New account with no cloud row yet -> seed quietly
-          await window.vkPushCloudProgress(true);
+
+          // Push merged state back if local has cards or user clicked Sync Now (converges both devices)
+          const localCount = Object.keys(srsStore || {}).length;
+          if (showFeedback || localCount > remoteCount || !res.data) {
+            await window.vkPushCloudProgress(true);
+          }
+
+          const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          if (typeof authState !== 'undefined' && authState) authState.lastSyncedAt = nowStr;
+          setSyncStatusText(`Synced ${Object.keys(srsStore || {}).length.toLocaleString()} cards · ${nowStr}`);
+          if (showFeedback && typeof showToast === 'function') {
+            showToast(`Cloud synced (${Object.keys(srsStore || {}).length.toLocaleString()} cards)`, '☁️');
+          }
           return true;
         } catch (err) {
           console.error('[VakYatra Cloud Pull Error]', err);
           const msg = (err && err.message) ? err.message : 'Network error';
-          if (typeof showToast === 'function') {
-            showToast(`Cloud sync offline (${msg.slice(0, 42)}) — saved locally`, '⚠️');
+          setSyncStatusText(`Sync error: ${msg.slice(0, 65)}`, true);
+          if (showFeedback && typeof showToast === 'function') {
+            showToast(`Cloud sync error: ${msg.slice(0, 48)}`, '⚠️');
           }
           return false;
+        } finally {
+          _syncInFlight = false;
         }
       };
 
@@ -12174,6 +12294,10 @@
           const sb = getSBClient();
           const user = await getActiveCloudUser();
           if (!sb || !user) return false;
+          // Never push an empty device before its first pull has completed
+          if (typeof authState !== 'undefined' && authState && authState.hasPulledForUser !== user.id && Object.keys(srsStore || {}).length === 0) {
+            return false;
+          }
           const snapshot = buildCloudSnapshot();
           const baseRow = {
             user_id: user.id,
@@ -12187,7 +12311,6 @@
               CLOUD_TIMEOUT_MS,
               'Cloud save'
             );
-            // Auto-fallback if table omits email column
             if (res.error && /column.*email/i.test(String(res.error.message || ''))) {
               const { email, ...noEmailRow } = baseRow;
               res = await withTimeout(
@@ -12197,9 +12320,14 @@
               );
             }
             if (res.error) throw res.error;
+            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (typeof authState !== 'undefined' && authState) authState.lastSyncedAt = nowStr;
+            setSyncStatusText(`Synced ${Object.keys(srsStore || {}).length.toLocaleString()} cards · ${nowStr}`);
             return true;
           } catch (err) {
             console.warn('[VakYatra Cloud Push Warning]', err);
+            const msg = (err && err.message) ? err.message : 'Save failed';
+            setSyncStatusText(`Cloud save failed: ${msg.slice(0, 60)}`, true);
             return false;
           }
         };
@@ -12209,6 +12337,16 @@
         _pushTimer = setTimeout(doPush, 1200);
         return true;
       };
+
+      // Auto-pull latest cloud progress whenever user switches back to tab / unlocks mobile phone (>45s gap)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - _lastCloudPullAt > 45000) {
+          const sb = getSBClient();
+          if (sb && typeof authState !== 'undefined' && authState && authState.user) {
+            window.vkPullCloudProgress(false);
+          }
+        }
+      });
 
       // --- 1-CLICK FACTORY RESET (CLEARS LOCAL + CLOUD PROGRESS CLEANLY) ---
       window.factoryResetVakYatra = async function() {

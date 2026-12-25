@@ -382,6 +382,7 @@
 
   function syncUrlAndTitle() {
     if (typeof state === "undefined") return;
+    if (/(?:access_token|refresh_token|code=|type=magiclink|error_description)/i.test(window.location.hash + window.location.search)) return;
     const studyEl = document.getElementById("studyAppView");
     if (!studyEl || studyEl.classList.contains("hidden")) return;
     const slug = LANG_TO_SLUG[state.langId] || state.langId;
