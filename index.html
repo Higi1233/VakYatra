@@ -589,7 +589,18 @@
             <input id="authEmailInput" type="email" required placeholder="you@example.com"
               class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-saffron/40" />
             <button id="btnSendMagicLink" type="submit"
-              class="w-full py-2.5 px-4 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">Send Magic Link</button>
+              class="w-full py-2.5 px-4 rounded-xl bg-royal hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">Send Magic Link & Sign-In Code</button>
+          </form>
+          <form id="authOtpForm" onsubmit="verifyEmailOtp(event)" class="space-y-2 pt-3 border-t border-editorialBorder dark:border-slate-700">
+            <label for="authOtpInput" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              Or enter the 6–8 digit code from your email (recommended on mobile):
+            </label>
+            <div class="flex gap-2">
+              <input id="authOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6 or 8 digit code"
+                class="flex-1 px-3.5 py-2 text-sm font-mono tracking-widest rounded-xl bg-ivory dark:bg-slate-900 border border-editorialBorder dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-royal/40" />
+              <button id="btnVerifyOtp" type="submit"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition shrink-0">Verify Code</button>
+            </div>
           </form>
           <div id="authStatusMsg" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
           <p class="text-[11px] text-slate-400 leading-relaxed">Your email is used only for passwordless Magic Link sign-in and syncing your study progress. <button type="button" onclick="closeAuthModal(); openPrivacyModal();" class="underline hover:text-slate-600 dark:hover:text-slate-200">Privacy</button></p>
@@ -11331,9 +11342,16 @@
 
       function saveRet(syncCloud = true) {
         try {
+          if (state.retentionState && state.retentionState.checkpoints) {
+            const bk = `${state.langId}-${state.level}`;
+            if (state.retentionState.checkpoints[bk]) {
+              state.retentionState.checkpoints[bk].lastAt = Date.now();
+            }
+          }
           localStorage.setItem(RETENTION_KEY, JSON.stringify(state.retentionState));
         } catch {}
         if (syncCloud && typeof saveMeta === 'function') saveMeta();
+        else if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
       }
 
       function getTargetCount() {
@@ -12027,9 +12045,12 @@
         }
       };
 
-      // --- CLEAN V3 SUPABASE CLOUD SYNC (BIDIRECTIONAL + FULL STATE + AUTHSTATE WIRED) ---
+      // --- CLEAN V4 SUPABASE CLOUD SYNC (FULL-STATE + EXPLICIT PC/MOBILE CONTROLS) ---
+      const LANG_STATS_LS_KEY = 'vakyatra_lang_stats_v1';
       let _lastCloudPullAt = 0;
       let _syncInFlight = false;
+      let _lastSyncStatusMsg = '';
+      let _lastSyncStatusErr = false;
 
       function getSBClient() {
         if (typeof authState !== 'undefined' && authState && authState.client) return authState.client;
@@ -12056,16 +12077,28 @@
       }
 
       function setSyncStatusText(text, isError = false) {
+        _lastSyncStatusMsg = text;
+        _lastSyncStatusErr = isError;
         const el = document.getElementById('authSyncStatus');
         if (!el) return;
         el.textContent = text;
         el.className = isError
           ? 'text-xs text-rose-600 dark:text-rose-400 font-semibold'
-          : 'text-xs text-emerald-700 dark:text-emerald-300';
+          : 'text-xs text-emerald-700 dark:text-emerald-300 font-semibold';
+      }
+
+      function readStoredLangStats() {
+        try {
+          const raw = localStorage.getItem(LANG_STATS_LS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch {}
+        return (state && state.langStats && typeof state.langStats === 'object') ? state.langStats : {};
       }
 
       function buildCloudSnapshot() {
-        // Ensure retentionState is fresh from localStorage too
         try {
           const rawRet = localStorage.getItem('vakyatra_retention_v1');
           if (rawRet) {
@@ -12075,8 +12108,13 @@
             }
           }
         } catch {}
+        let aiExamples = {};
+        let examHist = {};
+        try { aiExamples = JSON.parse(localStorage.getItem('vakyatra_ai_examples_v1') || '{}') || {}; } catch {}
+        try { examHist = JSON.parse(localStorage.getItem('vakyatra_canon_exam_hist_v1') || '{}') || {}; } catch {}
+
         return {
-          v: 3,
+          v: 4,
           updatedAt: Date.now(),
           langId: state.langId || 'hi',
           level: state.level || 'A1',
@@ -12088,53 +12126,98 @@
           audioSpeed: Number(state.audioSpeed) || 1.0,
           displayMode: (typeof getDisplayMode === 'function') ? getDisplayMode() : (state.displayMode || 'both'),
           showTranslit: state.showTranslit !== false,
-          langStats: state.langStats || {},
+          langStats: readStoredLangStats(),
           retentionState: state.retentionState || { checkpoints: {}, errorLog: {} },
           grammarMastered: state.grammarMastered || {},
           completedClassics: state.completedClassics || {},
           completedVideos: state.completedVideos || {},
           userProfile: state.userProfile || { onboarded: true, purposes: [], priorityActive: true },
+          aiExamples,
+          examHist,
           srs: srsStore || {}
         };
       }
 
-      function applyCloudSnapshotSafely(raw) {
+      function applyCloudSnapshotSafely(raw, forceReplace = false) {
         let p = raw;
         if (typeof p === 'string') {
-          try { p = JSON.parse(p); } catch { return { changed: false, srsCount: 0 }; }
+          try { p = JSON.parse(p); } catch { return { changed: false, localHadUnique: false, srsCount: 0 }; }
         }
-        if (!p || typeof p !== 'object') return { changed: false, srsCount: 0 };
-        if (p.resetAt && (!p.srs || Object.keys(p.srs).length === 0)) return { changed: false, srsCount: 0 };
+        if (!p || typeof p !== 'object') return { changed: false, localHadUnique: false, srsCount: 0 };
+        if (!forceReplace && p.resetAt && (!p.srs || Object.keys(p.srs).length === 0)) {
+          return { changed: false, localHadUnique: false, srsCount: 0 };
+        }
 
-        _suppressPushUntil = Date.now() + 2500;
+        _suppressPushUntil = Date.now() + 3500;
         if (typeof authState !== 'undefined' && authState) authState.suppressSync = true;
+        let localHadUnique = false;
 
         try {
           const meta = (p.meta && typeof p.meta === 'object') ? p.meta : p;
+          const remoteSRS = (p.srs && typeof p.srs === 'object') ? p.srs : (meta.srs && typeof meta.srs === 'object' ? meta.srs : {});
+          const remLangStats = p.langStats || meta.langStats || {};
+          const remRet = p.retentionState || meta.retentionState || { checkpoints: {}, errorLog: {} };
 
-          // 1) Merge SRS cards (preserve higher reps, or newer review when reps match)
-          const remoteSRS = (p.srs && typeof p.srs === 'object') ? p.srs : (meta.srs && typeof meta.srs === 'object' ? meta.srs : null);
-          if (remoteSRS) {
+          if (forceReplace) {
+            // Exact mirror: clear local SRS & replace directly from cloud snapshot
+            for (const k of Object.keys(srsStore || {})) delete srsStore[k];
             for (const [id, rec] of Object.entries(remoteSRS)) {
-              if (!Array.isArray(rec) || rec.length < 4) continue;
-              const localRec = srsStore[id];
-              if (!localRec) {
-                srsStore[id] = rec;
-              } else {
-                const rReps = Number(rec[2]) || 0, lReps = Number(localRec[2]) || 0;
-                const rDue = Number(rec[3]) || 0, lDue = Number(localRec[3]) || 0;
-                if (rReps > lReps || (rReps === lReps && rDue > lDue)) {
-                  srsStore[id] = rec;
-                }
-              }
+              if (Array.isArray(rec) && rec.length >= 4) srsStore[id] = rec;
             }
             if (typeof migrateLegacyMasteryRecords === 'function') migrateLegacyMasteryRecords();
             try { localStorage.setItem(SITE_CONFIG.srsKey, JSON.stringify(srsStore)); } catch {}
+
+            state.xp = Number(p.xp ?? meta.xp) || 0;
+            state.streak = Number(p.streak ?? meta.streak) || 1;
+            state.todayCount = Number(p.todayCount ?? meta.todayCount) || 0;
+            if (p.lastStudyDate || meta.lastStudyDate) state.lastStudyDate = String(p.lastStudyDate || meta.lastStudyDate);
+            if (p.langId) state.langId = p.langId;
+            if (p.level) state.level = p.level;
+            state.retentionState = remRet;
+            state.grammarMastered = p.grammarMastered || meta.grammarMastered || {};
+            state.completedClassics = p.completedClassics || meta.completedClassics || {};
+            state.completedVideos = p.completedVideos || meta.completedVideos || {};
+            if (p.userProfile || meta.userProfile) state.userProfile = p.userProfile || meta.userProfile;
+
+            try { localStorage.setItem('vakyatra_retention_v1', JSON.stringify(state.retentionState)); } catch {}
+            if (p.aiExamples) try { localStorage.setItem('vakyatra_ai_examples_v1', JSON.stringify(p.aiExamples)); } catch {}
+            if (p.examHist) try { localStorage.setItem('vakyatra_canon_exam_hist_v1', JSON.stringify(p.examHist)); } catch {}
+            try { if (typeof saveMeta === 'function') saveMeta(); } catch {}
+            // Write langStats AFTER saveMeta() so writeSavedLangStats() closure doesn't overwrite it before reload
+            try { localStorage.setItem(LANG_STATS_LS_KEY, JSON.stringify(remLangStats)); } catch {}
+            return { changed: true, localHadUnique: false, srsCount: Object.keys(srsStore || {}).length };
           }
 
-          // 2) Merge XP, Streak & Today Count
+          // --- Bidirectional Merge Mode ---
+          const localKeys = Object.keys(srsStore || {});
+          for (const id of localKeys) {
+            const lRec = srsStore[id];
+            const rRec = remoteSRS[id];
+            if (!rRec) {
+              localHadUnique = true;
+            } else if (Array.isArray(lRec) && Array.isArray(rRec)) {
+              const lReps = Number(lRec[2]) || 0, rReps = Number(rRec[2]) || 0;
+              const lDue = Number(lRec[3]) || 0, rDue = Number(rRec[3]) || 0;
+              if (lReps > rReps || (lReps === rReps && lDue > rDue)) localHadUnique = true;
+            }
+          }
+          for (const [id, rec] of Object.entries(remoteSRS)) {
+            if (!Array.isArray(rec) || rec.length < 4) continue;
+            const localRec = srsStore[id];
+            if (!localRec) {
+              srsStore[id] = rec;
+            } else {
+              const rReps = Number(rec[2]) || 0, lReps = Number(localRec[2]) || 0;
+              const rDue = Number(rec[3]) || 0, lDue = Number(localRec[3]) || 0;
+              if (rReps > lReps || (rReps === lReps && rDue > lDue)) srsStore[id] = rec;
+            }
+          }
+          if (typeof migrateLegacyMasteryRecords === 'function') migrateLegacyMasteryRecords();
+          try { localStorage.setItem(SITE_CONFIG.srsKey, JSON.stringify(srsStore)); } catch {}
+
           const remXp = Number(p.xp ?? meta.xp) || 0;
           if (remXp > (Number(state.xp) || 0)) state.xp = remXp;
+          else if ((Number(state.xp) || 0) > remXp) localHadUnique = true;
 
           const remStreak = Number(p.streak ?? meta.streak) || 0;
           if (remStreak > (Number(state.streak) || 0)) state.streak = remStreak;
@@ -12146,17 +12229,10 @@
             state.todayCount = remToday;
           }
 
-          // 3) Merge Per-Language Stats
-          const remLangStats = p.langStats || meta.langStats;
-          if (remLangStats && typeof mergeLangStats === 'function') {
-            mergeLangStats(remLangStats);
-          }
+          if (remLangStats && typeof mergeLangStats === 'function') mergeLangStats(remLangStats);
 
-          // 4) Merge Retention Checkpoints, 2x Recovery & Error Log
-          const remRet = p.retentionState || meta.retentionState;
           if (remRet && typeof remRet === 'object') {
             if (typeof mergeRetentionState === 'function') mergeRetentionState(remRet);
-            // Also preserve recoveryQueue & hardAgainIds from newer checkpoint buckets
             if (remRet.checkpoints && state.retentionState && state.retentionState.checkpoints) {
               for (const [k, v] of Object.entries(remRet.checkpoints)) {
                 const cur = state.retentionState.checkpoints[k];
@@ -12164,15 +12240,18 @@
                 const incAt = Number(v.lastAt) || 0;
                 const curAt = Number(cur.lastAt) || 0;
                 if (incAt >= curAt) {
+                  if (Array.isArray(v.studiedIds)) cur.studiedIds = v.studiedIds;
                   if (Array.isArray(v.recoveryQueue)) cur.recoveryQueue = v.recoveryQueue;
                   if (Array.isArray(v.hardAgainIds)) cur.hardAgainIds = v.hardAgainIds;
+                  cur.lastAt = incAt;
+                } else if (curAt > incAt) {
+                  localHadUnique = true;
                 }
               }
             }
             try { localStorage.setItem('vakyatra_retention_v1', JSON.stringify(state.retentionState)); } catch {}
           }
 
-          // 5) Merge Grammar Mastery, Classics & Videos
           const remGram = p.grammarMastered || meta.grammarMastered;
           if (remGram && typeof mergeGrammarMastered === 'function') mergeGrammarMastered(remGram);
 
@@ -12185,7 +12264,6 @@
             state.completedVideos = { ...(state.completedVideos || {}), ...remVideos };
           }
 
-          // 6) Apply Display Mode & Learning Goals + 12-Week Daily Heatmap Log
           const remDM = p.displayMode || meta.displayMode;
           if (remDM && typeof applySavedDisplayMode === 'function') applySavedDisplayMode(remDM);
 
@@ -12202,13 +12280,24 @@
             }
           }
 
-          // Persist merged meta locally without triggering an immediate redundant push
+          if (p.aiExamples && typeof p.aiExamples === 'object') {
+            try {
+              const curEx = JSON.parse(localStorage.getItem('vakyatra_ai_examples_v1') || '{}') || {};
+              localStorage.setItem('vakyatra_ai_examples_v1', JSON.stringify({ ...curEx, ...p.aiExamples }));
+            } catch {}
+          }
+          if (p.examHist && typeof p.examHist === 'object') {
+            try {
+              const curH = JSON.parse(localStorage.getItem('vakyatra_canon_exam_hist_v1') || '{}') || {};
+              localStorage.setItem('vakyatra_canon_exam_hist_v1', JSON.stringify({ ...curH, ...p.examHist }));
+            } catch {}
+          }
+
           try { if (typeof saveMeta === 'function') saveMeta(); } catch {}
         } finally {
           if (typeof authState !== 'undefined' && authState) authState.suppressSync = false;
         }
 
-        // Refresh full UI (Metrics, CEFR strip, HUD, Ambient Bar, Vocab card)
         try {
           if (typeof renderMetrics === 'function') renderMetrics();
           if (typeof renderCefrStrip === 'function') renderCefrStrip();
@@ -12222,7 +12311,7 @@
           }
         } catch {}
 
-        return { changed: true, srsCount: Object.keys(srsStore || {}).length };
+        return { changed: true, localHadUnique, srsCount: Object.keys(srsStore || {}).length };
       }
 
       window.vkPullCloudProgress = async function(arg) {
@@ -12239,7 +12328,8 @@
         }
         if (_syncInFlight && !showFeedback) return false;
         _syncInFlight = true;
-        setSyncStatusText('Syncing with cloud...');
+        const uidShort = String(user.id || '').slice(0, 8);
+        setSyncStatusText(`Syncing with cloud (UID ${uidShort})...`);
         try {
           const res = await withTimeout(
             sb.from('vakyatra_progress')
@@ -12254,31 +12344,33 @@
           if (typeof authState !== 'undefined' && authState) authState.hasPulledForUser = user.id;
 
           let remoteCount = 0;
+          let mergeInfo = { changed: false, localHadUnique: false };
           if (res.data && res.data.progress_json) {
             const rJson = typeof res.data.progress_json === 'string'
               ? JSON.parse(res.data.progress_json)
               : res.data.progress_json;
             remoteCount = rJson && rJson.srs ? Object.keys(rJson.srs).length : 0;
-            applyCloudSnapshotSafely(rJson);
+            mergeInfo = applyCloudSnapshotSafely(rJson, false);
           }
 
-          // Push merged state back if local has cards or user clicked Sync Now (converges both devices)
           const localCount = Object.keys(srsStore || {}).length;
-          if (showFeedback || localCount > remoteCount || !res.data) {
-            await window.vkPushCloudProgress(true);
+          if (showFeedback || !res.data || mergeInfo.localHadUnique || localCount > remoteCount) {
+            const pushed = await window.vkPushCloudProgress(true);
+            if (!pushed) return false;
+            remoteCount = Object.keys(srsStore || {}).length;
           }
 
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (typeof authState !== 'undefined' && authState) authState.lastSyncedAt = nowStr;
-          setSyncStatusText(`Synced ${Object.keys(srsStore || {}).length.toLocaleString()} cards · ${nowStr}`);
+          setSyncStatusText(`Synced · Local: ${localCount} · Cloud: ${remoteCount} · UID ${uidShort} · ${nowStr}`);
           if (showFeedback && typeof showToast === 'function') {
-            showToast(`Cloud synced (${Object.keys(srsStore || {}).length.toLocaleString()} cards)`, '☁️');
+            showToast(`Cloud synced (${localCount} cards · UID ${uidShort})`, '☁️');
           }
           return true;
         } catch (err) {
           console.error('[VakYatra Cloud Pull Error]', err);
           const msg = (err && err.message) ? err.message : 'Network error';
-          setSyncStatusText(`Sync error: ${msg.slice(0, 65)}`, true);
+          setSyncStatusText(`Sync error (UID ${uidShort}): ${msg.slice(0, 80)}`, true);
           if (showFeedback && typeof showToast === 'function') {
             showToast(`Cloud sync error: ${msg.slice(0, 48)}`, '⚠️');
           }
@@ -12294,10 +12386,10 @@
           const sb = getSBClient();
           const user = await getActiveCloudUser();
           if (!sb || !user) return false;
-          // Never push an empty device before its first pull has completed
-          if (typeof authState !== 'undefined' && authState && authState.hasPulledForUser !== user.id && Object.keys(srsStore || {}).length === 0) {
+          if (!immediate && typeof authState !== 'undefined' && authState && authState.hasPulledForUser !== user.id && Object.keys(srsStore || {}).length === 0) {
             return false;
           }
+          const uidShort = String(user.id || '').slice(0, 8);
           const snapshot = buildCloudSnapshot();
           const baseRow = {
             user_id: user.id,
@@ -12321,13 +12413,14 @@
             }
             if (res.error) throw res.error;
             const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const cnt = Object.keys(snapshot.srs || {}).length;
             if (typeof authState !== 'undefined' && authState) authState.lastSyncedAt = nowStr;
-            setSyncStatusText(`Synced ${Object.keys(srsStore || {}).length.toLocaleString()} cards · ${nowStr}`);
+            setSyncStatusText(`Synced · Local: ${cnt} · Cloud: ${cnt} · UID ${uidShort} · ${nowStr}`);
             return true;
           } catch (err) {
             console.warn('[VakYatra Cloud Push Warning]', err);
             const msg = (err && err.message) ? err.message : 'Save failed';
-            setSyncStatusText(`Cloud save failed: ${msg.slice(0, 60)}`, true);
+            setSyncStatusText(`Cloud save failed (UID ${uidShort}): ${msg.slice(0, 75)}`, true);
             return false;
           }
         };
@@ -12338,7 +12431,91 @@
         return true;
       };
 
-      // Auto-pull latest cloud progress whenever user switches back to tab / unlocks mobile phone (>45s gap)
+      // Explicit Override #1: Force-upload THIS device's exact state to Cloud (run on PC)
+      window.vkForcePushCloud = async function() {
+        const cnt = Object.keys(srsStore || {}).length;
+        if (!window.confirm(`Overwrite Cloud backup with this device's progress (${cnt} cards)?\n\nUse this on your PC so your phone can pull this exact progress.`)) return;
+        const ok = await window.vkPushCloudProgress(true);
+        if (ok && typeof showToast === 'function') showToast(`Uploaded ${cnt} cards to Cloud!`, '☁️');
+      };
+
+      // Explicit Override #2: Wipe THIS device's local state & mirror Cloud 1-to-1 (run on Phone)
+      window.vkForcePullCloud = async function() {
+        const sb = getSBClient();
+        const user = await getActiveCloudUser();
+        if (!sb || !user) {
+          if (typeof showToast === 'function') showToast('Sign in first to pull from Cloud.', '⚠️');
+          return;
+        }
+        const uidShort = String(user.id || '').slice(0, 8);
+        setSyncStatusText(`Checking cloud snapshot (UID ${uidShort})...`);
+        try {
+          const res = await withTimeout(
+            sb.from('vakyatra_progress')
+              .select('progress_json, updated_at')
+              .eq('user_id', user.id)
+              .maybeSingle(),
+            CLOUD_TIMEOUT_MS,
+            'Cloud load'
+          );
+          if (res.error) throw res.error;
+          if (!res.data || !res.data.progress_json) {
+            setSyncStatusText(`No cloud backup found for UID ${uidShort}. Click "Overwrite Cloud" on your PC first.`, true);
+            if (typeof showToast === 'function') showToast('No cloud backup found yet — upload from PC first.', '⚠️');
+            return;
+          }
+          const rJson = typeof res.data.progress_json === 'string'
+            ? JSON.parse(res.data.progress_json)
+            : res.data.progress_json;
+          const rCnt = rJson && rJson.srs ? Object.keys(rJson.srs).length : 0;
+          const ok = window.confirm(`Replace this device's local progress with the Cloud snapshot (${rCnt} cards, updated ${new Date(res.data.updated_at).toLocaleString()})?`);
+          if (!ok) return;
+          applyCloudSnapshotSafely(rJson, true);
+          location.reload();
+        } catch (err) {
+          const msg = (err && err.message) ? err.message : 'Load failed';
+          setSyncStatusText(`Cloud pull failed (UID ${uidShort}): ${msg.slice(0, 75)}`, true);
+          if (typeof showToast === 'function') showToast(`Cloud pull failed: ${msg.slice(0, 48)}`, '⚠️');
+        }
+      };
+
+      // Keep real sync status visible whenever renderAuthUI() redraws the Account modal
+      if (typeof window.renderAuthUI === 'function') {
+        const _origRenderAuth = window.renderAuthUI;
+        window.renderAuthUI = function(...args) {
+          const out = _origRenderAuth.apply(this, args);
+          if (_lastSyncStatusMsg) setSyncStatusText(_lastSyncStatusMsg, _lastSyncStatusErr);
+          return out;
+        };
+      }
+
+      // Inject explicit PC <-> Mobile Sync Override controls inside #authModal
+      function injectSyncOverrideButtons() {
+        const statusEl = document.getElementById('authSyncStatus');
+        if (!statusEl || document.getElementById('vkSyncOverrideBar')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'vkSyncOverrideBar';
+        wrap.className = 'mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2';
+        wrap.innerHTML = `
+          <button type="button" onclick="vkForcePushCloud()" class="px-3 py-2 rounded-xl bg-royal/10 dark:bg-indigo-500/20 hover:bg-royal hover:text-white text-royal dark:text-indigo-200 border border-royal/30 text-[11px] font-bold transition">
+            ↑ Push This Device → Cloud
+          </button>
+          <button type="button" onclick="vkForcePullCloud()" class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-300 dark:border-emerald-700 text-[11px] font-bold transition">
+            ↓ Replace Device With Cloud
+          </button>`;
+        statusEl.parentElement.appendChild(wrap);
+      }
+
+      if (typeof window.openAuthModal === 'function') {
+        const _origOpenAuthSync = window.openAuthModal;
+        window.openAuthModal = function(...args) {
+          const out = _origOpenAuthSync.apply(this, args);
+          injectSyncOverrideButtons();
+          if (_lastSyncStatusMsg) setSyncStatusText(_lastSyncStatusMsg, _lastSyncStatusErr);
+          return out;
+        };
+      }
+
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && Date.now() - _lastCloudPullAt > 45000) {
           const sb = getSBClient();
@@ -13461,6 +13638,8 @@ switchAndRender();
       }
 
       function syncBrowserURL(replace = false) {
+        // VAKYATRA_AUTH_URL_GUARD
+        if (/(?:access_token|refresh_token|code=|type=magiclink|error_description)/i.test(window.location.hash + window.location.search)) return;
         if (_suppressUrlSync || window.location.protocol === 'file:' || hasAuthCallbackInURL()) return;
         const targetPath = currentView === 'home'
           ? '/'
@@ -18347,5 +18526,6 @@ switchAndRender();
   </script>
   <script src="/vakyatra_peak_suite.js"></script>
   <script src="/vakyatra_verbavia_suite.js"></script>
+  <script src="/vakyatra_parity_suite.js"></script>
 </body>
 </html>

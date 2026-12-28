@@ -549,7 +549,7 @@
               ${rows.map(([pron, form, rom]) => `
                 <tr>
                   <td class="font-semibold">${esc(pron)}</td>
-                  <td class="script-${lid} text-lg vk-conj-cell" data-say="${esc(form)}">🔊 ${esc(form)}</td>
+                  <td class="script-${lid} text-lg vk-conj-cell" data-say="${esc(form)}">🔊 ${esc(form)} <button type="button" class="vk-slow-btn ml-1" data-slow-say="${esc(form)}" title="Slow 0.7x">🐢</button></td>
                   <td class="text-saffron font-semibold">${esc(rom)}</td>
                   <td class="font-mono text-xs opacity-75">${esc(toIPA(rom, lid))}</td>
                 </tr>`).join("")}
@@ -650,6 +650,7 @@
       const sel = document.getElementById("vkConjVerb");
       if (sel) sel.onchange = (e) => { vIdx = Number(e.target.value); tIdx = 0; draw(); };
       body.querySelectorAll("[data-say]").forEach((c) => { c.onclick = () => speak(c.dataset.say, lid); });
+      body.querySelectorAll("[data-slow-say]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (typeof window.vkSpeakSlow === "function") window.vkSpeakSlow(b.dataset.slowSay, lid); }; });
     }
     draw();
   }
@@ -1053,7 +1054,7 @@
     setTimeout(kick, 500);
   }
 
-  window.VakYatraVerbaVia = { openConjugationStudio, openCanonMockExam, toIPA };
+  window.VakYatraVerbaVia = { openConjugationStudio, openCanonMockExam, toIPA, CONJ_DB };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

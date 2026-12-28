@@ -1,11 +1,11 @@
-/* VakYatra Offline Service Worker (Network-first for app shell, SWR for /data/ decks) */
-const CACHE_NAME = "vakyatra-v17";
+const CACHE_NAME = "vakyatra-v19";
 const CORE_ASSETS = [
   "/",
   "/index.html",
+  "/manifest.webmanifest",
   "/vakyatra_peak_suite.js",
   "/vakyatra_verbavia_suite.js",
-  "/data/grammar_curriculum.json"
+  "/vakyatra_parity_suite.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -18,10 +18,9 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k.startsWith("vakyatra-")).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -31,34 +30,39 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  // Stale-while-revalidate for vocabulary & grammar JSON decks
-  if (url.pathname.startsWith("/data/")) {
+  // Network-first for HTML pages & JS scripts so mobile/PC always get the latest cloud-sync code
+  const isFreshAppFile =
+    req.mode === "navigate" ||
+    url.pathname === "/" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith(".js");
+
+  if (isFreshAppFile) {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          const net = fetch(req)
-            .then((res) => {
-              if (res && res.ok) cache.put(req, res.clone());
-              return res;
-            })
-            .catch(() => cached);
-          return cached || net;
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
         })
-      )
+        .catch(() => caches.match(req).then((hit) => hit || caches.match("/index.html")))
     );
     return;
   }
 
-  // Network-first for HTML/JS/CSS so Git pushes appear immediately
+  // Stale-while-revalidate for JSON decks & icons
   event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
+    caches.match(req).then((cached) => {
+      const net = fetch(req).then((res) => {
+        if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
-      })
-      .catch(() => caches.match(req).then((r) => r || caches.match("/index.html")))
+      }).catch(() => cached);
+      return cached || net;
+    })
   );
 });
