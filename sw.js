@@ -1,4 +1,4 @@
-const CACHE_NAME = "vakyatra-v19";
+const CACHE_NAME = "vakyatra-v20";
 const CORE_ASSETS = [
   "/",
   "/index.html",
