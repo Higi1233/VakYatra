@@ -526,7 +526,7 @@
   </footer>
 
   <!-- ==================== MODAL: DECKS & DATA ==================== -->
-  <div id="dataModal" onclick="if(event.target===this) closeDataModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+  <div id="dataModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closeDataModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
         <div>
@@ -570,7 +570,7 @@
   </div>
 
   <!-- ==================== MODAL: MAGIC LINK SIGN IN & CLOUD SYNC ==================== -->
-  <div id="authModal" onclick="if(event.target===this) closeAuthModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+  <div id="authModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closeAuthModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
       <div class="px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
         <div>
@@ -626,7 +626,7 @@
   </div>
 
   <!-- ==================== MODAL: PRIVACY ==================== -->
-  <div id="privacyModal" onclick="if(event.target===this) closePrivacyModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+  <div id="privacyModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closePrivacyModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
       <div class="px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
         <div>
@@ -685,7 +685,7 @@
   </div>
 
   <!-- ==================== MODAL: ERROR LOG ==================== -->
-  <div id="errorLogModal" onclick="if(event.target===this) closeErrorLogModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4">
+  <div id="errorLogModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closeErrorLogModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/60">
         <div>
@@ -699,7 +699,7 @@
   </div>
 
   <!-- ==================== MODAL: NEW-USER ONBOARDING ==================== -->
-  <div id="onboardingModal" onclick="if(event.target===this) closeOnboardingModal(true)" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+  <div id="onboardingModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closeOnboardingModal(true)" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden duo-pop">
       <!-- Top Bar + Progress -->
       <div class="px-5 sm:px-6 pt-4 pb-3 border-b border-editorialBorder dark:border-slate-700 bg-ivory/80 dark:bg-slate-900/60 space-y-2.5">
@@ -727,7 +727,7 @@
   </div>
 
   <!-- ==================== MODAL: PERSONALIZED MASTERY BADGE ==================== -->
-  <div id="masteryBadgeModal" onclick="if(event.target===this) closeMasteryBadgeModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
+  <div id="masteryBadgeModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closeMasteryBadgeModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden duo-pop">
       <div class="px-5 sm:px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/70">
         <div>
@@ -741,7 +741,7 @@
   </div>
 
   <!-- ==================== MODAL: DECK MASTERY INSPECTOR ==================== -->
-  <div id="deckMasteryModal" onclick="if(event.target===this) closeDeckMasteryModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+  <div id="deckMasteryModal" role="dialog" aria-modal="true" tabindex="-1" onclick="if(event.target===this) closeDeckMasteryModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-800 border border-editorialBorder dark:border-slate-700 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden duo-pop">
       <div class="px-5 sm:px-6 py-4 border-b border-editorialBorder dark:border-slate-700 flex items-center justify-between bg-ivory dark:bg-slate-900/70">
         <div>
@@ -11819,7 +11819,7 @@
     // VAKYATRA_PERMANENT_BOOT_CLOUD_V2
     // =========================================================================
     (() => {
-      const DECK_CACHE_NAME = 'vakyatra-decks-v5';
+      const DECK_CACHE_NAME = 'vakyatra-decks-v6';
       const DECK_TIMEOUT_MS = 5000;
       const CLOUD_TIMEOUT_MS = 8000;
       let _bootSeq = 0;
@@ -12098,6 +12098,138 @@
         return (state && state.langStats && typeof state.langStats === 'object') ? state.langStats : {};
       }
 
+      function readV4LocalJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const p = JSON.parse(raw);
+          return (p && typeof p === 'object') ? p : fallback;
+        } catch { return fallback; }
+      }
+
+      function computeProgressFingerprint(snap) {
+        if (!snap || typeof snap !== 'object') return 'v4:empty';
+        const canon = (obj) => {
+          if (obj === null || typeof obj !== 'object') return obj;
+          if (Array.isArray(obj)) return obj.map(canon);
+          const out = {};
+          for (const k of Object.keys(obj).sort()) out[k] = canon(obj[k]);
+          return out;
+        };
+        const payload = JSON.stringify(canon({
+          xp: Number(snap.xp) || 0,
+          streak: Number(snap.streak) || 1,
+          todayCount: Number(snap.todayCount) || 0,
+          srs: snap.srs || {},
+          retentionState: snap.retentionState || {},
+          mnemonics: snap.mnemonics || {},
+          drillStats: snap.drillStats || {},
+          recallPrefs: snap.recallPrefs || {},
+          tombstones: snap.tombstones || {},
+          grammarMastered: snap.grammarMastered || {},
+          completedClassics: snap.completedClassics || {},
+          completedVideos: snap.completedVideos || {}
+        }));
+        let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+        for (let i = 0; i < payload.length; i++) {
+          const ch = payload.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 0x01000193);
+          h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b);
+        }
+        return 'v4:' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0') + ':' + payload.length;
+      }
+
+      function mergeV4RecallAndTombstones(remoteSnap, metaObj) {
+        let localHadUnique = false;
+        const r = remoteSnap || {};
+        const m = metaObj || {};
+        const lTombs = readV4LocalJSON('vakyatra_tombstones_v1', { mnemonics: {}, errorLog: {}, srs: {} });
+        const rTombs = r.tombstones || m.tombstones || { mnemonics: {}, errorLog: {}, srs: {} };
+        const mergedTombs = {
+          mnemonics: Object.assign({}, lTombs.mnemonics || {}),
+          errorLog: Object.assign({}, lTombs.errorLog || {}),
+          srs: Object.assign({}, lTombs.srs || {})
+        };
+        for (const cat of ['mnemonics', 'errorLog', 'srs']) {
+          const rm = (rTombs && rTombs[cat]) || {};
+          for (const [id, ts] of Object.entries(rm)) {
+            const rTs = Number(ts) || 0;
+            const lTs = Number(mergedTombs[cat][id]) || 0;
+            if (rTs > lTs) mergedTombs[cat][id] = rTs;
+          }
+          for (const [id, ts] of Object.entries(mergedTombs[cat])) {
+            if ((Number(ts) || 0) > (Number(rm[id]) || 0)) localHadUnique = true;
+          }
+        }
+        try { localStorage.setItem('vakyatra_tombstones_v1', JSON.stringify(mergedTombs)); } catch {}
+
+        // Merge mnemonics honoring tombstones
+        const lMn = readV4LocalJSON('vakyatra_mnemonics_v1', {});
+        const rMn = r.mnemonics || m.mnemonics || {};
+        const mergedMn = {};
+        const allMnIds = new Set([...Object.keys(lMn), ...Object.keys(rMn)]);
+        for (const id of allMnIds) {
+          const tombTs = Number(mergedTombs.mnemonics[id]) || 0;
+          const lItem = lMn[id];
+          const rItem = rMn[id];
+          const lTs = lItem ? (Number(lItem.updatedAt) || 0) : 0;
+          const rTs = rItem ? (Number(rItem.updatedAt) || 0) : 0;
+          const bestTs = Math.max(lTs, rTs);
+          if (tombTs >= bestTs && tombTs > 0) continue; // Tombstone wins, prevent resurrection
+          if (lItem && (!rItem || lTs > rTs)) { mergedMn[id] = lItem; localHadUnique = true; }
+          else if (rItem) { mergedMn[id] = rItem; }
+        }
+        try { localStorage.setItem('vakyatra_mnemonics_v1', JSON.stringify(mergedMn)); } catch {}
+
+        // Apply errorLog tombstones so resolved errors never resurrect
+        try {
+          const errLog = (state && state.retentionState && state.retentionState.errorLog) || {};
+          for (const [id, tombTs] of Object.entries(mergedTombs.errorLog)) {
+            if (errLog[id] && Number(tombTs) > 0) {
+              const errTs = Number(errLog[id].updatedAt || errLog[id].loggedAt || 0);
+              if (Number(tombTs) >= errTs) errLog[id].resolved = true;
+            }
+          }
+        } catch {}
+
+        // Merge drillStats (monotonic high-water + latest activity)
+        const lDs = readV4LocalJSON('vakyatra_drill_stats_v1', { totalAnswered: 0, correct: 0, streak: 0, bestStreak: 0, sessionsCompleted: 0, byStage: {}, byMode: {}, lastDrillAt: 0 });
+        const rDs = r.drillStats || m.drillStats || {};
+        if ((Number(lDs.totalAnswered) || 0) > (Number(rDs.totalAnswered) || 0) || (Number(lDs.lastDrillAt) || 0) > (Number(rDs.lastDrillAt) || 0)) {
+          localHadUnique = true;
+        }
+        const mergedDs = {
+          totalAnswered: Math.max(Number(lDs.totalAnswered) || 0, Number(rDs.totalAnswered) || 0),
+          correct: Math.max(Number(lDs.correct) || 0, Number(rDs.correct) || 0),
+          streak: ((Number(lDs.lastDrillAt) || 0) >= (Number(rDs.lastDrillAt) || 0)) ? (Number(lDs.streak) || 0) : (Number(rDs.streak) || 0),
+          bestStreak: Math.max(Number(lDs.bestStreak) || 0, Number(rDs.bestStreak) || 0),
+          sessionsCompleted: Math.max(Number(lDs.sessionsCompleted) || 0, Number(rDs.sessionsCompleted) || 0),
+          byStage: {},
+          byMode: {},
+          lastDrillAt: Math.max(Number(lDs.lastDrillAt) || 0, Number(rDs.lastDrillAt) || 0)
+        };
+        for (const k of new Set([...Object.keys(lDs.byStage || {}), ...Object.keys(rDs.byStage || {})])) {
+          mergedDs.byStage[k] = Math.max(Number((lDs.byStage || {})[k]) || 0, Number((rDs.byStage || {})[k]) || 0);
+        }
+        for (const k of new Set([...Object.keys(lDs.byMode || {}), ...Object.keys(rDs.byMode || {})])) {
+          mergedDs.byMode[k] = Math.max(Number((lDs.byMode || {})[k]) || 0, Number((rDs.byMode || {})[k]) || 0);
+        }
+        try { localStorage.setItem('vakyatra_drill_stats_v1', JSON.stringify(mergedDs)); } catch {}
+
+        // Merge recallPrefs by latest updatedAt (covers listeningMode & dailyReviewCap)
+        const lPr = readV4LocalJSON('vakyatra_recall_prefs_v1', { listeningMode: false, dailyReviewCap: 60, shadowSpeed: 0.72, stagedRecall: true, updatedAt: 0 });
+        const rPr = r.recallPrefs || m.recallPrefs || {};
+        const lPrTs = Number(lPr.updatedAt) || 0;
+        const rPrTs = Number(rPr.updatedAt) || 0;
+        if (lPrTs > rPrTs) localHadUnique = true;
+        const mergedPr = rPrTs > lPrTs ? Object.assign({}, lPr, rPr) : Object.assign({}, rPr, lPr);
+        try { localStorage.setItem('vakyatra_recall_prefs_v1', JSON.stringify(mergedPr)); } catch {}
+
+        return { localHadUnique, mergedTombs, mergedMn, mergedDs, mergedPr };
+      }
+      window.computeVakYatraFingerprint = computeProgressFingerprint;
+      window.mergeVakYatraV4Recall = mergeV4RecallAndTombstones;
+
       function buildCloudSnapshot() {
         try {
           const rawRet = localStorage.getItem('vakyatra_retention_v1');
@@ -12112,8 +12244,12 @@
         let examHist = {};
         try { aiExamples = JSON.parse(localStorage.getItem('vakyatra_ai_examples_v1') || '{}') || {}; } catch {}
         try { examHist = JSON.parse(localStorage.getItem('vakyatra_canon_exam_hist_v1') || '{}') || {}; } catch {}
+        const mnemonics = readV4LocalJSON('vakyatra_mnemonics_v1', {});
+        const drillStats = readV4LocalJSON('vakyatra_drill_stats_v1', { totalAnswered: 0, correct: 0, streak: 0, bestStreak: 0, sessionsCompleted: 0, byStage: {}, byMode: {}, lastDrillAt: 0 });
+        const recallPrefs = readV4LocalJSON('vakyatra_recall_prefs_v1', { listeningMode: false, dailyReviewCap: 60, shadowSpeed: 0.72, stagedRecall: true, updatedAt: 0 });
+        const tombstones = readV4LocalJSON('vakyatra_tombstones_v1', { mnemonics: {}, errorLog: {}, srs: {} });
 
-        return {
+        const snap = {
           v: 4,
           updatedAt: Date.now(),
           langId: state.langId || 'hi',
@@ -12134,8 +12270,14 @@
           userProfile: state.userProfile || { onboarded: true, purposes: [], priorityActive: true },
           aiExamples,
           examHist,
+          mnemonics,
+          drillStats,
+          recallPrefs,
+          tombstones,
           srs: srsStore || {}
         };
+        snap.progressFingerprint = computeProgressFingerprint(snap);
+        return snap;
       }
 
       function applyCloudSnapshotSafely(raw, forceReplace = false) {
@@ -12213,6 +12355,7 @@
             }
           }
           if (typeof migrateLegacyMasteryRecords === 'function') migrateLegacyMasteryRecords();
+          try { const v4m = mergeV4RecallAndTombstones(p, meta); if (v4m && v4m.localHadUnique) localHadUnique = true; } catch {}
           try { localStorage.setItem(SITE_CONFIG.srsKey, JSON.stringify(srsStore)); } catch {}
 
           const remXp = Number(p.xp ?? meta.xp) || 0;
@@ -14139,7 +14282,7 @@ switchAndRender();
     // VAKYATRA_SELF_CONTAINED_STUDY_BOOT_V2
     // =========================================================================
     (() => {
-      const DECK_CACHE_NAME = 'vakyatra-decks-v5';
+      const DECK_CACHE_NAME = 'vakyatra-decks-v6';
       const VALID_TABS = new Set(['vocab', 'quiz', 'script', 'grammar', 'classics']);
       const LANG_TO_SLUG = {
         hi: 'hindi', ta: 'tamil', te: 'telugu', kn: 'kannada',
@@ -18524,8 +18667,9 @@ switchAndRender();
       }
     })();
   </script>
-  <script src="/vakyatra_peak_suite.js"></script>
-  <script src="/vakyatra_verbavia_suite.js"></script>
-  <script src="/vakyatra_parity_suite.js"></script>
+  <script src="/vakyatra_peak_suite.js?v=23"></script>
+  <script src="/vakyatra_verbavia_suite.js?v=23"></script>
+  <script src="/vakyatra_parity_suite.js?v=23"></script>
+  <script src="/vakyatra_recall_suite.js?v=23"></script>
 </body>
 </html>
