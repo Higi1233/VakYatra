@@ -644,7 +644,7 @@
     const item = session.queue[session.idx];
     const card = item.card;
     if (!session.challenge || session.challenge._forId !== card.id + ':' + session.idx) {
-      session.challenge = buildRecallChallenge(card, session.deck, getSrsObj(), prefs);
+      session.challenge = (window.VakYatraRecall && window.VakYatraRecall.buildRecallChallenge ? window.VakYatraRecall.buildRecallChallenge : buildRecallChallenge)(card, session.deck, getSrsObj(), prefs);
       session.challenge._forId = card.id + ':' + session.idx;
       session.revealed = false;
       session.answered = false;

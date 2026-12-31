@@ -1,4 +1,4 @@
-const CACHE_NAME = "vakyatra-v24";
+const CACHE_NAME = "vakyatra-v29";
 const DECK_CACHE = "vakyatra-decks-v6";
 const CORE_ASSETS = [
   "/",
@@ -8,7 +8,17 @@ const CORE_ASSETS = [
   "/vakyatra_peak_suite.js",
   "/vakyatra_verbavia_suite.js",
   "/vakyatra_parity_suite.js",
-  "/vakyatra_recall_suite.js"
+  "/vakyatra_recall_suite.js",
+  "/vakyatra_cloze_traps.js",
+  "/vakyatra_lazy_loader.js",
+  "/vakyatra_active_drills.js",
+  "/vakyatra_leech_clinic.js",
+  "/vakyatra_units_confusables.js",
+  "/vakyatra_graded_readers.js",
+  "/vakyatra_shadowing_coach.js",
+  "/vakyatra_exam_coach.js",
+  "/vakyatra_minor_parity.js",
+  "/vakyatra_analytics_pro.js",
 ];
 
 self.addEventListener("install", (event) => {
