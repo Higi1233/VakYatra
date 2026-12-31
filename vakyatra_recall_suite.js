@@ -394,6 +394,48 @@
     };
   }
 
+  // ---- C1/C2 Graceful Example Filter ("All" vs "Has Examples") ----
+  let _examplesOnly = false;
+
+  function getExamplesOnlyFilter() { return _examplesOnly; }
+
+  function setExamplesOnlyFilter(val) {
+    _examplesOnly = Boolean(val);
+    const st = getStateObj();
+    st.setIndex = 0;
+    st.cardIndexInSet = 0;
+    st.listPage = 0;
+    st.vocabFlipped = false;
+    try {
+      if (typeof renderVocabResultsOnly === 'function') renderVocabResultsOnly();
+      else if (typeof renderWorkspace === 'function') renderWorkspace();
+    } catch {}
+    enhanceWorkspaceUI();
+    return _examplesOnly;
+  }
+
+  function installExampleFilterWrapper() {
+    if (typeof window === 'undefined' || typeof window.getFilteredVocab !== 'function') return;
+    if (window.getFilteredVocab._vkExWrapped) return;
+    const orig = window.getFilteredVocab;
+    const wrapped = function (...args) {
+      const list = orig.apply(this, args) || [];
+      if (!_examplesOnly) return list;
+      return list.filter((c) => c && String(c.example || '').trim().length > 0);
+    };
+    wrapped._vkExWrapped = true;
+    window.getFilteredVocab = wrapped;
+  }
+
+  function hideEmptyExampleNodes() {
+    if (typeof document === 'undefined') return;
+    const ws = document.getElementById('workspace') || document;
+    ws.querySelectorAll('.card-example, [data-example-block]').forEach((el) => {
+      if (!String(el.textContent || '').trim()) el.classList.add('vk-empty-example-hidden');
+      else el.classList.remove('vk-empty-example-hidden');
+    });
+  }
+
   function getDeckExampleCoverage(deck) {
     const list = Array.isArray(deck) ? deck : [];
     if (!list.length) return { total: 0, withEx: 0, pct: 0 };
@@ -535,7 +577,11 @@
     };
 
     m.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    if (window.VakYatraUnified && typeof window.VakYatraUnified.openModal === 'function') {
+      window.VakYatraUnified.openModal('vkRecallModal', m, { lockScroll: true, onEscape: closeRecallStudio });
+    } else {
+      document.body.style.overflow = 'hidden';
+    }
     m.focus();
     renderRecallStep();
   }
@@ -543,7 +589,11 @@
   function closeRecallStudio() {
     const m = document.getElementById('vkRecallModal');
     if (m) m.classList.remove('open');
-    document.body.style.overflow = '';
+    if (window.VakYatraUnified && typeof window.VakYatraUnified.closeModal === 'function') {
+      window.VakYatraUnified.closeModal('vkRecallModal');
+    } else {
+      document.body.style.overflow = '';
+    }
     session = null;
     enhanceWorkspaceUI();
   }
@@ -924,6 +974,9 @@
         <button type="button" id="vkHudListenBtn" class="vk-pill-btn ${prefs.listeningMode ? 'vk-pill-primary' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">
           🎧 Listen-First: ${prefs.listeningMode ? 'ON' : 'OFF'}
         </button>
+        <button type="button" id="vkHudExFilterBtn" title="Toggle between all cards and cards with example sentences" class="vk-pill-btn ${_examplesOnly ? 'vk-pill-primary' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">
+          ${_examplesOnly ? `✓ Has Examples (${cov.withEx})` : `Examples: All (${cov.total})`}
+        </button>
       </div>
       <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
         <span>🎯 Checkpoint: ${25 - built.checkpointRemaining}/25</span>
@@ -934,6 +987,10 @@
     bar.querySelector('#vkHudListenBtn').addEventListener('click', () => {
       updateRecallPrefs({ listeningMode: !loadRecallPrefs().listeningMode });
     });
+    const exBtn = bar.querySelector('#vkHudExFilterBtn');
+    if (exBtn) exBtn.addEventListener('click', () => setExamplesOnlyFilter(!_examplesOnly));
+    installExampleFilterWrapper();
+    hideEmptyExampleNodes();
 
     // 2. Inline Personal Mnemonic Strip below flashcard
     const card = getActiveMainCard();
@@ -1079,15 +1136,20 @@
 
   function boot() {
     injectStyles();
+    installExampleFilterWrapper();
     scheduleEnhance();
-    const obs = new MutationObserver((muts) => {
-      for (const m of muts) {
-        if (m.target && (m.target.id === 'vkRecallModal' || m.target.id === 'vkRecallHudBar' || m.target.id === 'vkMainMnemonicStrip')) continue;
-        scheduleEnhance();
-        break;
-      }
-    });
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    if (window.VakYatraUnified && typeof window.VakYatraUnified.registerCallback === 'function') {
+      window.VakYatraUnified.registerCallback(scheduleEnhance);
+    } else if (typeof MutationObserver !== 'undefined' && document.body) {
+      const obs = new MutationObserver((muts) => {
+        for (const m of muts) {
+          if (m.target && (m.target.id === 'vkRecallModal' || m.target.id === 'vkRecallHudBar' || m.target.id === 'vkMainMnemonicStrip')) continue;
+          scheduleEnhance();
+          break;
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   if (typeof window !== 'undefined') {
@@ -1099,7 +1161,8 @@
       loadTombstones, markErrorResolvedTombstone,
       getCardStage, buildClozeSentence, buildRecallChallenge,
       checkTypedRecall, buildUnifiedDailyQueue, getDeckExampleCoverage,
-      openRecallStudio, closeRecallStudio
+      openRecallStudio, closeRecallStudio,
+      getExamplesOnlyFilter, setExamplesOnlyFilter, installExampleFilterWrapper
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();

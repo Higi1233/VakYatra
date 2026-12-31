@@ -1021,6 +1021,7 @@
     applyInitialSemanticRoute();
 
     document.addEventListener("keydown", (e) => {
+      if (document.getElementById("vkRecallModal")?.classList.contains("open")) return;
       if (e.key === "Escape") { closeVvModal(); return; }
       const open = !document.getElementById("vkVvBackdrop")?.classList.contains("hidden");
       const inInput = document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
@@ -1047,9 +1048,13 @@
       requestAnimationFrame(() => { scheduled = false; enhanceHudAndCards(); });
     };
     const ws = document.getElementById("workspace");
-    if (ws) new MutationObserver(kick).observe(ws, { childList: true, subtree: true });
+    if (window.VakYatraUnified && typeof window.VakYatraUnified.registerCallback === "function") {
+      window.VakYatraUnified.registerCallback(kick);
+    } else if (ws) {
+      new MutationObserver(kick).observe(ws, { childList: true, subtree: true });
+    }
     const studyEl = document.getElementById("studyAppView");
-    if (studyEl) new MutationObserver(kick).observe(studyEl, { attributes: true, attributeFilter: ["class"] });
+    if (!(window.VakYatraUnified && window.VakYatraUnified.registerCallback) && studyEl) new MutationObserver(kick).observe(studyEl, { attributes: true, attributeFilter: ["class"] });
     kick();
     setTimeout(kick, 500);
   }

@@ -1,9 +1,10 @@
-const CACHE_NAME = "vakyatra-v23";
+const CACHE_NAME = "vakyatra-v24";
 const DECK_CACHE = "vakyatra-decks-v6";
 const CORE_ASSETS = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
+  "/vakyatra_unified_overlays.js",
   "/vakyatra_peak_suite.js",
   "/vakyatra_verbavia_suite.js",
   "/vakyatra_parity_suite.js",
